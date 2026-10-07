@@ -22,7 +22,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { BdeLogo } from "@/components/bde/BdeLogo";
 import { useAuth } from "@/lib/auth";
-import { announcements, initialPollOptions, perks, studentEvents } from "@/lib/bde-content";
+import { announcements, perks, studentEvents } from "@/lib/bde-content";
 
 export const Route = createFileRoute("/")({
   head: () => ({
