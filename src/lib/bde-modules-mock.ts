@@ -1,6 +1,6 @@
 // Données de démo typées : remplacées par Supabase dès que le client est configuré.
-export type Track = "MPSI" | "PCSI" | "MP" | "PC" | "PSI" | "BCPST";
-export const tracks: Track[] = ["MPSI", "PCSI", "MP", "PC", "PSI", "BCPST"];
+export type Track = "MPSI" | "PCSI" | "MP" | "PSI" | "STS 1" | "STS 2";
+export const tracks: Track[] = ["MPSI", "PCSI", "MP", "PSI", "STS 1", "STS 2"];
 export const subjects = [
   "Mathématiques",
   "Physique",
