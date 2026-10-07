@@ -1,14 +1,16 @@
-# Welcome to your Lovable project
+# Agora Stanislas Hub
+
+@project:be0504e7-ecdf-4ce1-81ee-13479a36de7e:"Foro Agora v2" in the same design system as foro agora, create a page for the BDE in stanislas cannes. we will use it for surveys, decision making among students, displaying info, informing, organizing parties and the after classes, some fun perks... etc. change colors from foro agora to adapt to the theme, but use the same design system. for now keep it simple but editable: we'll add features later on. i already bought a domain so i'll make sure to conect it asap
 
 This project was built with [Lovable](https://lovable.dev).
 
 ## Build with Lovable
 
-Open your project in the [Lovable editor](https://lovable.dev) and keep building.
+Continue developing this project in the [Lovable editor](https://lovable.dev/projects/b49dea92-cb82-4860-85e3-dea80e55687b).
 
 - **Ship faster**: describe what you want to build and Lovable handles the code.
-- **Stay in sync**: connect the project to GitHub and every change made in Lovable is committed straight to your repository.
-- **Full ownership**: this code is yours. Push to your repository and your changes sync back into Lovable, ready for your next prompt.
+- **Stay in sync**: every change made in Lovable is committed straight to this repository.
+- **Full ownership**: this code is yours. Push to `main` on GitHub and your changes sync back into Lovable, ready for your next prompt.
 
 ## Development
 
@@ -20,10 +22,3 @@ cd <repository-name>
 npm i
 npm run dev
 ```
-
-## Built with
-
-- TanStack Start
-- TypeScript
-- React
-- Tailwind CSS
