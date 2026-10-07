@@ -6,12 +6,31 @@ import { rowsToCsv } from "@/lib/admin-exports";
 import { mockPolls, type HoodieOrder } from "@/lib/bde-modules-mock";
 
 describe("modules BDE", () => {
-  it("après un vote, les choix sont remplacés par les résultats verrouillés", () => {
-    render(<PollCard poll={mockPolls[0]!} />);
+  const poll = { ...mockPolls[0]!, options: [
+    { id: "a", label: "Halloween", votes: 3 },
+    { id: "b", label: "Jazz Club", votes: 1 },
+  ] };
+
+  it("les statistiques sont visibles même sans compte validé", () => {
+    render(<PollCard poll={poll} access="pending" />);
+    expect(screen.getByText("75%")).toBeTruthy();
+    expect(screen.getByText("4 votes au total")).toBeTruthy();
+  });
+
+  it("après un vote réussi, pas de double comptage local", async () => {
+    render(<PollCard poll={poll} onVote={async () => true} />);
     fireEvent.click(screen.getByLabelText("Halloween"));
     fireEvent.click(screen.getByRole("button", { name: "Voter" }));
-    expect(screen.queryByRole("button", { name: "Voter" })).toBeNull();
-    expect(screen.getByText("Vote secret enregistré")).toBeTruthy();
+    expect(await screen.findByText("Vote secret enregistré")).toBeTruthy();
+    expect(screen.getByText("4 votes au total")).toBeTruthy();
+  });
+
+  it("un vote refusé ne marque pas le sondage comme voté", async () => {
+    render(<PollCard poll={poll} onVote={async () => false} />);
+    fireEvent.click(screen.getByLabelText("Halloween"));
+    fireEvent.click(screen.getByRole("button", { name: "Voter" }));
+    expect(await screen.findByRole("button", { name: "Voter" })).toBeTruthy();
+    expect(screen.queryByText("Vote secret enregistré")).toBeNull();
   });
 
   it("l'export CSV des pulls contient le statut adhérent", () => {

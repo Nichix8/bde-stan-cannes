@@ -30,8 +30,9 @@ export function usePolls() {
       withFallback(mockPolls, async () => {
         const { data, error } = await (supabase as any)
           .from("polls")
-          .select("id,title,description,public_results,poll_options(id,label)");
-        if (error || !data?.length) return null;
+          .select("id,title,description,public_results,created_at,poll_options(id,label)")
+          .order("created_at", { ascending: false });
+        if (error) return null;
         const { data: results } = await (supabase as any).from("poll_results").select("*");
         return data.map((p: any) => ({
           id: p.id,
@@ -54,7 +55,7 @@ export function useWellbeing() {
     queryFn: () =>
       withFallback(mockWellbeing, async () => {
         const { data, error } = await (supabase as any).from("wellbeing_entries").select("week_start,score");
-        if (error || !data?.length) return null;
+        if (error) return null;
         const byWeek = new Map<string, number[]>();
         data.forEach((r: any) => byWeek.set(r.week_start, [...(byWeek.get(r.week_start) ?? []), r.score]));
         return [...byWeek.entries()]
@@ -73,7 +74,7 @@ export function useForumPosts() {
     queryFn: () =>
       withFallback(mockPosts, async () => {
         const { data, error } = await (supabase as any).from("forum_posts").select("*");
-        if (error || !data?.length) return null;
+        if (error) return null;
         return data as ForumPost[];
       }),
   });
@@ -85,7 +86,7 @@ export function useResources() {
     queryFn: () =>
       withFallback(mockResources, async () => {
         const { data, error } = await (supabase as any).from("resources").select("*");
-        if (error || !data?.length) return null;
+        if (error) return null;
         return data as Resource[];
       }),
   });

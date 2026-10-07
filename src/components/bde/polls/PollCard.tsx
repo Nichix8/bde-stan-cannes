@@ -8,23 +8,28 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import type { PollData } from "@/lib/bde-modules-mock";
 import type { VoteAccess } from "@/lib/auth";
 
+/** Résultats visibles par tous si publicResults, sinon après le vote ; toujours pour les admins. */
+export function canSeeResults(poll: PollData, voted: boolean, isAdmin: boolean) {
+  return poll.publicResults || voted || isAdmin;
+}
+
 export function PollCard({
   poll,
-  hasVoted: initialVoted = false,
+  hasVoted = false,
   access = "approved",
+  isAdmin = false,
   onVote,
 }: {
   poll: PollData;
   hasVoted?: boolean;
   access?: VoteAccess;
-  onVote?: (pollId: string, optionId: string) => void;
+  isAdmin?: boolean;
+  onVote?: (pollId: string, optionId: string) => Promise<boolean> | boolean;
 }) {
   const [choice, setChoice] = useState<string>("");
-  const [voted, setVoted] = useState(initialVoted);
-  const options = poll.options.map((o) => ({
-    ...o,
-    votes: o.votes + (voted && choice === o.id ? 1 : 0),
-  }));
+  const [voted, setVoted] = useState(hasVoted);
+  const [sending, setSending] = useState(false);
+  const isVoted = voted || hasVoted;
   const blocked =
     access === "anonymous"
       ? "Connecte-toi pour voter"
@@ -33,39 +38,48 @@ export function PollCard({
         : access === "rejected"
           ? "Compte non validé"
           : null;
-  const total = Math.max(1, options.reduce((s, o) => s + o.votes, 0));
+  const totalVotes = poll.options.reduce((s, o) => s + o.votes, 0);
+  const showResults = canSeeResults(poll, isVoted, isAdmin);
 
   return (
     <article className="workspace-panel border border-border bg-card p-5">
       <div className="flex items-start justify-between gap-3">
         <div>
           <h3 className="text-xl font-semibold text-foreground">{poll.title}</h3>
-          <p className="mt-1 text-sm text-muted-foreground">{poll.description}</p>
+          {poll.description ? <p className="mt-1 text-sm text-muted-foreground">{poll.description}</p> : null}
         </div>
-        {voted ? (
+        {isVoted ? (
           <span className="flex shrink-0 items-center gap-1 text-xs text-muted-foreground">
             <Lock className="size-3.5" aria-hidden /> Vote secret enregistré
           </span>
         ) : null}
       </div>
-      {voted ? (
+
+      {showResults ? (
         <ul className="mt-5 space-y-3" aria-label="Résultats">
-          {options.map((o) => {
-            const pct = Math.round((o.votes / total) * 100);
+          {poll.options.map((o) => {
+            const pct = totalVotes ? Math.round((o.votes / totalVotes) * 100) : 0;
             return (
               <li key={o.id}>
                 <div className="mb-1 flex justify-between text-sm">
-                  <span className={choice === o.id ? "font-semibold" : ""}>{o.label}</span>
-                  <strong>{pct}%</strong>
+                  <span>{o.label}</span>
+                  <span><strong>{pct}%</strong> <span className="text-muted-foreground">· {o.votes}</span></span>
                 </div>
                 <Progress value={pct} />
               </li>
             );
           })}
+          <li className="text-xs text-muted-foreground">
+            {totalVotes} vote{totalVotes > 1 ? "s" : ""} au total
+          </li>
         </ul>
       ) : (
-        <>
-          <RadioGroup value={choice} onValueChange={setChoice} className="mt-5 space-y-1">
+        <p className="mt-5 text-sm text-muted-foreground">Résultats visibles après ton vote.</p>
+      )}
+
+      {!isVoted ? (
+        <div className="mt-5 border-t border-border pt-4">
+          <RadioGroup value={choice} onValueChange={setChoice} className="space-y-1" disabled={!!blocked}>
             {poll.options.map((o) => (
               <div key={o.id} className="flex items-center gap-3 rounded-sm border border-border px-3 py-2.5">
                 <RadioGroupItem value={o.id} id={`${poll.id}-${o.id}`} />
@@ -84,18 +98,20 @@ export function PollCard({
               )
             ) : (
               <Button
-                disabled={!choice}
-                onClick={() => {
-                  setVoted(true);
-                  onVote?.(poll.id, choice);
+                disabled={!choice || sending}
+                onClick={async () => {
+                  setSending(true);
+                  const ok = onVote ? await onVote(poll.id, choice) : true;
+                  setSending(false);
+                  if (ok) setVoted(true);
                 }}
               >
-                Voter
+                {sending ? "Envoi…" : "Voter"}
               </Button>
             )}
           </div>
-        </>
-      )}
+        </div>
+      ) : null}
     </article>
   );
 }

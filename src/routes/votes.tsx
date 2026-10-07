@@ -1,7 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { ModuleShell } from "@/components/bde/ModuleShell";
 import { PollList } from "@/components/bde/polls/PollList";
+import { toast } from "sonner";
+import { useQueryClient } from "@tanstack/react-query";
 import { RadarModal } from "@/components/bde/radar/RadarModal";
+import { useAuth } from "@/lib/auth";
+import { supabase } from "@/lib/supabase";
 
 export const Route = createFileRoute("/votes")({
   head: () => ({
@@ -18,9 +22,28 @@ export const Route = createFileRoute("/votes")({
 });
 
 function VotesPage() {
+  const { access, session } = useAuth();
+  const qc = useQueryClient();
+  const submitRadar = async (score: number) => {
+    if (access !== "approved" || !supabase || !session) {
+      toast.error("Il faut un compte validé par le BDE pour répondre.");
+      return false;
+    }
+    const d = new Date();
+    d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+    const { error } = await (supabase as any)
+      .from("wellbeing_entries")
+      .insert({ user_id: session.user.id, week_start: d.toISOString().slice(0, 10), score });
+    if (error) {
+      toast.error("Réponse non enregistrée : " + error.message);
+      return false;
+    }
+    qc.invalidateQueries({ queryKey: ["wellbeing"] });
+    return true;
+  };
   return (
     <ModuleShell index="02" eyebrow="Décisions" title="Votes en cours" intro="Un seul vote par sondage. Ton choix reste secret.">
-      <div className="flex justify-end"><RadarModal /></div>
+      <div className="flex justify-end"><RadarModal onSubmit={submitRadar} /></div>
       <PollList />
     </ModuleShell>
   );

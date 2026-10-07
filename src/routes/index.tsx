@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { AuthButton } from "@/components/bde/AuthButton";
+import { PollList } from "@/components/bde/polls/PollList";
 import { useState } from "react";
 import {
   ArrowRight,
@@ -14,14 +15,12 @@ import {
   Sparkles,
   Ticket,
   Users,
-  Vote,
   X,
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { BdeLogo } from "@/components/bde/BdeLogo";
-import { useAuth } from "@/lib/auth";
-import { announcements, initialPollOptions, perks, studentEvents } from "@/lib/bde-content";
+import { announcements, perks, studentEvents } from "@/lib/bde-content";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -191,96 +190,6 @@ function SectionHeading({
   );
 }
 
-function PollPanel({ compact = false }: { compact?: boolean }) {
-  const { access } = useAuth();
-  const [selected, setSelected] = useState<string | null>(null);
-  const [submitted, setSubmitted] = useState(false);
-  const canVote = access === "approved";
-  const options = initialPollOptions.map((option) => ({
-    ...option,
-    votes: option.votes + (submitted && selected === option.id ? 1 : 0),
-  }));
-  const total = options.reduce((sum, option) => sum + option.votes, 0);
-  const blockedMessage =
-    access === "anonymous"
-      ? "Connecte-toi pour voter"
-      : access === "pending"
-        ? "Ton compte est en attente de validation par le BDE."
-        : access === "rejected"
-          ? "Ton compte n'a pas été validé."
-          : null;
-
-  return (
-    <div
-      className={`workspace-panel border border-border bg-card ${compact ? "p-5" : "p-5 md:p-7"}`}
-    >
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <p className="workspace-kicker text-muted-foreground">Vote ouvert · Jeudi 8 octobre</p>
-          <h3 className="mt-2 text-xl font-semibold leading-tight text-foreground md:text-2xl">
-            Quel thème pour l’after class du jeudi 8 octobre ?
-          </h3>
-        </div>
-        <Vote className="mt-1 shrink-0 text-muted-foreground" />
-      </div>
-      <div className="mt-5 space-y-2" role="radiogroup" aria-label="Choix du sondage">
-        {options.map((option) => {
-          const percent = Math.round((option.votes / total) * 100);
-          const isSelected = selected === option.id;
-          return (
-            <Button
-              key={option.id}
-              type="button"
-              role="radio"
-              aria-checked={isSelected}
-              disabled={submitted || !canVote}
-              onClick={() => setSelected(option.id)}
-              variant="outline"
-              className={`relative h-auto w-full justify-start overflow-hidden px-3 py-3 text-left whitespace-normal ${isSelected ? "border-primary bg-muted" : ""}`}
-            >
-              {submitted ? (
-                <span
-                  className="absolute inset-y-0 left-0 bg-secondary/45"
-                  style={{ width: `${percent}%` }}
-                />
-              ) : null}
-              <span className="relative flex w-full items-center justify-between gap-3">
-                <span className="flex items-center gap-2">
-                  <span
-                    className={`grid size-4 shrink-0 place-items-center rounded-full border ${isSelected ? "border-primary bg-primary text-primary-foreground" : "border-input"}`}
-                  >
-                    {isSelected ? <Check className="size-2.5" /> : null}
-                  </span>
-                  {option.label}
-                </span>
-                {submitted ? <strong>{percent}%</strong> : null}
-              </span>
-            </Button>
-          );
-        })}
-      </div>
-      <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
-        <p aria-live="polite" className="text-xs text-muted-foreground">
-          {submitted
-            ? "Merci, ton vote est comptabilisé."
-            : canVote
-              ? `${total} réponses · un seul choix`
-              : blockedMessage}
-        </p>
-        {canVote ? (
-          <Button disabled={!selected || submitted} onClick={() => setSubmitted(true)}>
-            {submitted ? "Vote envoyé" : "Voter"}
-            <ArrowRight />
-          </Button>
-        ) : access === "anonymous" ? (
-          <Button asChild variant="outline">
-            <Link to="/connexion">Se connecter</Link>
-          </Button>
-        ) : null}
-      </div>
-    </div>
-  );
-}
 
 function IntroDashboard() {
   const nextEvent = studentEvents[0];
@@ -391,7 +300,7 @@ function Poll() {
           title="Ton avis change la suite."
           intro="Vote, consulte le résultat et aide le BDE à choisir ce qui vous ressemble."
         />
-        <PollPanel />
+        <PollList limit={1} />
       </div>
     </section>
   );

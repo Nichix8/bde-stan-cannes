@@ -18,7 +18,7 @@ const levels = [
   { score: 5, label: "Au top !" },
 ];
 
-export function RadarModal({ onSubmit }: { onSubmit?: (score: number) => void }) {
+export function RadarModal({ onSubmit }: { onSubmit?: (score: number) => Promise<boolean> | boolean }) {
   const [open, setOpen] = useState(false);
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -35,10 +35,10 @@ export function RadarModal({ onSubmit }: { onSubmit?: (score: number) => void })
             <button
               key={l.score}
               type="button"
-              onClick={() => {
-                onSubmit?.(l.score);
+              onClick={async () => {
+                const ok = onSubmit ? await onSubmit(l.score) : true;
                 setOpen(false);
-                toast("Merci pour ton retour, courage !");
+                if (ok) toast("Merci pour ton retour, courage !");
               }}
               className="flex flex-col items-center gap-1 rounded-sm border border-border p-3 text-center hover:border-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >

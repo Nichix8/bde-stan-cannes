@@ -68,7 +68,7 @@ function ShareDialog() {
           onSubmit={(e) => {
             e.preventDefault();
             setOpen(false);
-            toast.success("Document envoyé pour validation (démo).");
+            toast.info("Le partage de documents arrive bientôt : envoie-le au BDE en attendant.");
           }}
         >
           <div className="space-y-1.5"><Label htmlFor="file">Fichier</Label><Input id="file" type="file" required /></div>
