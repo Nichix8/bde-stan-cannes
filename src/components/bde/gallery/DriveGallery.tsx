@@ -56,12 +56,25 @@ export function ImageLightbox({
   );
 }
 
+const DRIVE_FOLDER_ID = "10-7dpCDh654uSQ0kuv076SwfK-5xNN_m";
+const DRIVE_FOLDER_URL = `https://drive.google.com/drive/folders/${DRIVE_FOLDER_ID}`;
+
 export function DriveGallery({ images }: { images: GalleryImage[] }) {
   const [index, setIndex] = useState<number | null>(null);
   if (!images.length)
     return (
-      <div className="border border-dashed border-border p-10 text-center text-sm text-muted-foreground">
-        Les photos du dossier Google Drive du BDE apparaîtront ici une fois le dossier relié.
+      <div className="border border-border">
+        <div className="flex items-center justify-between border-b border-border px-4 py-2 text-sm">
+          <span className="text-muted-foreground">Dossier Google Drive du BDE</span>
+          <a className="underline" href={DRIVE_FOLDER_URL} target="_blank" rel="noreferrer">
+            Ouvrir dans Drive
+          </a>
+        </div>
+        <iframe
+          title="Photos du BDE"
+          src={`https://drive.google.com/embeddedfolderview?id=${DRIVE_FOLDER_ID}#grid`}
+          className="h-[70vh] w-full bg-background"
+        />
       </div>
     );
   return (
