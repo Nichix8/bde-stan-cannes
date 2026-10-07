@@ -1,14 +1,80 @@
--- À exécuter dans l'éditeur SQL Supabase du projet pxabjrkyzmtcwbbbvmvo.
+-- Schéma complet BDE Stan Cannes — idempotent, applicable sur le projet pxabjrkyzmtcwbbbvmvo.
 
--- 1. Profils : statut de validation
-alter table public.profiles add column if not exists first_name text;
-alter table public.profiles add column if not exists last_name text;
-alter table public.profiles add column if not exists class_track text;
-alter table public.profiles add column if not exists status text not null default 'pending'
-  check (status in ('pending','approved','rejected'));
-alter table public.profiles add column if not exists created_at timestamptz not null default now();
+-- 0. Tables de base
+create table if not exists public.profiles (
+  id uuid primary key references auth.users(id) on delete cascade,
+  email text,
+  first_name text,
+  last_name text,
+  class_track text,
+  adhesion_status boolean not null default false,
+  status text not null default 'pending' check (status in ('pending','approved','rejected')),
+  created_at timestamptz not null default now()
+);
 
--- 2. Rôles dans une table séparée
+create table if not exists public.polls (
+  id uuid primary key default gen_random_uuid(),
+  title text not null,
+  description text,
+  public_results boolean not null default true,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.poll_options (
+  id uuid primary key default gen_random_uuid(),
+  poll_id uuid references public.polls(id) on delete cascade not null,
+  label text not null
+);
+
+create table if not exists public.poll_responses (
+  id uuid primary key default gen_random_uuid(),
+  poll_id uuid references public.polls(id) on delete cascade not null,
+  option_id uuid references public.poll_options(id) on delete cascade not null,
+  user_id uuid references auth.users(id) on delete cascade not null,
+  created_at timestamptz not null default now()
+);
+
+create or replace view public.poll_results as
+  select option_id, count(*)::int as response_count
+  from public.poll_responses group by option_id;
+
+create table if not exists public.wellbeing_entries (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid references auth.users(id) on delete cascade not null,
+  week_start date not null,
+  score int not null check (score between 1 and 5),
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.forum_posts (
+  id uuid primary key default gen_random_uuid(),
+  author text,
+  track text,
+  content text not null,
+  comments int not null default 0,
+  anonymous boolean not null default false,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.resources (
+  id uuid primary key default gen_random_uuid(),
+  name text not null,
+  uploaded_by text,
+  track text,
+  subject text,
+  url text not null,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.form_submissions (
+  id uuid primary key default gen_random_uuid(),
+  form_id text not null,
+  user_id uuid references auth.users(id) on delete cascade,
+  answers jsonb not null default '{}',
+  created_at timestamptz not null default now()
+);
+
+-- 1. Rôles dans une table séparée
 do $$ begin create type public.app_role as enum ('admin','moderator','user');
 exception when duplicate_object then null; end $$;
 
@@ -41,7 +107,7 @@ drop policy if exists "own roles readable" on public.user_roles;
 create policy "own roles readable" on public.user_roles for select to authenticated
   using (user_id = auth.uid() or public.has_role(auth.uid(), 'admin'));
 
--- 3. Création automatique du profil à l'inscription (email ou Google)
+-- 2. Création automatique du profil à l'inscription (email ou Google)
 create or replace function public.handle_new_user()
 returns trigger language plpgsql security definer set search_path = public as $$
 declare full_name text := coalesce(new.raw_user_meta_data->>'full_name', '');
@@ -60,7 +126,7 @@ drop trigger if exists on_auth_user_created on auth.users;
 create trigger on_auth_user_created after insert on auth.users
   for each row execute function public.handle_new_user();
 
--- 4. Profils : RLS (un élève ne peut jamais changer son propre statut)
+-- 3. Profils : RLS (un élève ne peut jamais changer son propre statut)
 grant select, update on public.profiles to authenticated;
 grant all on public.profiles to service_role;
 alter table public.profiles enable row level security;
@@ -75,7 +141,25 @@ create policy "profile self update" on public.profiles for update to authenticat
   using (id = auth.uid())
   with check (id = auth.uid() and status = public.my_status());
 
--- 5. Seuls les comptes validés peuvent voter / répondre au radar / poster
+-- 4. Sondages : lecture publique, vote réservé aux comptes validés
+grant select on public.polls to anon, authenticated;
+grant select on public.poll_options to anon, authenticated;
+grant select on public.poll_results to anon, authenticated;
+grant all on public.polls to service_role;
+grant all on public.poll_options to service_role;
+alter table public.polls enable row level security;
+alter table public.poll_options enable row level security;
+drop policy if exists "polls public read" on public.polls;
+create policy "polls public read" on public.polls for select to anon, authenticated using (true);
+drop policy if exists "options public read" on public.poll_options;
+create policy "options public read" on public.poll_options for select to anon, authenticated using (true);
+drop policy if exists "admin manage polls" on public.polls;
+create policy "admin manage polls" on public.polls for all to authenticated
+  using (public.has_role(auth.uid(), 'admin')) with check (public.has_role(auth.uid(), 'admin'));
+drop policy if exists "admin manage options" on public.poll_options;
+create policy "admin manage options" on public.poll_options for all to authenticated
+  using (public.has_role(auth.uid(), 'admin')) with check (public.has_role(auth.uid(), 'admin'));
+
 grant select, insert on public.poll_responses to authenticated;
 grant all on public.poll_responses to service_role;
 alter table public.poll_responses enable row level security;
@@ -89,24 +173,51 @@ drop policy if exists "own vote read" on public.poll_responses;
 create policy "own vote read" on public.poll_responses for select to authenticated
   using (user_id = auth.uid() or public.has_role(auth.uid(), 'admin'));
 
+-- 5. Bien-être : réponse réservée aux comptes validés
 grant select, insert on public.wellbeing_entries to authenticated;
 grant all on public.wellbeing_entries to service_role;
 alter table public.wellbeing_entries enable row level security;
 drop policy if exists "approved wellbeing" on public.wellbeing_entries;
 create policy "approved wellbeing" on public.wellbeing_entries for insert to authenticated
   with check (user_id = auth.uid() and public.is_approved(auth.uid()));
+drop policy if exists "wellbeing read" on public.wellbeing_entries;
+create policy "wellbeing read" on public.wellbeing_entries for select to authenticated
+  using (true);
 
-do $$ begin
-  if to_regclass('public.forum_posts') is not null then
-    execute 'grant select, insert on public.forum_posts to authenticated';
-    execute 'grant all on public.forum_posts to service_role';
-    execute 'alter table public.forum_posts enable row level security';
-    execute 'drop policy if exists "approved post" on public.forum_posts';
-    execute 'create policy "approved post" on public.forum_posts for insert to authenticated with check (public.is_approved(auth.uid()))';
-  end if;
-end $$;
+-- 6. Forum : lecture publique, publication réservée aux comptes validés
+grant select on public.forum_posts to anon, authenticated;
+grant insert on public.forum_posts to authenticated;
+grant all on public.forum_posts to service_role;
+alter table public.forum_posts enable row level security;
+drop policy if exists "forum public read" on public.forum_posts;
+create policy "forum public read" on public.forum_posts for select to anon, authenticated using (true);
+drop policy if exists "approved post" on public.forum_posts;
+create policy "approved post" on public.forum_posts for insert to authenticated
+  with check (public.is_approved(auth.uid()));
 
--- 6. Premier admin : remplacez l'email, décommentez, puis exécutez (après vous être inscrit sur le site)
+-- 7. Ressources : lecture publique
+grant select on public.resources to anon, authenticated;
+grant all on public.resources to service_role;
+alter table public.resources enable row level security;
+drop policy if exists "resources public read" on public.resources;
+create policy "resources public read" on public.resources for select to anon, authenticated using (true);
+drop policy if exists "approved share resource" on public.resources;
+create policy "approved share resource" on public.resources for insert to authenticated
+  with check (public.is_approved(auth.uid()));
+
+-- 8. Formulaires (commandes de pulls, etc.) : envoi par les connectés, lecture admin
+grant insert on public.form_submissions to authenticated;
+grant select on public.form_submissions to authenticated;
+grant all on public.form_submissions to service_role;
+alter table public.form_submissions enable row level security;
+drop policy if exists "submit form" on public.form_submissions;
+create policy "submit form" on public.form_submissions for insert to authenticated
+  with check (user_id = auth.uid() and public.is_approved(auth.uid()));
+drop policy if exists "admin read submissions" on public.form_submissions;
+create policy "admin read submissions" on public.form_submissions for select to authenticated
+  using (public.has_role(auth.uid(), 'admin'));
+
+-- 9. Premier admin : remplacez l'email, décommentez, puis exécutez (après vous être inscrit sur le site)
 -- insert into public.user_roles (user_id, role)
 --   select id, 'admin' from auth.users where email = 'VOTRE_EMAIL@exemple.com';
 -- update public.profiles set status = 'approved' where email = 'VOTRE_EMAIL@exemple.com';
