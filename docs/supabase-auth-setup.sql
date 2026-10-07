@@ -221,3 +221,21 @@ create policy "admin read submissions" on public.form_submissions for select to 
 -- insert into public.user_roles (user_id, role)
 --   select id, 'admin' from auth.users where email = 'VOTRE_EMAIL@exemple.com';
 -- update public.profiles set status = 'approved' where email = 'VOTRE_EMAIL@exemple.com';
+grant update on public.poll_responses to authenticated;
+drop policy if exists "own vote change 1h" on public.poll_responses;
+create policy "own vote change 1h" on public.poll_responses for update to authenticated
+  using (user_id = auth.uid() and created_at > now() - interval '1 hour')
+  with check (user_id = auth.uid() and public.is_approved(auth.uid()));
+create or replace function public.poll_response_guard() returns trigger language plpgsql set search_path = public as $$
+begin
+  if tg_op = 'UPDATE' then
+    new.created_at := old.created_at; new.poll_id := old.poll_id; new.user_id := old.user_id;
+  end if;
+  if not exists (select 1 from poll_options where id = new.option_id and poll_id = new.poll_id) then
+    raise exception 'Option invalide pour ce sondage';
+  end if;
+  return new;
+end $$;
+drop trigger if exists poll_response_guard on public.poll_responses;
+create trigger poll_response_guard before insert or update on public.poll_responses
+  for each row execute function public.poll_response_guard();
