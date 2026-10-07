@@ -1,0 +1,128 @@
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { ModuleShell } from "@/components/bde/ModuleShell";
+import { useAuth } from "@/lib/auth";
+import { getSupabase } from "@/lib/supabase";
+import { tracks } from "@/lib/bde-modules-mock";
+
+export const Route = createFileRoute("/connexion")({
+  head: () => ({
+    meta: [
+      { title: "Connexion — BDE Stan Cannes" },
+      { name: "description", content: "Connecte-toi à l'espace élèves du BDE Stanislas Cannes." },
+      { property: "og:title", content: "Connexion — BDE Stan Cannes" },
+      { property: "og:description", content: "Connecte-toi à l'espace élèves du BDE Stanislas Cannes." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
+  component: LoginPage,
+});
+
+function LoginPage() {
+  const { session, profile, loading } = useAuth();
+  const navigate = useNavigate();
+  const [mode, setMode] = useState<"in" | "up" | "reset">("in");
+  const [busy, setBusy] = useState(false);
+  const [f, setF] = useState({ email: "", password: "", first_name: "", last_name: "", class_track: "MPSI" });
+
+  useEffect(() => {
+    if (loading || !session) return;
+    navigate({ to: profile?.status === "approved" ? "/votes" : "/en-attente", replace: true });
+  }, [loading, session, profile, navigate]);
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    const auth = getSupabase().auth;
+    try {
+      if (mode === "in") {
+        const { error } = await auth.signInWithPassword({ email: f.email, password: f.password });
+        if (error) throw error;
+      } else if (mode === "up") {
+        const { data, error } = await auth.signUp({
+          email: f.email,
+          password: f.password,
+          options: {
+            emailRedirectTo: window.location.origin + "/connexion",
+            data: { first_name: f.first_name, last_name: f.last_name, class_track: f.class_track },
+          },
+        });
+        if (error) throw error;
+        if (!data.session) toast.success("Vérifie ta boîte mail pour confirmer ton adresse.");
+      } else {
+        const { error } = await auth.resetPasswordForEmail(f.email, {
+          redirectTo: window.location.origin + "/reset-password",
+        });
+        if (error) throw error;
+        toast.success("Lien de réinitialisation envoyé.");
+      }
+    } catch (err) {
+      toast.error((err as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function google() {
+    const { error } = await getSupabase().auth.signInWithOAuth({
+      provider: "google",
+      options: { redirectTo: window.location.origin + "/connexion" },
+    });
+    if (error) toast.error(error.message);
+  }
+
+  const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
+    setF({ ...f, [k]: e.target.value });
+
+  return (
+    <ModuleShell
+      index="00"
+      eyebrow="Espace élèves"
+      title={mode === "up" ? "Créer un compte" : mode === "reset" ? "Mot de passe oublié" : "Connexion"}
+      intro="Réservé aux élèves de Stanislas Cannes. Chaque nouveau compte est validé par le BDE."
+    >
+      <div className="workspace-panel max-w-md border border-border bg-card p-6">
+        {mode !== "reset" ? (
+          <>
+            <Button variant="outline" className="w-full" onClick={google}>Continuer avec Google</Button>
+            <div className="my-5 flex items-center gap-3 text-xs text-muted-foreground">
+              <span className="h-px flex-1 bg-border" />ou<span className="h-px flex-1 bg-border" />
+            </div>
+          </>
+        ) : null}
+        <form onSubmit={submit} className="space-y-4">
+          {mode === "up" ? (
+            <div className="grid grid-cols-2 gap-3">
+              <div><Label htmlFor="fn">Prénom</Label><Input id="fn" required value={f.first_name} onChange={set("first_name")} /></div>
+              <div><Label htmlFor="ln">Nom</Label><Input id="ln" required value={f.last_name} onChange={set("last_name")} /></div>
+              <div className="col-span-2">
+                <Label htmlFor="tr">Filière</Label>
+                <select id="tr" value={f.class_track} onChange={set("class_track")} className="mt-1 h-9 w-full rounded-sm border border-input bg-background px-2 text-sm">
+                  {tracks.map((t) => <option key={t}>{t}</option>)}
+                </select>
+              </div>
+            </div>
+          ) : null}
+          <div><Label htmlFor="em">Email</Label><Input id="em" type="email" required value={f.email} onChange={set("email")} /></div>
+          {mode !== "reset" ? (
+            <div><Label htmlFor="pw">Mot de passe</Label><Input id="pw" type="password" required minLength={8} value={f.password} onChange={set("password")} /></div>
+          ) : null}
+          <Button type="submit" className="w-full" disabled={busy}>
+            {mode === "up" ? "Créer mon compte" : mode === "reset" ? "Envoyer le lien" : "Se connecter"}
+          </Button>
+        </form>
+        <div className="mt-4 flex justify-between text-sm text-muted-foreground">
+          <button className="hover:text-foreground" onClick={() => setMode(mode === "up" ? "in" : "up")}>
+            {mode === "up" ? "J'ai déjà un compte" : "Créer un compte"}
+          </button>
+          {mode === "in" ? <button className="hover:text-foreground" onClick={() => setMode("reset")}>Mot de passe oublié</button> : null}
+        </div>
+      </div>
+    </ModuleShell>
+  );
+}
