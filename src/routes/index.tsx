@@ -21,6 +21,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { BdeLogo } from "@/components/bde/BdeLogo";
 import { announcements, perks, studentEvents } from "@/lib/bde-content";
+import { useAuth } from "@/lib/auth";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -120,6 +121,7 @@ function Header() {
 }
 
 function WorkspaceRail() {
+  const { isAdmin } = useAuth();
   return (
     <aside className="workspace-rail hidden w-56 shrink-0 px-3 py-6 lg:block">
       <p className="workspace-kicker px-2 text-muted-foreground">Le BDE</p>
@@ -145,7 +147,7 @@ function WorkspaceRail() {
             ["/forum", "Forum"],
             ["/galerie", "Galerie"],
             ["/ressources", "Ressources"],
-            ["/admin", "Admin"],
+            ...(isAdmin ? [["/admin", "Admin"] as const] : []),
           ] as const
         ).map(([to, label]) => (
           <Link key={to} to={to} className="workspace-link">
@@ -189,7 +191,6 @@ function SectionHeading({
     </div>
   );
 }
-
 
 function IntroDashboard() {
   const nextEvent = studentEvents[0];
@@ -468,14 +469,29 @@ function Footer() {
             </span>
           </a>
           <p className="mt-4 max-w-md text-xs leading-5 text-muted-foreground">
-            Par les élèves, pour les élèves. Les coordonnées et réseaux officiels seront ajoutés
-            après validation.
+            Par les élèves, pour les élèves. Contact :{" "}
+            <a
+              className="underline underline-offset-2 hover:text-foreground"
+              href="mailto:ignacio@juanignacioramos.com"
+            >
+              ignacio@juanignacioramos.com
+            </a>
           </p>
         </div>
         <div className="flex items-center gap-3">
-          <Button variant="outline" size="icon" aria-label="Instagram, bientôt disponible" disabled>
-            <Instagram />
+          <Button asChild variant="outline" size="icon" aria-label="Instagram @bdestancannes">
+            <a href="https://instagram.com/bdestancannes" target="_blank" rel="noreferrer">
+              <Instagram />
+            </a>
           </Button>
+          <a
+            href="https://instagram.com/bdestancannes"
+            target="_blank"
+            rel="noreferrer"
+            className="text-xs text-muted-foreground hover:text-foreground"
+          >
+            @bdestancannes
+          </a>
           <span className="text-xs text-muted-foreground">© 2026 BDE Stan Cannes</span>
         </div>
       </div>

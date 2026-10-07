@@ -24,7 +24,7 @@ const sections: LegalSection[] = [
     title: "Responsable du traitement",
     body: [
       "Le responsable du traitement est le Bureau des Élèves (BDE) de Stanislas Cannes, pour les traitements réalisés dans cet espace élèves. Le site est destiné aux élèves et étudiants de l'établissement.",
-      "Pour toute question relative à tes données, écris à contact@bdestancannes.com. Si une adresse administrative ou un délégué à la protection des données est désigné ultérieurement, ses coordonnées seront ajoutées ici.",
+      "Pour toute question relative à tes données, écris à ignacio@juanignacioramos.com. Si une adresse administrative ou un délégué à la protection des données est désigné ultérieurement, ses coordonnées seront ajoutées ici.",
     ],
   },
   {
@@ -80,7 +80,7 @@ const sections: LegalSection[] = [
     title: "Tes droits",
     body: [
       "Tu peux demander l'accès à tes données, leur rectification, leur effacement, la limitation d'un traitement, ou recevoir les données que tu as fournies dans un format portable lorsque le RGPD le prévoit. Tu peux aussi t'opposer à un traitement fondé sur l'intérêt légitime.",
-      "Pour exercer un droit, écris à contact@bdestancannes.com depuis l'adresse associée à ton compte et indique précisément ta demande. Le BDE peut demander un justificatif raisonnable d'identité afin d'éviter de communiquer des données à la mauvaise personne. Une réponse est fournie dans le délai prévu par le RGPD.",
+      "Pour exercer un droit, écris à ignacio@juanignacioramos.com depuis l'adresse associée à ton compte et indique précisément ta demande. Le BDE peut demander un justificatif raisonnable d'identité afin d'éviter de communiquer des données à la mauvaise personne. Une réponse est fournie dans le délai prévu par le RGPD.",
       "Tu peux également introduire une réclamation auprès de la CNIL, 3 place de Fontenoy, TSA 80715, 75334 Paris Cedex 07, ou sur www.cnil.fr.",
     ],
   },
@@ -88,7 +88,7 @@ const sections: LegalSection[] = [
     title: "Mineurs et sécurité",
     body: [
       "L'accès est réservé aux élèves de Stanislas Cannes. Si tu es mineur, utilise le service avec l'accord et l'accompagnement de ton représentant légal lorsque la loi l'exige. Si tu penses qu'une donnée a été collectée de manière inappropriée, contacte immédiatement le BDE.",
-      "Le BDE applique des mesures d'accès, d'authentification et de contrôle des permissions adaptées. Aucun service en ligne ne pouvant garantir une sécurité absolue, signale rapidement toute perte d'accès, utilisation suspecte ou contenu problématique à contact@bdestancannes.com.",
+      "Le BDE applique des mesures d'accès, d'authentification et de contrôle des permissions adaptées. Aucun service en ligne ne pouvant garantir une sécurité absolue, signale rapidement toute perte d'accès, utilisation suspecte ou contenu problématique à ignacio@juanignacioramos.com.",
     ],
   },
   {

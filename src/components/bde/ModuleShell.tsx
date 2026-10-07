@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { BdeLogo } from "@/components/bde/BdeLogo";
 import { AuthButton } from "@/components/bde/AuthButton";
+import { useAuth } from "@/lib/auth";
 
 const links = [
   { to: "/", label: "Accueil" },
@@ -9,7 +10,6 @@ const links = [
   { to: "/forum", label: "Forum" },
   { to: "/galerie", label: "Galerie" },
   { to: "/ressources", label: "Ressources" },
-  { to: "/admin", label: "Admin" },
 ] as const;
 
 export function ModuleShell({
@@ -25,6 +25,7 @@ export function ModuleShell({
   intro?: string;
   children: ReactNode;
 }) {
+  const { isAdmin } = useAuth();
   return (
     <main className="workspace-shell min-h-screen">
       <header className="sticky top-0 z-40 border-b border-border bg-card">
@@ -32,7 +33,10 @@ export function ModuleShell({
           <Link to="/" className="flex shrink-0 items-center gap-2">
             <BdeLogo className="h-8 w-36" />
           </Link>
-          <nav className="flex max-w-full flex-1 flex-wrap gap-x-4 gap-y-2 text-sm" aria-label="Modules">
+          <nav
+            className="flex max-w-full flex-1 flex-wrap gap-x-4 gap-y-2 text-sm"
+            aria-label="Modules"
+          >
             {links.map((l) => (
               <Link
                 key={l.to}
@@ -44,6 +48,16 @@ export function ModuleShell({
                 {l.label}
               </Link>
             ))}
+            {isAdmin ? (
+              <Link
+                to="/admin"
+                className="shrink-0 text-muted-foreground hover:text-foreground"
+                activeProps={{ className: "font-semibold text-foreground" }}
+                activeOptions={{ exact: true }}
+              >
+                Admin
+              </Link>
+            ) : null}
           </nav>
           <AuthButton />
         </div>
