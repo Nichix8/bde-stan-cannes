@@ -10,3 +10,4 @@
 <!-- LOVABLE:END -->
 
 - Keep editable BDE content in typed collections outside the route component so future persistent services can replace sample data without redesigning the page.
+- Model the BDE interface on Foro Agora's compact academic workspace rather than a promotional landing page, so information stays immediately useful.
