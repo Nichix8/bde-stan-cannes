@@ -33,8 +33,8 @@ export function PollCard({
   hasVoted?: boolean;
   access?: VoteAccess;
   isAdmin?: boolean;
-  myOptionId?: string;
-  votedAt?: string | null;
+  myOptionId?: string | undefined;
+  votedAt?: string | null | undefined;
   onVote?: (pollId: string, optionId: string) => Promise<boolean> | boolean;
   onChange?: (pollId: string, optionId: string) => Promise<boolean> | boolean;
 }) {
