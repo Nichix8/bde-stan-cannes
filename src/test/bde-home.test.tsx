@@ -22,7 +22,9 @@ describe("BDE home interactions", () => {
 
     render(<Component />);
     const buttons = screen.getAllByRole("button", { name: /ça m’intéresse/i });
-    fireEvent.click(buttons[0]);
+    const firstButton = buttons.at(0);
+    if (!firstButton) throw new Error("Event interest button is missing");
+    fireEvent.click(firstButton);
 
     expect(screen.getByRole("button", { name: /intérêt enregistré/i })).toBeInTheDocument();
   });
