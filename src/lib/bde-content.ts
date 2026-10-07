@@ -42,4 +42,4 @@ export const studentEvents: StudentEvent[] = [
   },
 ];
 
-export const perks = [] as const;
+export const perks: { title: string; text: string; icon: "ticket" | "gift" | "sparkles" }[] = [];

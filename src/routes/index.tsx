@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { AuthButton } from "@/components/bde/AuthButton";
 import { useState } from "react";
 import {
   ArrowRight,
@@ -77,6 +78,7 @@ function Header() {
           </a>
         </nav>
         <div className="flex items-center gap-2">
+          <AuthButton />
           <Button
             asChild
             className="action-highlight hidden bg-accent text-accent-foreground hover:bg-accent/90 lg:inline-flex"

@@ -11,8 +11,11 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AdminRouteImport } from './routes/admin'
+import { Route as ConnexionRouteImport } from './routes/connexion'
+import { Route as EnAttenteRouteImport } from './routes/en-attente'
 import { Route as ForumRouteImport } from './routes/forum'
 import { Route as GalerieRouteImport } from './routes/galerie'
+import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as RessourcesRouteImport } from './routes/ressources'
 import { Route as VotesRouteImport } from './routes/votes'
 
@@ -26,6 +29,16 @@ const AdminRoute = AdminRouteImport.update({
   path: '/admin',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ConnexionRoute = ConnexionRouteImport.update({
+  id: '/connexion',
+  path: '/connexion',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EnAttenteRoute = EnAttenteRouteImport.update({
+  id: '/en-attente',
+  path: '/en-attente',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ForumRoute = ForumRouteImport.update({
   id: '/forum',
   path: '/forum',
@@ -34,6 +47,11 @@ const ForumRoute = ForumRouteImport.update({
 const GalerieRoute = GalerieRouteImport.update({
   id: '/galerie',
   path: '/galerie',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ResetPasswordRoute = ResetPasswordRouteImport.update({
+  id: '/reset-password',
+  path: '/reset-password',
   getParentRoute: () => rootRouteImport,
 } as any)
 const RessourcesRoute = RessourcesRouteImport.update({
@@ -50,16 +68,22 @@ const VotesRoute = VotesRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
+  '/connexion': typeof ConnexionRoute
+  '/en-attente': typeof EnAttenteRoute
   '/forum': typeof ForumRoute
   '/galerie': typeof GalerieRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/ressources': typeof RessourcesRoute
   '/votes': typeof VotesRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
+  '/connexion': typeof ConnexionRoute
+  '/en-attente': typeof EnAttenteRoute
   '/forum': typeof ForumRoute
   '/galerie': typeof GalerieRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/ressources': typeof RessourcesRoute
   '/votes': typeof VotesRoute
 }
@@ -67,22 +91,46 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
+  '/connexion': typeof ConnexionRoute
+  '/en-attente': typeof EnAttenteRoute
   '/forum': typeof ForumRoute
   '/galerie': typeof GalerieRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/ressources': typeof RessourcesRoute
   '/votes': typeof VotesRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/admin' | '/forum' | '/galerie' | '/ressources' | '/votes'
+  fullPaths:
+    | '/'
+    | '/admin'
+    | '/connexion'
+    | '/en-attente'
+    | '/forum'
+    | '/galerie'
+    | '/reset-password'
+    | '/ressources'
+    | '/votes'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/admin' | '/forum' | '/galerie' | '/ressources' | '/votes'
+  to:
+    | '/'
+    | '/admin'
+    | '/connexion'
+    | '/en-attente'
+    | '/forum'
+    | '/galerie'
+    | '/reset-password'
+    | '/ressources'
+    | '/votes'
   id:
     | '__root__'
     | '/'
     | '/admin'
+    | '/connexion'
+    | '/en-attente'
     | '/forum'
     | '/galerie'
+    | '/reset-password'
     | '/ressources'
     | '/votes'
   fileRoutesById: FileRoutesById
@@ -90,8 +138,11 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AdminRoute: typeof AdminRoute
+  ConnexionRoute: typeof ConnexionRoute
+  EnAttenteRoute: typeof EnAttenteRoute
   ForumRoute: typeof ForumRoute
   GalerieRoute: typeof GalerieRoute
+  ResetPasswordRoute: typeof ResetPasswordRoute
   RessourcesRoute: typeof RessourcesRoute
   VotesRoute: typeof VotesRoute
 }
@@ -112,6 +163,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/connexion': {
+      id: '/connexion'
+      path: '/connexion'
+      fullPath: '/connexion'
+      preLoaderRoute: typeof ConnexionRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/en-attente': {
+      id: '/en-attente'
+      path: '/en-attente'
+      fullPath: '/en-attente'
+      preLoaderRoute: typeof EnAttenteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/forum': {
       id: '/forum'
       path: '/forum'
@@ -124,6 +189,13 @@ declare module '@tanstack/react-router' {
       path: '/galerie'
       fullPath: '/galerie'
       preLoaderRoute: typeof GalerieRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/reset-password': {
+      id: '/reset-password'
+      path: '/reset-password'
+      fullPath: '/reset-password'
+      preLoaderRoute: typeof ResetPasswordRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/ressources': {
@@ -146,8 +218,11 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AdminRoute: AdminRoute,
+  ConnexionRoute: ConnexionRoute,
+  EnAttenteRoute: EnAttenteRoute,
   ForumRoute: ForumRoute,
   GalerieRoute: GalerieRoute,
+  ResetPasswordRoute: ResetPasswordRoute,
   RessourcesRoute: RessourcesRoute,
   VotesRoute: VotesRoute,
 }

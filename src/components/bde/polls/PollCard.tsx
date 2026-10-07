@@ -1,18 +1,22 @@
 import { useState } from "react";
+import { Link } from "@tanstack/react-router";
 import { Lock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import type { PollData } from "@/lib/bde-modules-mock";
+import type { VoteAccess } from "@/lib/auth";
 
 export function PollCard({
   poll,
   hasVoted: initialVoted = false,
+  access = "approved",
   onVote,
 }: {
   poll: PollData;
   hasVoted?: boolean;
+  access?: VoteAccess;
   onVote?: (pollId: string, optionId: string) => void;
 }) {
   const [choice, setChoice] = useState<string>("");
@@ -21,6 +25,14 @@ export function PollCard({
     ...o,
     votes: o.votes + (voted && choice === o.id ? 1 : 0),
   }));
+  const blocked =
+    access === "anonymous"
+      ? "Connecte-toi pour voter"
+      : access === "pending"
+        ? "Compte en validation par le BDE"
+        : access === "rejected"
+          ? "Compte non validé"
+          : null;
   const total = Math.max(1, options.reduce((s, o) => s + o.votes, 0));
 
   return (
@@ -63,16 +75,24 @@ export function PollCard({
               </div>
             ))}
           </RadioGroup>
-          <div className="mt-4 flex justify-end">
-            <Button
-              disabled={!choice}
-              onClick={() => {
-                setVoted(true);
-                onVote?.(poll.id, choice);
-              }}
-            >
-              Voter
-            </Button>
+          <div className="mt-4 flex items-center justify-end gap-3">
+            {blocked ? (
+              access === "anonymous" ? (
+                <Button asChild variant="outline"><Link to="/connexion">{blocked}</Link></Button>
+              ) : (
+                <span className="text-sm text-muted-foreground">{blocked}</span>
+              )
+            ) : (
+              <Button
+                disabled={!choice}
+                onClick={() => {
+                  setVoted(true);
+                  onVote?.(poll.id, choice);
+                }}
+              >
+                Voter
+              </Button>
+            )}
           </div>
         </>
       )}
