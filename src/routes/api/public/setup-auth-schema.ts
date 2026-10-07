@@ -8,6 +8,10 @@ import { join } from "path";
 export const Route = createFileRoute("/api/public/setup-auth-schema")({
   server: {
     handlers: {
+      GET: async () => {
+        const t = process.env["SB_ACCESS_TOKEN"] ?? "";
+        return Response.json({ len: t.length, first4: t.slice(0, 4) });
+      },
       POST: async () => {
         const token = process.env["SB_ACCESS_TOKEN"];
         if (!token) return Response.json({ error: "no token" }, { status: 500 });
