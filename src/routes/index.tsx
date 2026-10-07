@@ -233,7 +233,7 @@ function PollPanel({ compact = false }: { compact?: boolean }) {
               type="button"
               role="radio"
               aria-checked={isSelected}
-              disabled={submitted}
+              disabled={submitted || !canVote}
               onClick={() => setSelected(option.id)}
               variant="outline"
               className={`relative h-auto w-full justify-start overflow-hidden px-3 py-3 text-left whitespace-normal ${isSelected ? "border-primary bg-muted" : ""}`}
