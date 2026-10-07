@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { BdeLogo } from "@/components/bde/BdeLogo";
+import { AuthButton } from "@/components/bde/AuthButton";
 
 const links = [
   { to: "/", label: "Accueil" },
@@ -31,7 +32,7 @@ export function ModuleShell({
           <Link to="/" className="flex shrink-0 items-center gap-2">
             <BdeLogo className="h-8 w-36" />
           </Link>
-          <nav className="flex max-w-full flex-wrap gap-x-4 gap-y-2 text-sm" aria-label="Modules">
+          <nav className="flex max-w-full flex-1 flex-wrap gap-x-4 gap-y-2 text-sm" aria-label="Modules">
             {links.map((l) => (
               <Link
                 key={l.to}
@@ -44,6 +45,7 @@ export function ModuleShell({
               </Link>
             ))}
           </nav>
+          <AuthButton />
         </div>
       </header>
       <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
