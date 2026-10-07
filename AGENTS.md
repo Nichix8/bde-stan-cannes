@@ -11,3 +11,4 @@
 
 - Keep editable BDE content in typed collections outside the route component so future persistent services can replace sample data without redesigning the page.
 - Model the BDE interface on Foro Agora's compact academic workspace rather than a promotional landing page, so information stays immediately useful.
+- Render supplied logo variants through a shared BdeLogo component backed by asset pointers so branding stays consistent across pages.
