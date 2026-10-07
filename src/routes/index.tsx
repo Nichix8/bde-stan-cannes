@@ -19,7 +19,6 @@ import {
   X,
 } from "lucide-react";
 
-import studentLifeImage from "@/assets/bde-student-life.jpg";
 import { Button } from "@/components/ui/button";
 import { announcements, initialPollOptions, perks, studentEvents } from "@/lib/bde-content";
 
@@ -105,35 +104,40 @@ function SectionHeading({ eyebrow, title, intro }: { eyebrow: string; title: str
 
 function Hero() {
   return (
-    <section id="accueil" className="relative min-h-[calc(100vh-4.5rem)] overflow-hidden bg-primary">
-      <img src={studentLifeImage} width={1536} height={1024} alt="Des élèves réunis après les cours à Cannes" className="absolute inset-0 h-full w-full object-cover object-center" />
-      <div className="absolute inset-0 bg-gradient-to-r from-primary via-primary/90 to-primary/20" />
-      <div className="relative mx-auto flex min-h-[calc(100vh-4.5rem)] max-w-7xl items-end px-5 pb-12 pt-24 md:items-center md:px-8 md:pb-20">
-        <div className="max-w-3xl">
-          <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-primary-foreground/30 bg-primary/50 px-3 py-1.5 text-xs font-bold text-primary-foreground backdrop-blur">
-            <span className="h-2 w-2 rounded-full bg-secondary" /> Le BDE des élèves de Stanislas Cannes
+    <section id="accueil" className="relative overflow-hidden bg-primary text-primary-foreground">
+      <div className="mx-auto grid min-h-[calc(100vh-4.5rem)] max-w-7xl grid-rows-[1fr_auto] px-5 pt-16 md:px-8 md:pt-20">
+        <div className="grid items-center gap-10 pb-14 lg:grid-cols-[1.35fr_0.65fr] lg:pb-8">
+          <div>
+            <p className="mb-6 max-w-max border-l-4 border-secondary pl-4 text-xs font-black uppercase text-primary-foreground/70">Bureau des élèves · Stanislas Cannes</p>
+            <h1 className="max-w-4xl text-6xl font-black leading-[0.88] text-primary-foreground sm:text-7xl md:text-8xl lg:text-9xl">
+              STAN,
+              <br />
+              C’EST <span className="text-secondary">VOUS.</span>
+            </h1>
+            <p className="mt-8 max-w-xl text-lg font-medium leading-relaxed text-primary-foreground/75 md:text-xl">
+              Les décisions, les sorties et les infos qui font vraiment la vie des élèves à Cannes.
+            </p>
+            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+              <Button asChild size="lg" className="h-12 bg-accent px-6 text-accent-foreground hover:bg-accent/90">
+                <a href="#sondages">Voter maintenant <Vote /></a>
+              </Button>
+              <Button asChild size="lg" variant="outline" className="h-12 border-primary-foreground/40 bg-transparent px-6 text-primary-foreground hover:bg-primary-foreground hover:text-primary">
+                <a href="#evenements">Voir l’agenda <CalendarDays /></a>
+              </Button>
+            </div>
           </div>
-          <h1 className="text-5xl font-black leading-[0.95] text-primary-foreground sm:text-6xl md:text-8xl">
-            La vie étudiante,
-            <br />
-            <span className="text-secondary">c’est nous.</span>
-          </h1>
-          <p className="mt-6 max-w-xl text-lg leading-relaxed text-primary-foreground/80 md:text-xl">
-            Décide, propose, participe. Toute l’actualité du BDE, les prochains rendez-vous et les bons plans au même endroit.
-          </p>
-          <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-            <Button asChild size="lg" className="h-12 bg-accent px-6 text-accent-foreground hover:bg-accent/90">
-              <a href="#sondages">Donner mon avis <Vote /></a>
-            </Button>
-            <Button asChild size="lg" variant="outline" className="h-12 border-primary-foreground/40 bg-primary/30 px-6 text-primary-foreground hover:bg-primary-foreground hover:text-primary">
-              <a href="#evenements">Voir les événements <CalendarDays /></a>
-            </Button>
+          <div className="hidden border-l border-primary-foreground/20 pl-8 lg:block">
+            <p className="text-8xl font-black leading-none text-secondary">01</p>
+            <p className="mt-5 text-xs font-black uppercase text-primary-foreground/50">En ce moment</p>
+            <p className="mt-3 max-w-xs text-2xl font-black leading-tight text-primary-foreground">Choisis le prochain rendez-vous après les cours.</p>
+            <a href="#sondages" className="mt-6 inline-flex items-center gap-2 border-b border-secondary pb-1 text-sm font-bold text-secondary">Participer au vote <ArrowRight /></a>
           </div>
         </div>
-      </div>
-      <div className="absolute bottom-0 right-0 hidden bg-secondary px-8 py-5 text-secondary-foreground md:block">
-        <p className="text-xs font-black uppercase">Prochain temps fort</p>
-        <p className="mt-1 font-bold">Le premier after class arrive bientôt</p>
+        <div className="grid border-t border-primary-foreground/20 md:grid-cols-3">
+          <div className="border-b border-primary-foreground/20 py-5 md:border-b-0 md:border-r md:px-5"><p className="text-xs font-black uppercase text-secondary">Décider</p><p className="mt-1 text-sm text-primary-foreground/65">Des votes clairs, des résultats visibles.</p></div>
+          <div className="border-b border-primary-foreground/20 py-5 md:border-b-0 md:border-r md:px-5"><p className="text-xs font-black uppercase text-secondary">Sortir</p><p className="mt-1 text-sm text-primary-foreground/65">After classes et soirées du BDE.</p></div>
+          <div className="py-5 md:px-5"><p className="text-xs font-black uppercase text-secondary">Proposer</p><p className="mt-1 text-sm text-primary-foreground/65">Une idée peut devenir le prochain projet.</p></div>
+        </div>
       </div>
     </section>
   );
@@ -147,9 +151,9 @@ function News() {
           <SectionHeading eyebrow="Reste au courant" title="À la une" intro="Les informations qui comptent pour la vie au lycée, sans avoir à les chercher partout." />
           <span className="mb-9 hidden text-sm font-bold text-muted-foreground md:block">Mis à jour par le BDE</span>
         </div>
-        <div className="grid gap-4 md:grid-cols-3">
+        <div className="grid gap-px overflow-hidden rounded-lg border border-border bg-border md:grid-cols-2">
           {announcements.map((item, index) => (
-            <article key={item.title} className={`group flex min-h-64 flex-col justify-between rounded-lg border p-6 transition-transform hover:-translate-y-1 ${index === 0 ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-card-foreground"}`}>
+            <article key={item.title} className={`group flex min-h-64 flex-col justify-between p-6 ${index === 0 ? "bg-primary text-primary-foreground md:row-span-2 md:p-10" : "bg-card text-card-foreground"}`}>
               <div>
                 <div className="flex items-center justify-between gap-4">
                   <span className={`text-xs font-black uppercase ${index === 0 ? "text-secondary" : "text-accent"}`}>{item.category}</span>
@@ -272,10 +276,10 @@ function Perks() {
     <section id="bons-plans" className="bg-muted py-20 md:py-28">
       <div className="mx-auto max-w-7xl px-5 md:px-8">
         <SectionHeading eyebrow="Les petits plus" title="Bons plans & avantages" intro="Des offres utiles, vérifiées et ajoutées au fil des partenariats du BDE." />
-        <div className="grid gap-4 md:grid-cols-3">
+        <div className="divide-y divide-border border-y border-border">
           {perks.map((perk) => {
             const Icon = perkIcons[perk.icon];
-            return <article key={perk.title} className="rounded-lg border border-border bg-card p-6"><span className="grid h-12 w-12 place-items-center rounded-md bg-secondary text-secondary-foreground"><Icon /></span><h3 className="mt-7 text-xl font-black text-foreground">{perk.title}</h3><p className="mt-3 leading-relaxed text-muted-foreground">{perk.text}</p><span className="mt-7 inline-block text-xs font-black uppercase text-accent">Bientôt disponible</span></article>;
+            return <article key={perk.title} className="grid gap-5 py-7 md:grid-cols-[64px_0.65fr_1fr_auto] md:items-center"><span className="grid h-12 w-12 place-items-center border border-primary text-primary"><Icon /></span><h3 className="text-xl font-black text-foreground">{perk.title}</h3><p className="leading-relaxed text-muted-foreground">{perk.text}</p><span className="text-xs font-black uppercase text-accent">Bientôt</span></article>;
           })}
         </div>
       </div>
