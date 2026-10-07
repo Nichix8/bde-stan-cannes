@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { BdeLogo } from "@/components/bde/BdeLogo";
 import { announcements, initialPollOptions, perks, studentEvents } from "@/lib/bde-content";
 
 export const Route = createFileRoute("/")({
@@ -53,15 +54,8 @@ const navItems = [
 function BrandMark() {
   return (
     <a href="#accueil" className="flex items-center gap-3" aria-label="BDE Stan Cannes, accueil">
-      <span className="grid size-10 place-items-center rounded-xl bg-primary text-base font-bold text-primary-foreground">
-        S
-      </span>
-      <span className="leading-none">
-        <span className="block text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">
-          BDE Stan
-        </span>
-        <span className="mt-1 block text-base font-semibold text-foreground">Cannes</span>
-      </span>
+      <BdeLogo className="h-8 w-36 sm:w-40" />
+      <span className="border-l border-border pl-3 text-xs text-muted-foreground">Cannes</span>
     </a>
   );
 }
@@ -85,7 +79,7 @@ function Header() {
         <div className="flex items-center gap-2">
           <Button
             asChild
-            className="action-highlight hidden rounded-xl bg-accent text-accent-foreground hover:bg-accent/90 lg:inline-flex"
+            className="action-highlight hidden bg-accent text-accent-foreground hover:bg-accent/90 lg:inline-flex"
           >
             <a href="#vie-etudiante">
               Proposer une idée <Lightbulb />
@@ -277,16 +271,17 @@ function IntroDashboard() {
             <span className="size-2 rounded-full bg-accent" />
             Bureau des élèves · Stanislas Cannes
           </p>
-          <h1 className="mt-6 max-w-3xl text-4xl font-semibold leading-[0.98] text-foreground sm:text-5xl md:text-6xl">
-            Tout ce qui fait vivre Stan, au même endroit.
+          <h1 className="mt-7">
+            <BdeLogo className="h-auto w-72 max-w-full sm:w-96" />
           </h1>
+          <p className="mt-6 max-w-xl text-2xl font-semibold leading-tight text-foreground sm:text-3xl">Tout ce qui fait vivre Stan, au même endroit.</p>
           <p className="mt-5 max-w-xl text-base leading-7 text-muted-foreground">
             Décisions, rendez-vous et informations utiles pour les élèves à Cannes.
           </p>
           <div className="mt-7 flex flex-wrap gap-2">
             <Button
               asChild
-              className="action-highlight rounded-xl bg-accent text-accent-foreground hover:bg-accent/90"
+              className="action-highlight bg-accent text-accent-foreground hover:bg-accent/90"
             >
               <a href="#sondages">
                 Participer au vote <ArrowRight />
@@ -299,7 +294,7 @@ function IntroDashboard() {
             </Button>
           </div>
         </div>
-        <aside className="workspace-panel border-t border-border bg-muted px-4 py-8 sm:px-6 lg:my-5 lg:mr-5 lg:border-l lg:border-t-0 lg:px-8 lg:py-10">
+        <aside className="border-t border-border bg-muted px-4 py-8 sm:px-6 lg:border-l lg:border-t-0 lg:px-8 lg:py-10">
           <p className="workspace-kicker text-muted-foreground">À retenir</p>
           <h2 className="mt-3 text-xl font-semibold text-foreground">{announcements[0]?.title}</h2>
           <p className="mt-3 text-sm leading-6 text-muted-foreground">
@@ -463,7 +458,7 @@ function StudentLife() {
               Une idée simple peut devenir le prochain projet collectif.
             </p>
             <Button
-              className="action-highlight mt-5 rounded-xl bg-accent text-accent-foreground hover:bg-accent/90"
+              className="action-highlight mt-5 bg-accent text-accent-foreground hover:bg-accent/90"
               onClick={() => {
                 window.location.href = "mailto:?subject=Une idée pour le BDE Stan Cannes";
               }}
@@ -514,7 +509,10 @@ function Footer() {
     <footer className="border-t border-border bg-card py-8">
       <div className="mx-auto flex max-w-7xl flex-col gap-5 px-4 sm:px-6 md:flex-row md:items-end md:justify-between">
         <div>
-          <BrandMark />
+          <a href="#accueil" className="inline-flex items-center gap-4" aria-label="BDE Stan Cannes, accueil">
+            <BdeLogo variant="principal" className="size-20" />
+            <span className="text-xs text-muted-foreground">Stanislas<br />Cannes</span>
+          </a>
           <p className="mt-4 max-w-md text-xs leading-5 text-muted-foreground">
             Par les élèves, pour les élèves. Les coordonnées et réseaux officiels seront ajoutés
             après validation.

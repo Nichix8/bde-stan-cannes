@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
+import { BdeLogo } from "@/components/bde/BdeLogo";
 
 const links = [
   { to: "/", label: "Accueil" },
@@ -26,14 +27,11 @@ export function ModuleShell({
   return (
     <main className="workspace-shell min-h-screen">
       <header className="sticky top-0 z-40 border-b border-border bg-card">
-        <div className="mx-auto flex h-14 max-w-7xl items-center gap-6 overflow-x-auto px-4 sm:px-6">
+        <div className="mx-auto flex min-h-16 max-w-7xl flex-wrap items-center gap-x-6 gap-y-3 px-4 py-3 sm:px-6">
           <Link to="/" className="flex shrink-0 items-center gap-2">
-            <span className="grid size-8 place-items-center rounded-sm bg-primary text-sm font-bold text-primary-foreground">
-              S
-            </span>
-            <span className="text-sm font-semibold text-foreground">BDE Stan</span>
+            <BdeLogo className="h-8 w-36" />
           </Link>
-          <nav className="flex gap-4 text-sm" aria-label="Modules">
+          <nav className="flex max-w-full flex-wrap gap-x-4 gap-y-2 text-sm" aria-label="Modules">
             {links.map((l) => (
               <Link
                 key={l.to}
