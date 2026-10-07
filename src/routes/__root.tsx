@@ -79,17 +79,26 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: "BDE Stan Cannes" },
-      { name: "description", content: "Le point de rendez-vous de la vie étudiante à Stanislas Cannes." },
+      {
+        name: "description",
+        content: "Le point de rendez-vous de la vie étudiante à Stanislas Cannes.",
+      },
       { name: "author", content: "BDE Stan Cannes" },
       { property: "og:title", content: "BDE Stan Cannes" },
-      { property: "og:description", content: "Le point de rendez-vous de la vie étudiante à Stanislas Cannes." },
+      {
+        property: "og:description",
+        content: "Le point de rendez-vous de la vie étudiante à Stanislas Cannes.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
     links: [
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
-      { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Crimson+Pro:ital,wght@0,400;0,600;1,600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" },
+      {
+        rel: "stylesheet",
+        href: "https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap",
+      },
       {
         rel: "stylesheet",
         href: appCss,

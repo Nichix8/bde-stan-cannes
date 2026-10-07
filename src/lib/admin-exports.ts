@@ -1,0 +1,83 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+import * as XLSX from "xlsx";
+import type { Database, Json } from "./database.types";
+
+type Client = SupabaseClient<Database>;
+export type ExportRow = Record<string, string | number | boolean | null>;
+
+function assertNoError<T>(result: { data: T; error: { message: string } | null }): T {
+  if (result.error) throw new Error(`Export impossible : ${result.error.message}`);
+  return result.data;
+}
+
+function flatten(value: Json): string | number | boolean | null {
+  if (
+    value === null ||
+    typeof value === "string" ||
+    typeof value === "number" ||
+    typeof value === "boolean"
+  )
+    return value;
+  return JSON.stringify(value);
+}
+
+export async function fetchAdminExportRows(client: Client): Promise<ExportRow[]> {
+  const [submissions, responses, profiles] = await Promise.all([
+    client.from("form_submissions").select("id,form_id,user_id,answers,created_at"),
+    client.from("poll_responses").select("id,poll_id,option_id,user_id,created_at"),
+    client.from("profiles").select("id,email,role,class_track,adhesion_status"),
+  ]);
+  const submissionRows = assertNoError(
+    submissions.data ? submissions : { data: [], error: submissions.error },
+  ) as Array<Database["public"]["Tables"]["form_submissions"]["Row"]>;
+  const responseRows = assertNoError(
+    responses.data ? responses : { data: [], error: responses.error },
+  ) as Array<Database["public"]["Tables"]["poll_responses"]["Row"]>;
+  const profileRows = assertNoError(
+    profiles.data ? profiles : { data: [], error: profiles.error },
+  ) as Array<Database["public"]["Tables"]["profiles"]["Row"]>;
+  const profileById = new Map(profileRows.map((profile) => [profile.id, profile]));
+
+  return [
+    ...submissionRows.map((row) => ({
+      type: "formulaire",
+      id: row.id,
+      form_id: row.form_id,
+      poll_id: null,
+      option_id: null,
+      user_id: row.user_id,
+      email: profileById.get(row.user_id)?.email ?? null,
+      adhesion_status: profileById.get(row.user_id)?.adhesion_status ?? null,
+      answers: flatten(row.answers),
+      created_at: row.created_at,
+    })),
+    ...responseRows.map((row) => ({
+      type: "vote",
+      id: row.id,
+      form_id: null,
+      poll_id: row.poll_id,
+      option_id: row.option_id,
+      user_id: row.user_id,
+      email: profileById.get(row.user_id)?.email ?? null,
+      adhesion_status: profileById.get(row.user_id)?.adhesion_status ?? null,
+      answers: null,
+      created_at: row.created_at,
+    })),
+  ];
+}
+
+export function rowsToCsv(rows: ExportRow[]): string {
+  if (!rows.length) return "\ufeff";
+  const columns = [...new Set(rows.flatMap((row) => Object.keys(row)))];
+  const escape = (value: ExportRow[string]) => `"${String(value ?? "").replaceAll('"', '""')}"`;
+  return `\ufeff${[columns, ...rows.map((row) => columns.map((column) => row[column] ?? null))]
+    .map((line) => line.map(escape).join(";"))
+    .join("\r\n")}`;
+}
+
+export function rowsToXlsx(rows: ExportRow[]): Uint8Array {
+  const sheet = XLSX.utils.json_to_sheet(rows);
+  const workbook = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(workbook, sheet, "Export BDE");
+  return XLSX.write(workbook, { bookType: "xlsx", type: "array" }) as Uint8Array;
+}
