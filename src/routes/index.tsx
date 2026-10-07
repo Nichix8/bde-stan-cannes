@@ -20,6 +20,7 @@ import {
 
 import { Button } from "@/components/ui/button";
 import { BdeLogo } from "@/components/bde/BdeLogo";
+import { useAuth } from "@/lib/auth";
 import { announcements, initialPollOptions, perks, studentEvents } from "@/lib/bde-content";
 
 export const Route = createFileRoute("/")({
@@ -191,13 +192,23 @@ function SectionHeading({
 }
 
 function PollPanel({ compact = false }: { compact?: boolean }) {
+  const { access } = useAuth();
   const [selected, setSelected] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState(false);
+  const canVote = access === "approved";
   const options = initialPollOptions.map((option) => ({
     ...option,
     votes: option.votes + (submitted && selected === option.id ? 1 : 0),
   }));
   const total = options.reduce((sum, option) => sum + option.votes, 0);
+  const blockedMessage =
+    access === "anonymous"
+      ? "Connecte-toi pour voter"
+      : access === "pending"
+        ? "Ton compte est en attente de validation par le BDE."
+        : access === "rejected"
+          ? "Ton compte n'a pas été validé."
+          : null;
 
   return (
     <div
