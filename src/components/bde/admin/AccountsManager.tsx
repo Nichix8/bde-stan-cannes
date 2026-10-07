@@ -15,7 +15,7 @@ export function AccountsManager() {
       if (!supabase) return [];
       const { data, error } = await (supabase as any)
         .from("profiles")
-        .select("id,email,first_name,last_name,class_track,status,created_at")
+        .select("id,email,first_name,last_name,class_track,age,status,created_at")
         .order("created_at", { ascending: false });
       if (error) throw error;
       return data ?? [];
@@ -40,7 +40,7 @@ export function AccountsManager() {
             <TableRow key={p.id}>
               <TableCell className="font-medium">{[p.first_name, p.last_name].filter(Boolean).join(" ") || "—"}</TableCell>
               <TableCell>{p.email}</TableCell>
-              <TableCell>{p.class_track ?? "—"}</TableCell>
+              <TableCell>{p.class_track ?? "—"}{p.age ? ` · ${p.age} ans` : ""}</TableCell>
               <TableCell>{labels[p.status]}</TableCell>
               <TableCell className="space-x-2 text-right">
                 {p.status !== "approved" ? <Button size="sm" onClick={() => setStatus(p.id, "approved")}>Accepter</Button> : null}
