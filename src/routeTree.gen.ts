@@ -18,6 +18,7 @@ import { Route as GalerieRouteImport } from './routes/galerie'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as RessourcesRouteImport } from './routes/ressources'
 import { Route as VotesRouteImport } from './routes/votes'
+import { Route as ApiPublicSetupAuthSchemaRouteImport } from './routes/api/public/setup-auth-schema'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -64,6 +65,12 @@ const VotesRoute = VotesRouteImport.update({
   path: '/votes',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicSetupAuthSchemaRoute =
+  ApiPublicSetupAuthSchemaRouteImport.update({
+    id: '/api/public/setup-auth-schema',
+    path: '/api/public/setup-auth-schema',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -75,6 +82,7 @@ export interface FileRoutesByFullPath {
   '/reset-password': typeof ResetPasswordRoute
   '/ressources': typeof RessourcesRoute
   '/votes': typeof VotesRoute
+  '/api/public/setup-auth-schema': typeof ApiPublicSetupAuthSchemaRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -86,6 +94,7 @@ export interface FileRoutesByTo {
   '/reset-password': typeof ResetPasswordRoute
   '/ressources': typeof RessourcesRoute
   '/votes': typeof VotesRoute
+  '/api/public/setup-auth-schema': typeof ApiPublicSetupAuthSchemaRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -98,6 +107,7 @@ export interface FileRoutesById {
   '/reset-password': typeof ResetPasswordRoute
   '/ressources': typeof RessourcesRoute
   '/votes': typeof VotesRoute
+  '/api/public/setup-auth-schema': typeof ApiPublicSetupAuthSchemaRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -111,6 +121,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/ressources'
     | '/votes'
+    | '/api/public/setup-auth-schema'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -122,6 +133,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/ressources'
     | '/votes'
+    | '/api/public/setup-auth-schema'
   id:
     | '__root__'
     | '/'
@@ -133,6 +145,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/ressources'
     | '/votes'
+    | '/api/public/setup-auth-schema'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -145,6 +158,7 @@ export interface RootRouteChildren {
   ResetPasswordRoute: typeof ResetPasswordRoute
   RessourcesRoute: typeof RessourcesRoute
   VotesRoute: typeof VotesRoute
+  ApiPublicSetupAuthSchemaRoute: typeof ApiPublicSetupAuthSchemaRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -212,6 +226,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof VotesRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/setup-auth-schema': {
+      id: '/api/public/setup-auth-schema'
+      path: '/api/public/setup-auth-schema'
+      fullPath: '/api/public/setup-auth-schema'
+      preLoaderRoute: typeof ApiPublicSetupAuthSchemaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -225,6 +246,7 @@ const rootRouteChildren: RootRouteChildren = {
   ResetPasswordRoute: ResetPasswordRoute,
   RessourcesRoute: RessourcesRoute,
   VotesRoute: VotesRoute,
+  ApiPublicSetupAuthSchemaRoute: ApiPublicSetupAuthSchemaRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
