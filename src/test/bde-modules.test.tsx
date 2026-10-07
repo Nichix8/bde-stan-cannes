@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
-import { PollCard } from "@/components/bde/polls/PollCard";
+import { canChangeVote, PollCard } from "@/components/bde/polls/PollCard";
 import { hoodieOrdersToRows } from "@/components/bde/admin/AdminDashboard";
 import { rowsToCsv } from "@/lib/admin-exports";
 import { mockPolls, type HoodieOrder } from "@/lib/bde-modules-mock";
@@ -23,6 +23,12 @@ describe("modules BDE", () => {
     fireEvent.click(screen.getByRole("button", { name: "Voter" }));
     expect(await screen.findByText("Vote secret enregistré")).toBeTruthy();
     expect(screen.getByText("4 votes au total")).toBeTruthy();
+  });
+
+  it("un vote est modifiable pendant 1 heure, puis non", () => {
+    const now = new Date("2026-10-07T16:00:00Z").getTime();
+    expect(canChangeVote("2026-10-07T15:01:00Z", now)).toBe(true);
+    expect(canChangeVote("2026-10-07T14:59:00Z", now)).toBe(false);
   });
 
   it("un vote refusé ne marque pas le sondage comme voté", async () => {

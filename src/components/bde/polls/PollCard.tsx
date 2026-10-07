@@ -8,6 +8,12 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import type { PollData } from "@/lib/bde-modules-mock";
 import type { VoteAccess } from "@/lib/auth";
 
+export const VOTE_CHANGE_WINDOW_MS = 60 * 60 * 1000;
+/** Un vote peut être modifié pendant 1 heure après son envoi. */
+export function canChangeVote(votedAt: string | null | undefined, now = Date.now()) {
+  return !!votedAt && now - new Date(votedAt).getTime() < VOTE_CHANGE_WINDOW_MS;
+}
+
 /** Résultats visibles par tous si publicResults, sinon après le vote ; toujours pour les admins. */
 export function canSeeResults(poll: PollData, voted: boolean, isAdmin: boolean) {
   return poll.publicResults || voted || isAdmin;
@@ -18,18 +24,27 @@ export function PollCard({
   hasVoted = false,
   access = "approved",
   isAdmin = false,
+  myOptionId,
+  votedAt,
   onVote,
+  onChange,
 }: {
   poll: PollData;
   hasVoted?: boolean;
   access?: VoteAccess;
   isAdmin?: boolean;
+  myOptionId?: string;
+  votedAt?: string | null;
   onVote?: (pollId: string, optionId: string) => Promise<boolean> | boolean;
+  onChange?: (pollId: string, optionId: string) => Promise<boolean> | boolean;
 }) {
+  const [editing, setEditing] = useState(false);
   const [choice, setChoice] = useState<string>("");
   const [voted, setVoted] = useState(hasVoted);
   const [sending, setSending] = useState(false);
-  const isVoted = voted || hasVoted;
+  const isVoted = (voted || hasVoted) && !editing;
+  const changeable = (voted || hasVoted) && canChangeVote(votedAt) && !!onChange;
+  const minutesLeft = votedAt ? Math.max(1, Math.ceil((VOTE_CHANGE_WINDOW_MS - (Date.now() - new Date(votedAt).getTime())) / 60000)) : 0;
   const blocked =
     access === "anonymous"
       ? "Connecte-toi pour voter"
@@ -62,7 +77,7 @@ export function PollCard({
             return (
               <li key={o.id}>
                 <div className="mb-1 flex justify-between text-sm">
-                  <span>{o.label}</span>
+                  <span className={myOptionId === o.id ? "font-semibold" : ""}>{o.label}{myOptionId === o.id ? " · ton choix" : ""}</span>
                   <span><strong>{pct}%</strong> <span className="text-muted-foreground">· {o.votes}</span></span>
                 </div>
                 <Progress value={pct} />
@@ -77,6 +92,14 @@ export function PollCard({
         <p className="mt-5 text-sm text-muted-foreground">Résultats visibles après ton vote.</p>
       )}
 
+      {isVoted && changeable ? (
+        <div className="mt-4 flex items-center justify-end gap-3 border-t border-border pt-4">
+          <span className="text-xs text-muted-foreground">Modifiable encore {minutesLeft} min</span>
+          <Button variant="outline" size="sm" onClick={() => { setChoice(myOptionId ?? ""); setEditing(true); }}>
+            Changer mon vote
+          </Button>
+        </div>
+      ) : null}
       {!isVoted ? (
         <div className="mt-5 border-t border-border pt-4">
           <RadioGroup value={choice} onValueChange={setChoice} className="space-y-1" disabled={!!blocked}>
@@ -101,12 +124,13 @@ export function PollCard({
                 disabled={!choice || sending}
                 onClick={async () => {
                   setSending(true);
-                  const ok = onVote ? await onVote(poll.id, choice) : true;
+                  const fn = editing ? onChange : onVote;
+                  const ok = fn ? await fn(poll.id, choice) : true;
                   setSending(false);
-                  if (ok) setVoted(true);
+                  if (ok) { setVoted(true); setEditing(false); }
                 }}
               >
-                {sending ? "Envoi…" : "Voter"}
+                {sending ? "Envoi…" : editing ? "Confirmer le changement" : "Voter"}
               </Button>
             )}
           </div>

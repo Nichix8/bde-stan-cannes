@@ -11,14 +11,20 @@ export function PollList({ limit }: { limit?: number }) {
   const { access, session, isAdmin } = useAuth();
   const qc = useQueryClient();
   const userId = session?.user.id;
-  const { data: votedIds = [] } = useQuery<string[]>({
+  const { data: myVotes = [] } = useQuery<{ poll_id: string; option_id: string; created_at: string }[]>({
     queryKey: ["my_votes", userId],
     enabled: !!userId && !!supabase,
     queryFn: async () => {
-      const { data } = await (supabase as any).from("poll_responses").select("poll_id").eq("user_id", userId);
-      return (data ?? []).map((r: { poll_id: string }) => r.poll_id);
+      const { data } = await (supabase as any).from("poll_responses").select("poll_id,option_id,created_at").eq("user_id", userId);
+      return data ?? [];
     },
   });
+  const votedIds = myVotes.map((v) => v.poll_id);
+  const refresh = () => {
+    qc.invalidateQueries({ queryKey: ["polls"] });
+    qc.invalidateQueries({ queryKey: ["my_votes"] });
+    qc.invalidateQueries({ queryKey: ["admin_votes"] });
+  };
   if (isLoading) return <Skeleton className="h-48 w-full" />;
   const polls = (data ?? []).slice(0, limit);
   if (!polls.length)
@@ -27,11 +33,30 @@ export function PollList({ limit }: { limit?: number }) {
     <div className={limit === 1 ? "grid gap-4" : "grid gap-4 md:grid-cols-2"}>
       {polls.map((poll) => (
         <PollCard
-          key={`${poll.id}-${votedIds.includes(poll.id)}`}
+          key={`${poll.id}-${myVotes.find((v) => v.poll_id === poll.id)?.option_id ?? "none"}`}
           poll={poll}
           access={access}
           isAdmin={isAdmin}
           hasVoted={votedIds.includes(poll.id)}
+          myOptionId={myVotes.find((v) => v.poll_id === poll.id)?.option_id}
+          votedAt={myVotes.find((v) => v.poll_id === poll.id)?.created_at}
+          onChange={async (pollId, optionId) => {
+            if (!supabase || !userId) return false;
+            const { data, error } = await (supabase as any)
+              .from("poll_responses")
+              .update({ option_id: optionId })
+              .eq("poll_id", pollId)
+              .eq("user_id", userId)
+              .select("id");
+            if (error || !data?.length) {
+              toast.error("Le délai d'une heure pour changer ton vote est dépassé.");
+              refresh();
+              return false;
+            }
+            toast.success("Vote modifié.");
+            refresh();
+            return true;
+          }}
           onVote={async (pollId, optionId) => {
             if (!supabase || !userId) return false;
             const { error } = await (supabase as any)
