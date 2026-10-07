@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -7,26 +8,87 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { MemberBadge } from "@/components/bde/ModuleShell";
-import { mockVoters, type Voter } from "@/lib/bde-modules-mock";
+import { usePolls } from "@/hooks/use-bde-data";
+import { downloadFile, rowsToCsv } from "@/lib/admin-exports";
+import { supabase } from "@/lib/supabase";
 
-export function AdminPollManager({ voters = mockVoters }: { voters?: Voter[] }) {
+type VoteRow = { id: string; name: string; track: string; option: string; date: string };
+
+export function AdminPollManager() {
+  const qc = useQueryClient();
+  const { data: polls = [] } = usePolls();
+  const [selected, setSelected] = useState<string>("");
+  const pollId = selected || polls[0]?.id || "";
+  const poll = polls.find((p) => p.id === pollId);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [options, setOptions] = useState(["", ""]);
   const [publicResults, setPublicResults] = useState(true);
-  const valid = title.trim() && options.filter((o) => o.trim()).length >= 2;
+  const [saving, setSaving] = useState(false);
+  const clean = options.map((o) => o.trim()).filter(Boolean);
+  const valid = title.trim() && clean.length >= 2;
+
+  const { data: votes = [] } = useQuery<VoteRow[]>({
+    queryKey: ["admin_votes", pollId],
+    enabled: !!supabase && !!pollId,
+    queryFn: async () => {
+      const sb = supabase as any;
+      const { data: rows, error } = await sb
+        .from("poll_responses")
+        .select("id,option_id,user_id,created_at")
+        .eq("poll_id", pollId)
+        .order("created_at", { ascending: false });
+      if (error) throw error;
+      const ids = [...new Set((rows ?? []).map((r: any) => r.user_id))];
+      const { data: profs } = ids.length
+        ? await sb.from("profiles").select("id,first_name,last_name,class_track").in("id", ids)
+        : { data: [] };
+      return (rows ?? []).map((r: any) => {
+        const p = (profs ?? []).find((x: any) => x.id === r.user_id);
+        return {
+          id: r.id,
+          name: p ? `${p.first_name ?? ""} ${p.last_name ?? ""}`.trim() || "—" : "—",
+          track: p?.class_track ?? "—",
+          option: poll?.options.find((o) => o.id === r.option_id)?.label ?? "—",
+          date: new Date(r.created_at).toLocaleString("fr-FR"),
+        };
+      });
+    },
+  });
+
+  const refresh = () => {
+    qc.invalidateQueries({ queryKey: ["polls"] });
+    qc.invalidateQueries({ queryKey: ["admin_votes"] });
+  };
 
   return (
     <div className="grid gap-6 lg:grid-cols-[0.9fr_1.1fr]">
       <form
         className="workspace-panel space-y-4 border border-border bg-card p-5"
-        onSubmit={(e) => {
+        onSubmit={async (e) => {
           e.preventDefault();
-          toast.success("Sondage créé (démo).");
-          setTitle("");
-          setDescription("");
-          setOptions(["", ""]);
+          if (!supabase) return;
+          setSaving(true);
+          const sb = supabase as any;
+          const { data: created, error } = await sb
+            .from("polls")
+            .insert({ title: title.trim(), description: description.trim(), public_results: publicResults })
+            .select("id")
+            .single();
+          if (!error) {
+            const { error: e2 } = await sb
+              .from("poll_options")
+              .insert(clean.map((label) => ({ poll_id: created.id, label })));
+            if (e2) toast.error("Options non enregistrées : " + e2.message);
+            else toast.success("Sondage publié.");
+          } else toast.error("Sondage non enregistré : " + error.message);
+          setSaving(false);
+          if (!error) {
+            setTitle("");
+            setDescription("");
+            setOptions(["", ""]);
+            refresh();
+          }
         }}
       >
         <h3 className="text-lg font-semibold">Créer un sondage</h3>
@@ -45,11 +107,11 @@ export function AdminPollManager({ voters = mockVoters }: { voters?: Voter[] }) 
               <Input
                 aria-label={`Option ${i + 1}`}
                 value={o}
-                onChange={(e) => setOptions(options.map((v, j) => (j === i ? e.target.value : v)))}
+                onChange={(e) => setOptions(options.map((x, j) => (j === i ? e.target.value : x)))}
               />
               <Button
                 type="button"
-                variant="ghost"
+                variant="outline"
                 size="icon"
                 aria-label="Retirer l'option"
                 disabled={options.length <= 2}
@@ -67,32 +129,88 @@ export function AdminPollManager({ voters = mockVoters }: { voters?: Voter[] }) 
           <Label htmlFor="poll-public">Résultats publics</Label>
           <Switch id="poll-public" checked={publicResults} onCheckedChange={setPublicResults} />
         </div>
-        <Button type="submit" disabled={!valid} className="w-full">
-          Publier le sondage
+        <Button type="submit" disabled={!valid || saving} className="w-full">
+          {saving ? "Publication…" : "Publier le sondage"}
         </Button>
       </form>
+
       <div className="workspace-panel border border-border bg-card">
-        <h3 className="border-b border-border p-5 text-lg font-semibold">Détail des votes</h3>
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border p-5">
+          <h3 className="text-lg font-semibold">Détail des votes</h3>
+          {polls.length ? (
+            <div className="flex flex-wrap gap-2">
+              <select
+                aria-label="Sondage"
+                className="h-9 rounded-sm border border-input bg-background px-2 text-sm"
+                value={pollId}
+                onChange={(e) => setSelected(e.target.value)}
+              >
+                {polls.map((p) => (
+                  <option key={p.id} value={p.id}>{p.title}</option>
+                ))}
+              </select>
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={!votes.length}
+                onClick={() =>
+                  downloadFile(
+                    rowsToCsv([["Nom", "Classe", "Vote", "Date"], ...votes.map((v) => [v.name, v.track, v.option, v.date])]),
+                    "votes.csv",
+                    "text/csv;charset=utf-8",
+                  )
+                }
+              >
+                Export CSV
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={async () => {
+                  if (!confirm("Supprimer ce sondage et tous ses votes ?")) return;
+                  const { error } = await (supabase as any).from("polls").delete().eq("id", pollId);
+                  if (error) toast.error("Suppression impossible : " + error.message);
+                  else {
+                    toast.success("Sondage supprimé.");
+                    setSelected("");
+                    refresh();
+                  }
+                }}
+              >
+                <Trash2 /> Supprimer
+              </Button>
+            </div>
+          ) : null}
+        </div>
+        {poll ? (
+          <p className="border-b border-border px-5 py-3 text-sm text-muted-foreground">
+            {poll.options.map((o) => `${o.label} : ${o.votes}`).join(" · ")}
+          </p>
+        ) : null}
         <Table>
           <TableHeader>
             <TableRow>
               <TableHead>Nom</TableHead>
-              <TableHead>Filière</TableHead>
-              <TableHead>Adhérent BDE</TableHead>
+              <TableHead>Classe</TableHead>
               <TableHead>Vote</TableHead>
+              <TableHead>Date</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
-            {voters.map((v) => (
-              <TableRow key={v.name}>
-                <TableCell className="font-medium">{v.name}</TableCell>
-                <TableCell>{v.track}</TableCell>
-                <TableCell>
-                  <MemberBadge member={v.member} />
-                </TableCell>
-                <TableCell>{v.vote}</TableCell>
+            {votes.length ? (
+              votes.map((v) => (
+                <TableRow key={v.id}>
+                  <TableCell className="font-medium">{v.name}</TableCell>
+                  <TableCell>{v.track}</TableCell>
+                  <TableCell>{v.option}</TableCell>
+                  <TableCell>{v.date}</TableCell>
+                </TableRow>
+              ))
+            ) : (
+              <TableRow>
+                <TableCell colSpan={4} className="text-muted-foreground">Aucun vote pour l'instant.</TableCell>
               </TableRow>
-            ))}
+            )}
           </TableBody>
         </Table>
       </div>
