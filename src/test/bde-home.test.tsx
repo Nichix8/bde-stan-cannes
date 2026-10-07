@@ -3,20 +3,30 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("@tanstack/react-router", async (orig) => ({
   ...(await orig<typeof import("@tanstack/react-router")>()),
-  Link: ({ to, children, className }: { to: string; children: React.ReactNode; className?: string }) => (
-    <a href={to} className={className}>{children}</a>
+  Link: ({
+    to,
+    children,
+    className,
+  }: {
+    to: string;
+    children: React.ReactNode;
+    className?: string;
+  }) => (
+    <a href={to} className={className}>
+      {children}
+    </a>
   ),
 }));
 
 import { Route } from "@/routes/index";
 
 describe("BDE home interactions", () => {
-  it("records a sample poll choice and shows results", () => {
+  it("records the after class poll choice and shows results", () => {
     const Component = Route.options.component;
     if (!Component) throw new Error("Home component is missing");
 
     render(<Component />);
-    fireEvent.click(screen.getByRole("radio", { name: /tournoi interclasses/i }));
+    fireEvent.click(screen.getByRole("radio", { name: /halloween/i }));
     fireEvent.click(screen.getByRole("button", { name: /^voter/i }));
 
     expect(screen.getByText(/merci, ton vote est comptabilisé/i)).toBeInTheDocument();

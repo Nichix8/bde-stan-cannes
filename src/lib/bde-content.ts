@@ -22,58 +22,24 @@ export type StudentEvent = {
   note: string;
 };
 
-export const announcements: Announcement[] = [
-  {
-    category: "À savoir",
-    title: "La boîte à idées est ouverte",
-    summary: "Une envie pour la vie du lycée ? Dépose ton idée, même si elle n’est pas encore parfaite.",
-    date: "Cette semaine",
-  },
-  {
-    category: "Vie lycéenne",
-    title: "Rejoins la prochaine réunion du BDE",
-    summary: "Un temps ouvert pour proposer, organiser et faire avancer les projets des élèves.",
-    date: "Date à confirmer",
-  },
-  {
-    category: "Pratique",
-    title: "Toutes les infos au même endroit",
-    summary: "Les annonces, dates et décisions importantes seront regroupées ici au fil de l’année.",
-    date: "Nouveau",
-  },
-];
+export const announcements: Announcement[] = [];
 
 export const initialPollOptions: PollOption[] = [
-  { id: "terrasse", label: "Goûter en terrasse", votes: 46 },
-  { id: "sport", label: "Tournoi interclasses", votes: 38 },
-  { id: "cinema", label: "Séance ciné", votes: 29 },
+  { id: "halloween", label: "Halloween", votes: 0 },
+  { id: "jazz-club", label: "Jazz Club", votes: 0 },
 ];
 
 export const studentEvents: StudentEvent[] = [
   {
     id: "after-class",
     type: "After class",
-    day: "—",
-    month: "BIENTÔT",
-    title: "Premier after class",
-    location: "Lieu communiqué prochainement",
+    day: "08",
+    month: "OCTOBRE",
+    title: "After class",
+    location: "Lieu à confirmer",
     time: "Après les cours",
-    note: "Une parenthèse simple pour se retrouver entre élèves.",
-  },
-  {
-    id: "soiree-bde",
-    type: "Soirée",
-    day: "—",
-    month: "À VENIR",
-    title: "La prochaine soirée du BDE",
-    location: "Informations à venir",
-    time: "Horaire à confirmer",
-    note: "Le thème et les inscriptions seront annoncés ici.",
+    note: "Jeudi 8 octobre. Le thème sera choisi par cette enquête.",
   },
 ];
 
-export const perks = [
-  { icon: "ticket", title: "Tarifs étudiants", text: "Les offres partenaires apparaîtront ici dès leur confirmation." },
-  { icon: "gift", title: "Petites surprises", text: "Des avantages ponctuels réservés à la communauté Stan Cannes." },
-  { icon: "sparkles", title: "Bons plans locaux", text: "Une sélection utile à Cannes, proposée et vérifiée par le BDE." },
-] as const;
+export const perks = [] as const;

@@ -203,9 +203,9 @@ function PollPanel({ compact = false }: { compact?: boolean }) {
     >
       <div className="flex items-start justify-between gap-4">
         <div>
-          <p className="workspace-kicker text-muted-foreground">Vote ouvert · Démo</p>
+          <p className="workspace-kicker text-muted-foreground">Vote ouvert · Jeudi 8 octobre</p>
           <h3 className="mt-2 text-xl font-semibold leading-tight text-foreground md:text-2xl">
-            Quel prochain rendez-vous après les cours ?
+            Quel thème pour l’after class du jeudi 8 octobre ?
           </h3>
         </div>
         <Vote className="mt-1 shrink-0 text-muted-foreground" />
@@ -248,9 +248,7 @@ function PollPanel({ compact = false }: { compact?: boolean }) {
       </div>
       <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
         <p aria-live="polite" className="text-xs text-muted-foreground">
-          {submitted
-            ? "Merci, ton vote est comptabilisé pour cette démo."
-            : `${total} réponses · un seul choix`}
+          {submitted ? "Merci, ton vote est comptabilisé." : `${total} réponses · un seul choix`}
         </p>
         <Button disabled={!selected || submitted} onClick={() => setSubmitted(true)}>
           {submitted ? "Vote envoyé" : "Voter"}
@@ -274,7 +272,9 @@ function IntroDashboard() {
           <h1 className="mt-7">
             <BdeLogo className="h-auto w-72 max-w-full sm:w-96" />
           </h1>
-          <p className="mt-6 max-w-xl text-2xl font-semibold leading-tight text-foreground sm:text-3xl">Tout ce qui fait vivre Stan, au même endroit.</p>
+          <p className="mt-6 max-w-xl text-2xl font-semibold leading-tight text-foreground sm:text-3xl">
+            Tout ce qui fait vivre Stan, au même endroit.
+          </p>
           <p className="mt-5 max-w-xl text-base leading-7 text-muted-foreground">
             Décisions, rendez-vous et informations utiles pour les élèves à Cannes.
           </p>
@@ -296,9 +296,11 @@ function IntroDashboard() {
         </div>
         <aside className="border-t border-border bg-muted px-4 py-8 sm:px-6 lg:border-l lg:border-t-0 lg:px-8 lg:py-10">
           <p className="workspace-kicker text-muted-foreground">À retenir</p>
-          <h2 className="mt-3 text-xl font-semibold text-foreground">{announcements[0]?.title}</h2>
+          <h2 className="mt-3 text-xl font-semibold text-foreground">
+            {announcements[0]?.title ?? "Aucune annonce publiée"}
+          </h2>
           <p className="mt-3 text-sm leading-6 text-muted-foreground">
-            {announcements[0]?.summary}
+            {announcements[0]?.summary ?? "Les informations confirmées seront ajoutées ici."}
           </p>
           <div className="my-7 border-t border-border" />
           <p className="text-xs font-semibold uppercase text-muted-foreground">
@@ -328,22 +330,28 @@ function News() {
           intro="Les informations qui comptent, rangées sans bruit."
         />
         <div className="mt-6 divide-y divide-border border-y border-border">
-          {announcements.map((item, index) => (
-            <article
-              key={item.title}
-              className="grid gap-3 py-5 md:grid-cols-[3rem_8rem_1fr_8rem] md:items-baseline"
-            >
-              <span className="font-mono text-[11px] text-muted-foreground">0{index + 1}</span>
-              <span className="workspace-kicker text-muted-foreground">{item.category}</span>
-              <div>
-                <h3 className="text-lg font-semibold text-foreground">{item.title}</h3>
-                <p className="mt-1 max-w-2xl text-sm leading-6 text-muted-foreground">
-                  {item.summary}
-                </p>
-              </div>
-              <span className="text-xs text-muted-foreground md:text-right">{item.date}</span>
-            </article>
-          ))}
+          {announcements.length ? (
+            announcements.map((item, index) => (
+              <article
+                key={item.title}
+                className="grid gap-3 py-5 md:grid-cols-[3rem_8rem_1fr_8rem] md:items-baseline"
+              >
+                <span className="font-mono text-[11px] text-muted-foreground">0{index + 1}</span>
+                <span className="workspace-kicker text-muted-foreground">{item.category}</span>
+                <div>
+                  <h3 className="text-lg font-semibold text-foreground">{item.title}</h3>
+                  <p className="mt-1 max-w-2xl text-sm leading-6 text-muted-foreground">
+                    {item.summary}
+                  </p>
+                </div>
+                <span className="text-xs text-muted-foreground md:text-right">{item.date}</span>
+              </article>
+            ))
+          ) : (
+            <p className="py-6 text-sm text-muted-foreground">
+              Aucune actualité publiée pour le moment.
+            </p>
+          )}
         </div>
       </div>
     </section>
@@ -484,20 +492,26 @@ function Perks() {
           intro="Les offres utiles seront ajoutées ici après confirmation."
         />
         <div className="mt-6 divide-y divide-border border-y border-border bg-card">
-          {perks.map((perk) => {
-            const Icon = perkIcons[perk.icon];
-            return (
-              <article
-                key={perk.title}
-                className="grid gap-4 px-5 py-4 md:grid-cols-[2rem_0.6fr_1fr_auto] md:items-center"
-              >
-                <Icon className="text-muted-foreground" />
-                <h3 className="text-lg font-semibold text-foreground">{perk.title}</h3>
-                <p className="text-sm leading-6 text-muted-foreground">{perk.text}</p>
-                <span className="workspace-kicker text-muted-foreground">Bientôt</span>
-              </article>
-            );
-          })}
+          {perks.length ? (
+            perks.map((perk) => {
+              const Icon = perkIcons[perk.icon];
+              return (
+                <article
+                  key={perk.title}
+                  className="grid gap-4 px-5 py-4 md:grid-cols-[2rem_0.6fr_1fr_auto] md:items-center"
+                >
+                  <Icon className="text-muted-foreground" />
+                  <h3 className="text-lg font-semibold text-foreground">{perk.title}</h3>
+                  <p className="text-sm leading-6 text-muted-foreground">{perk.text}</p>
+                  <span className="workspace-kicker text-muted-foreground">Bientôt</span>
+                </article>
+              );
+            })
+          ) : (
+            <p className="py-6 text-sm text-muted-foreground">
+              Aucun bon plan publié pour le moment.
+            </p>
+          )}
         </div>
       </div>
     </section>
@@ -509,9 +523,17 @@ function Footer() {
     <footer className="border-t border-border bg-card py-8">
       <div className="mx-auto flex max-w-7xl flex-col gap-5 px-4 sm:px-6 md:flex-row md:items-end md:justify-between">
         <div>
-          <a href="#accueil" className="inline-flex items-center gap-4" aria-label="BDE Stan Cannes, accueil">
+          <a
+            href="#accueil"
+            className="inline-flex items-center gap-4"
+            aria-label="BDE Stan Cannes, accueil"
+          >
             <BdeLogo variant="principal" className="size-20" />
-            <span className="text-xs text-muted-foreground">Stanislas<br />Cannes</span>
+            <span className="text-xs text-muted-foreground">
+              Stanislas
+              <br />
+              Cannes
+            </span>
           </a>
           <p className="mt-4 max-w-md text-xs leading-5 text-muted-foreground">
             Par les élèves, pour les élèves. Les coordonnées et réseaux officiels seront ajoutés
