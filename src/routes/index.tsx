@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import {
   ArrowRight,
@@ -139,6 +139,22 @@ function WorkspaceRail() {
             </span>
             {label}
           </a>
+        ))}
+      </nav>
+      <p className="workspace-kicker mt-8 px-2 text-muted-foreground">Modules</p>
+      <nav className="mt-3 space-y-1" aria-label="Modules du BDE">
+        {(
+          [
+            ["/votes", "Votes"],
+            ["/forum", "Forum"],
+            ["/galerie", "Galerie"],
+            ["/ressources", "Ressources"],
+            ["/admin", "Admin"],
+          ] as const
+        ).map(([to, label]) => (
+          <Link key={to} to={to} className="workspace-link">
+            {label}
+          </Link>
         ))}
       </nav>
       <div className="mt-8 border-t border-border pt-6">
