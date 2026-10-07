@@ -9,7 +9,7 @@ import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { usePolls } from "@/hooks/use-bde-data";
-import { downloadFile, rowsToCsv } from "@/lib/admin-exports";
+import { rowsToCsv } from "@/lib/admin-exports";
 import { supabase } from "@/lib/supabase";
 
 type VoteRow = { id: string; name: string; track: string; option: string; date: string };
@@ -154,12 +154,13 @@ export function AdminPollManager() {
                 variant="outline"
                 disabled={!votes.length}
                 onClick={() =>
-                  downloadFile(
-                    rowsToCsv([["Nom", "Classe", "Vote", "Date"], ...votes.map((v) => [v.name, v.track, v.option, v.date])]),
-                    "votes.csv",
-                    "text/csv;charset=utf-8",
-                  )
-                }
+{
+                  const csv = rowsToCsv(votes.map((v) => ({ Nom: v.name, Classe: v.track, Vote: v.option, Date: v.date })));
+                  const a = document.createElement("a");
+                  a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+                  a.download = "votes.csv";
+                  a.click();
+                }}
               >
                 Export CSV
               </Button>

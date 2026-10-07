@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { AuthButton } from "@/components/bde/AuthButton";
+import { PollList } from "@/components/bde/polls/PollList";
 import { useState } from "react";
 import {
   ArrowRight,
@@ -191,196 +192,6 @@ function SectionHeading({
   );
 }
 
-function PollPanel({ compact = false }: { compact?: boolean }) {
-  const { access } = useAuth();
-  const [selected, setSelected] = useState<string | null>(null);
-  const [submitted, setSubmitted] = useState(false);
-  const canVote = access === "approved";
-  const options = initialPollOptions.map((option) => ({
-    ...option,
-    votes: option.votes + (submitted && selected === option.id ? 1 : 0),
-  }));
-  const total = options.reduce((sum, option) => sum + option.votes, 0);
-  const blockedMessage =
-    access === "anonymous"
-      ? "Connecte-toi pour voter"
-      : access === "pending"
-        ? "Ton compte est en attente de validation par le BDE."
-        : access === "rejected"
-          ? "Ton compte n'a pas été validé."
-          : null;
-
-  return (
-    <div
-      className={`workspace-panel border border-border bg-card ${compact ? "p-5" : "p-5 md:p-7"}`}
-    >
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <p className="workspace-kicker text-muted-foreground">Vote ouvert · Jeudi 8 octobre</p>
-          <h3 className="mt-2 text-xl font-semibold leading-tight text-foreground md:text-2xl">
-            Quel thème pour l’after class du jeudi 8 octobre ?
-          </h3>
-        </div>
-        <Vote className="mt-1 shrink-0 text-muted-foreground" />
-      </div>
-      <div className="mt-5 space-y-2" role="radiogroup" aria-label="Choix du sondage">
-        {options.map((option) => {
-          const percent = Math.round((option.votes / total) * 100);
-          const isSelected = selected === option.id;
-          return (
-            <Button
-              key={option.id}
-              type="button"
-              role="radio"
-              aria-checked={isSelected}
-              disabled={submitted || !canVote}
-              onClick={() => setSelected(option.id)}
-              variant="outline"
-              className={`relative h-auto w-full justify-start overflow-hidden px-3 py-3 text-left whitespace-normal ${isSelected ? "border-primary bg-muted" : ""}`}
-            >
-              {submitted ? (
-                <span
-                  className="absolute inset-y-0 left-0 bg-secondary/45"
-                  style={{ width: `${percent}%` }}
-                />
-              ) : null}
-              <span className="relative flex w-full items-center justify-between gap-3">
-                <span className="flex items-center gap-2">
-                  <span
-                    className={`grid size-4 shrink-0 place-items-center rounded-full border ${isSelected ? "border-primary bg-primary text-primary-foreground" : "border-input"}`}
-                  >
-                    {isSelected ? <Check className="size-2.5" /> : null}
-                  </span>
-                  {option.label}
-                </span>
-                {submitted ? <strong>{percent}%</strong> : null}
-              </span>
-            </Button>
-          );
-        })}
-      </div>
-      <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
-        <p aria-live="polite" className="text-xs text-muted-foreground">
-          {submitted
-            ? "Merci, ton vote est comptabilisé."
-            : canVote
-              ? `${total} réponses · un seul choix`
-              : blockedMessage}
-        </p>
-        {canVote ? (
-          <Button disabled={!selected || submitted} onClick={() => setSubmitted(true)}>
-            {submitted ? "Vote envoyé" : "Voter"}
-            <ArrowRight />
-          </Button>
-        ) : access === "anonymous" ? (
-          <Button asChild variant="outline">
-            <Link to="/connexion">Se connecter</Link>
-          </Button>
-        ) : null}
-      </div>
-    </div>
-  );
-}
-
-function IntroDashboard() {
-  const nextEvent = studentEvents[0];
-  return (
-    <section id="accueil" className="border-b border-border">
-      <div className="mx-auto grid max-w-[90rem] lg:grid-cols-[minmax(0,1fr)_22rem]">
-        <div className="px-4 py-10 sm:px-6 md:py-14 lg:px-10 lg:py-16">
-          <p className="workspace-kicker flex items-center gap-2 text-muted-foreground">
-            <span className="size-2 rounded-full bg-accent" />
-            Bureau des élèves · Stanislas Cannes
-          </p>
-          <h1 className="mt-7">
-            <BdeLogo className="h-auto w-72 max-w-full sm:w-96" />
-          </h1>
-          <p className="mt-6 max-w-xl text-2xl font-semibold leading-tight text-foreground sm:text-3xl">
-            Tout ce qui fait vivre Stan, au même endroit.
-          </p>
-          <p className="mt-5 max-w-xl text-base leading-7 text-muted-foreground">
-            Décisions, rendez-vous et informations utiles pour les élèves à Cannes.
-          </p>
-          <div className="mt-7 flex flex-wrap gap-2">
-            <Button
-              asChild
-              className="action-highlight bg-accent text-accent-foreground hover:bg-accent/90"
-            >
-              <a href="#sondages">
-                Participer au vote <ArrowRight />
-              </a>
-            </Button>
-            <Button asChild variant="outline">
-              <a href="#evenements">
-                Voir l’agenda <CalendarDays />
-              </a>
-            </Button>
-          </div>
-        </div>
-        <aside className="border-t border-border bg-muted px-4 py-8 sm:px-6 lg:border-l lg:border-t-0 lg:px-8 lg:py-10">
-          <p className="workspace-kicker text-muted-foreground">À retenir</p>
-          <h2 className="mt-3 text-xl font-semibold text-foreground">
-            {announcements[0]?.title ?? "Aucune annonce publiée"}
-          </h2>
-          <p className="mt-3 text-sm leading-6 text-muted-foreground">
-            {announcements[0]?.summary ?? "Les informations confirmées seront ajoutées ici."}
-          </p>
-          <div className="my-7 border-t border-border" />
-          <p className="text-xs font-semibold uppercase text-muted-foreground">
-            Prochain rendez-vous
-          </p>
-          <div className="mt-3 flex gap-4">
-            <span className="text-3xl font-semibold text-foreground">{nextEvent?.day}</span>
-            <div>
-              <strong className="text-sm text-foreground">{nextEvent?.title}</strong>
-              <p className="mt-1 text-xs text-muted-foreground">{nextEvent?.time}</p>
-            </div>
-          </div>
-        </aside>
-      </div>
-    </section>
-  );
-}
-
-function News() {
-  return (
-    <section id="actualites" className="py-14 md:py-16">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6">
-        <SectionHeading
-          index="01"
-          eyebrow="Informations"
-          title="À la une"
-          intro="Les informations qui comptent, rangées sans bruit."
-        />
-        <div className="mt-6 divide-y divide-border border-y border-border">
-          {announcements.length ? (
-            announcements.map((item, index) => (
-              <article
-                key={item.title}
-                className="grid gap-3 py-5 md:grid-cols-[3rem_8rem_1fr_8rem] md:items-baseline"
-              >
-                <span className="font-mono text-[11px] text-muted-foreground">0{index + 1}</span>
-                <span className="workspace-kicker text-muted-foreground">{item.category}</span>
-                <div>
-                  <h3 className="text-lg font-semibold text-foreground">{item.title}</h3>
-                  <p className="mt-1 max-w-2xl text-sm leading-6 text-muted-foreground">
-                    {item.summary}
-                  </p>
-                </div>
-                <span className="text-xs text-muted-foreground md:text-right">{item.date}</span>
-              </article>
-            ))
-          ) : (
-            <p className="py-6 text-sm text-muted-foreground">
-              Aucune actualité publiée pour le moment.
-            </p>
-          )}
-        </div>
-      </div>
-    </section>
-  );
-}
-
 function Poll() {
   return (
     <section id="sondages" className="border-y border-border bg-muted py-14 md:py-16">
@@ -391,7 +202,7 @@ function Poll() {
           title="Ton avis change la suite."
           intro="Vote, consulte le résultat et aide le BDE à choisir ce qui vous ressemble."
         />
-        <PollPanel />
+        <PollList limit={1} />
       </div>
     </section>
   );
