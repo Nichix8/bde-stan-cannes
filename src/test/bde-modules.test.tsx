@@ -11,8 +11,8 @@ describe("modules BDE", () => {
     { id: "b", label: "Jazz Club", votes: 1 },
   ] };
 
-  it("les statistiques sont visibles sans être connecté", () => {
-    render(<PollCard poll={poll} access="anonymous" />);
+  it("les statistiques sont visibles même sans compte validé", () => {
+    render(<PollCard poll={poll} access="pending" />);
     expect(screen.getByText("75%")).toBeTruthy();
     expect(screen.getByText("4 votes au total")).toBeTruthy();
   });
