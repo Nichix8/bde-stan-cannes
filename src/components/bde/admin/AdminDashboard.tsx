@@ -60,7 +60,7 @@ export function ExportManager({ orders = mockHoodieOrders }: { orders?: HoodieOr
           <Button onClick={() => download(rowsToCsv(rows), "text/csv;charset=utf-8", "commande-pulls.csv")}>
             <Download /> Télécharger en .CSV
           </Button>
-          <Button variant="outline" onClick={() => download(rowsToXlsx(rows), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "commande-pulls.xlsx")}>
+          <Button variant="outline" onClick={() => download(rowsToXlsx(rows) as BlobPart, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "commande-pulls.xlsx")}>
             <Download /> Télécharger en .XLSX
           </Button>
         </div>

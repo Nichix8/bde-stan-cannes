@@ -32,7 +32,7 @@ export function usePolls() {
           .from("polls")
           .select("id,title,description,public_results,poll_options(id,label)");
         if (error || !data?.length) return null;
-        const { data: results } = await supabase!.from("poll_results").select("*");
+        const { data: results } = await (supabase as any).from("poll_results").select("*");
         return data.map((p: any) => ({
           id: p.id,
           title: p.title,
@@ -41,7 +41,7 @@ export function usePolls() {
           options: (p.poll_options ?? []).map((o: any) => ({
             id: o.id,
             label: o.label,
-            votes: results?.find((r) => r.option_id === o.id)?.response_count ?? 0,
+            votes: results?.find((r: any) => r.option_id === o.id)?.response_count ?? 0,
           })),
         }));
       }),
@@ -53,10 +53,10 @@ export function useWellbeing() {
     queryKey: ["wellbeing"],
     queryFn: () =>
       withFallback(mockWellbeing, async () => {
-        const { data, error } = await supabase!.from("wellbeing_entries").select("week_start,score");
+        const { data, error } = await (supabase as any).from("wellbeing_entries").select("week_start,score");
         if (error || !data?.length) return null;
         const byWeek = new Map<string, number[]>();
-        data.forEach((r) => byWeek.set(r.week_start, [...(byWeek.get(r.week_start) ?? []), r.score]));
+        data.forEach((r: any) => byWeek.set(r.week_start, [...(byWeek.get(r.week_start) ?? []), r.score]));
         return [...byWeek.entries()]
           .sort(([a], [b]) => a.localeCompare(b))
           .map(([, s], i) => ({
