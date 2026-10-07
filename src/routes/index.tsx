@@ -261,12 +261,22 @@ function PollPanel({ compact = false }: { compact?: boolean }) {
       </div>
       <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
         <p aria-live="polite" className="text-xs text-muted-foreground">
-          {submitted ? "Merci, ton vote est comptabilisé." : `${total} réponses · un seul choix`}
+          {submitted
+            ? "Merci, ton vote est comptabilisé."
+            : canVote
+              ? `${total} réponses · un seul choix`
+              : blockedMessage}
         </p>
-        <Button disabled={!selected || submitted} onClick={() => setSubmitted(true)}>
-          {submitted ? "Vote envoyé" : "Voter"}
-          <ArrowRight />
-        </Button>
+        {canVote ? (
+          <Button disabled={!selected || submitted} onClick={() => setSubmitted(true)}>
+            {submitted ? "Vote envoyé" : "Voter"}
+            <ArrowRight />
+          </Button>
+        ) : access === "anonymous" ? (
+          <Button asChild variant="outline">
+            <Link to="/connexion">Se connecter</Link>
+          </Button>
+        ) : null}
       </div>
     </div>
   );
