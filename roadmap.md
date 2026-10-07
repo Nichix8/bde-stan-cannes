@@ -6,5 +6,5 @@
 - [x] Rebuild the full page in the approved Academic Agora Minimal direction.
 - [x] Verify the preserved vote and event interactions after the redesign.
 - [x] Check the redesigned page on desktop and mobile.
-- [ ] Replace placeholder branding with the supplied BDE STAN logo variants and favicon.
-- [ ] Harmonize page colors and geometry with the supplied identity and verify rendering.
+- [x] Replace placeholder branding with the supplied BDE STAN logo variants and favicon.
+- [x] Harmonize page colors and geometry with the supplied identity and verify rendering.
