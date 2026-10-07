@@ -9,6 +9,8 @@ export type Profile = {
   first_name: string | null;
   last_name: string | null;
   class_track: string | null;
+  age: number | null;
+  onboarded: boolean;
   status: AccountStatus;
 };
 export type VoteAccess = "anonymous" | "pending" | "rejected" | "approved";
@@ -42,7 +44,7 @@ const AuthContext = createContext<AuthState>({
 async function loadAccount(userId: string) {
   const db = supabase as any;
   const [{ data: profile }, { data: admin }] = await Promise.all([
-    db.from("profiles").select("id,email,first_name,last_name,class_track,status").eq("id", userId).maybeSingle(),
+    db.from("profiles").select("id,email,first_name,last_name,class_track,age,onboarded,status").eq("id", userId).maybeSingle(),
     db.rpc("has_role", { _user_id: userId, _role: "admin" }),
   ]);
   return { profile: (profile as Profile | null) ?? null, isAdmin: admin === true };
