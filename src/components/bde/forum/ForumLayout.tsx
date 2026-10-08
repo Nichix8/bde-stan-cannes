@@ -183,7 +183,7 @@ export function AnonymousFeed({
       <div className="divide-y divide-border px-5">
         {posts.length ? (
           posts.map((p) => (
-            <PostItem key={p.id} post={p} isAdmin={isAdmin} onDelete={onDelete} />
+            <PostItem key={p.id} post={p} isAdmin={isAdmin} {...(onDelete ? { onDelete } : {})} />
           ))
         ) : (
           <p className="py-8 text-center text-sm text-muted-foreground">
