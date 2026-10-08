@@ -33,12 +33,12 @@ export const studentEvents: StudentEvent[] = [
   {
     id: "after-class",
     type: "After class",
-    day: "08",
+    day: "15",
     month: "OCTOBRE",
     title: "After class",
     location: "Lieu à confirmer",
     time: "Après les cours",
-    note: "Jeudi 8 octobre. Le thème sera choisi par cette enquête.",
+    note: "Jeudi 15 octobre. Le thème sera choisi par cette enquête.",
   },
 ];
 
