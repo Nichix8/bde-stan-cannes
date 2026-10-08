@@ -1,6 +1,31 @@
 // Données de démo typées : remplacées par Supabase dès que le client est configuré.
-export type Track = "MPSI" | "PCSI" | "MP" | "PSI" | "STS 1" | "STS 2";
-export const tracks: Track[] = ["MPSI", "PCSI", "MP", "PSI", "STS 1", "STS 2"];
+export type Track =
+  | "MPSI"
+  | "PCSI"
+  | "MP"
+  | "PSI"
+  | "STS 1"
+  | "STS 2"
+  | "ECG 1"
+  | "ECG 2"
+  | "BL 1"
+  | "BL 2"
+  | "L1"
+  | "L3";
+export const tracks: Track[] = [
+  "MPSI",
+  "PCSI",
+  "MP",
+  "PSI",
+  "STS 1",
+  "STS 2",
+  "ECG 1",
+  "ECG 2",
+  "BL 1",
+  "BL 2",
+  "L1",
+  "L3",
+];
 export const subjects = [
   "Mathématiques",
   "Physique",
@@ -22,9 +47,9 @@ export type PollData = {
 };
 export const mockPolls: PollData[] = [
   {
-    id: "after-class-2026-10-08",
-    title: "Quel thème pour l'after class du jeudi 8 octobre ?",
-    description: "Choisis le thème de l'after class du jeudi 8 octobre.",
+    id: "after-class-2026-10-15",
+    title: "Quel thème pour l'after class du jeudi 15 octobre ?",
+    description: "Choisis le thème de l'after class du jeudi 15 octobre.",
     publicResults: true,
     options: [
       { id: "halloween", label: "Halloween", votes: 0 },
