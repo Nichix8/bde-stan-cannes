@@ -69,13 +69,44 @@ export function useWellbeing() {
 }
 
 export function useForumPosts() {
-  return useQuery<ForumPost[]>({
+  return useQuery<(ForumPost & { realAuthor?: string })[]>({
     queryKey: ["forum_posts"],
     queryFn: () =>
       withFallback(mockPosts, async () => {
-        const { data, error } = await (supabase as any).from("forum_posts").select("*");
-        if (error) return null;
-        return data as ForumPost[];
+        const { data, error } = await (supabase as any)
+          .from("posts")
+          .select("id,title,body,is_anonymous,created_at,author_id,profiles(first_name,last_name,class_track)")
+          .eq("is_published", true)
+          .order("created_at", { ascending: false });
+        if (error) {
+          const { data: d2, error: e2 } = await (supabase as any)
+            .from("public_forum_posts")
+            .select("*")
+            .order("created_at", { ascending: false });
+          if (e2) return null;
+          return (d2 ?? []).map((p: any) => ({
+            id: p.id,
+            author: p.is_anonymous ? "Élève anonyme" : "Élève",
+            track: "Stan" as any,
+            createdAt: new Date(p.created_at).toLocaleDateString("fr-FR"),
+            content: p.body,
+            comments: 0,
+            anonymous: !!p.is_anonymous,
+          }));
+        }
+        return (data ?? []).map((p: any) => {
+          const authorName = `${p.profiles?.first_name ?? ""} ${p.profiles?.last_name ?? ""}`.trim() || "Élève";
+          return {
+            id: p.id,
+            author: p.is_anonymous ? "Élève anonyme" : authorName,
+            realAuthor: authorName,
+            track: (p.profiles?.class_track ?? "Stan") as any,
+            createdAt: new Date(p.created_at).toLocaleDateString("fr-FR"),
+            content: p.body,
+            comments: 0,
+            anonymous: !!p.is_anonymous,
+          };
+        });
       }),
   });
 }

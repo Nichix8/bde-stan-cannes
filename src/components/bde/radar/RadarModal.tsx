@@ -40,7 +40,7 @@ export function RadarModal({ onSubmit }: { onSubmit?: (score: number) => Promise
                 setOpen(false);
                 if (ok) toast("Merci pour ton retour, courage !");
               }}
-              className="flex flex-col items-center gap-1 rounded-sm border border-border p-3 text-center hover:border-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="flex flex-col items-center gap-1 rounded-xl border border-border/80 bg-card/60 p-3 text-center transition-all hover:border-foreground hover:bg-muted/40 hover:shadow-2xs active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <span className="font-display text-2xl font-semibold">{l.score}</span>
               <span className="text-[11px] leading-tight text-muted-foreground">{l.label}</span>
