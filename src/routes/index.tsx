@@ -20,6 +20,7 @@ import {
 
 import { Button } from "@/components/ui/button";
 import { BdeLogo } from "@/components/bde/BdeLogo";
+import { useAdminMetrics } from "@/hooks/use-bde-data";
 import { announcements, perks, studentEvents } from "@/lib/bde-content";
 import { useAuth } from "@/lib/auth";
 
@@ -194,6 +195,7 @@ function SectionHeading({
 
 function IntroDashboard() {
   const nextEvent = studentEvents[0];
+  const { data: metrics } = useAdminMetrics();
   return (
     <section id="accueil" className="border-b border-border">
       <div className="mx-auto grid max-w-[90rem] lg:grid-cols-[minmax(0,1fr)_22rem]">
@@ -225,6 +227,28 @@ function IntroDashboard() {
                 Voir l’agenda <CalendarDays />
               </a>
             </Button>
+          </div>
+          <div className="mt-8 flex flex-wrap items-center gap-6 border-t border-border/70 pt-6">
+            <div>
+              <span className="font-display text-xl font-bold text-foreground">
+                {metrics?.members ? `${metrics.members} adhérents` : "Espace Stanislas"}
+              </span>
+              <p className="text-xs text-muted-foreground">Adhésions validées</p>
+            </div>
+            <div className="h-6 w-px bg-border/70" />
+            <div>
+              <span className="font-display text-xl font-bold text-foreground">
+                {metrics?.activePolls ?? 1} actif
+              </span>
+              <p className="text-xs text-muted-foreground">Sondage du BDE</p>
+            </div>
+            <div className="h-6 w-px bg-border/70" />
+            <div>
+              <span className="font-display text-xl font-bold text-foreground">
+                100%
+              </span>
+              <p className="text-xs text-muted-foreground">Vote secret</p>
+            </div>
           </div>
         </div>
         <aside className="border-t border-border/70 bg-muted/30 p-6 sm:p-8 lg:border-l lg:border-t-0 lg:p-8">
