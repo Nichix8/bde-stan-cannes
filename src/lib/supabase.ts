@@ -2,23 +2,20 @@ import { createClient } from "@supabase/supabase-js";
 import type { AuthResponse, SupabaseClient, User } from "@supabase/supabase-js";
 import type { Database } from "./database.types";
 
-// Projet existant du BDE (clé publique, sans risque côté navigateur).
+// Projet externe du BDE. Les valeurs injectées par la connexion Lovable sont
+// prioritaires ; les valeurs de repli sont uniquement les identifiants publics
+// du même projet afin que les aperçus locaux utilisent exactement la même base.
 const url =
   (import.meta.env["VITE_SUPABASE_URL"] as string | undefined) ??
   "https://pxabjrkyzmtcwbbbvmvo.supabase.co";
 const anonKey =
+  (import.meta.env["VITE_SUPABASE_PUBLISHABLE_KEY"] as string | undefined) ??
   (import.meta.env["VITE_SUPABASE_ANON_KEY"] as string | undefined) ??
   "sb_publishable_1QWe1HbCD4M3fiWnpEqQLw_t8B5nERq";
 
-export const supabase: SupabaseClient<Database> | null =
-  url && anonKey ? createClient<Database>(url, anonKey) : null;
+export const supabase: SupabaseClient<Database> = createClient<Database>(url, anonKey);
 
 export function getSupabase(): SupabaseClient<Database> {
-  if (!supabase) {
-    throw new Error(
-      "Supabase n'est pas configuré : définissez VITE_SUPABASE_URL et VITE_SUPABASE_ANON_KEY.",
-    );
-  }
   return supabase;
 }
 
