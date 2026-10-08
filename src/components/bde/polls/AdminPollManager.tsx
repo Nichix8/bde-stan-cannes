@@ -9,10 +9,10 @@ import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { usePolls } from "@/hooks/use-bde-data";
-import { rowsToCsv } from "@/lib/admin-exports";
+import { rowsToCsv, rowsToXlsx } from "@/lib/admin-exports";
 import { supabase } from "@/lib/supabase";
 
-type VoteRow = { id: string; name: string; track: string; option: string; date: string };
+type VoteRow = { id: string; name: string; track: string; member: boolean; option: string; date: string };
 
 export function AdminPollManager() {
   const qc = useQueryClient();
@@ -41,7 +41,7 @@ export function AdminPollManager() {
       if (error) throw error;
       const ids = [...new Set((rows ?? []).map((r: any) => r.user_id))];
       const { data: profs } = ids.length
-        ? await sb.from("profiles").select("id,first_name,last_name,class_track").in("id", ids)
+        ? await sb.from("profiles").select("id,first_name,last_name,class_track,adhesion_status").in("id", ids)
         : { data: [] };
       return (rows ?? []).map((r: any) => {
         const p = (profs ?? []).find((x: any) => x.id === r.user_id);
@@ -49,6 +49,7 @@ export function AdminPollManager() {
           id: r.id,
           name: p ? `${p.first_name ?? ""} ${p.last_name ?? ""}`.trim() || "—" : "—",
           track: p?.class_track ?? "—",
+          member: p?.adhesion_status === true,
           option: poll?.options.find((o) => o.id === r.option_id)?.label ?? "—",
           date: new Date(r.created_at).toLocaleString("fr-FR"),
         };
@@ -153,16 +154,49 @@ export function AdminPollManager() {
                 size="sm"
                 variant="outline"
                 disabled={!votes.length}
-                onClick={() =>
-{
-                  const csv = rowsToCsv(votes.map((v) => ({ Nom: v.name, Classe: v.track, Vote: v.option, Date: v.date })));
+                onClick={() => {
+                  const csv = rowsToCsv(
+                    votes.map((v) => ({
+                      Nom: v.name,
+                      Classe: v.track,
+                      Adhérent: v.member ? "Oui" : "Non",
+                      Vote: v.option,
+                      Date: v.date,
+                    })),
+                  );
                   const a = document.createElement("a");
                   a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
-                  a.download = "votes.csv";
+                  a.download = `votes-${pollId}.csv`;
                   a.click();
                 }}
               >
-                Export CSV
+                CSV
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={!votes.length}
+                onClick={() => {
+                  const xlsx = rowsToXlsx(
+                    votes.map((v) => ({
+                      Nom: v.name,
+                      Classe: v.track,
+                      Adhérent: v.member ? "Oui" : "Non",
+                      Vote: v.option,
+                      Date: v.date,
+                    })),
+                  );
+                  const a = document.createElement("a");
+                  a.href = URL.createObjectURL(
+                    new Blob([xlsx as BlobPart], {
+                      type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                    }),
+                  );
+                  a.download = `votes-${pollId}.xlsx`;
+                  a.click();
+                }}
+              >
+                Excel (.xlsx)
               </Button>
               <Button
                 size="sm"
@@ -193,6 +227,7 @@ export function AdminPollManager() {
             <TableRow>
               <TableHead>Nom</TableHead>
               <TableHead>Classe</TableHead>
+              <TableHead>Adhérent</TableHead>
               <TableHead>Vote</TableHead>
               <TableHead>Date</TableHead>
             </TableRow>
@@ -203,13 +238,26 @@ export function AdminPollManager() {
                 <TableRow key={v.id}>
                   <TableCell className="font-medium">{v.name}</TableCell>
                   <TableCell>{v.track}</TableCell>
+                  <TableCell>
+                    <span
+                      className={`inline-flex rounded-full px-2 py-0.5 text-xs font-semibold ${
+                        v.member
+                          ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
+                          : "bg-muted text-muted-foreground"
+                      }`}
+                    >
+                      {v.member ? "Adhérent" : "Non"}
+                    </span>
+                  </TableCell>
                   <TableCell>{v.option}</TableCell>
                   <TableCell>{v.date}</TableCell>
                 </TableRow>
               ))
             ) : (
               <TableRow>
-                <TableCell colSpan={4} className="text-muted-foreground">Aucun vote pour l'instant.</TableCell>
+                <TableCell colSpan={5} className="text-muted-foreground">
+                  Aucun vote pour l'instant.
+                </TableCell>
               </TableRow>
             )}
           </TableBody>

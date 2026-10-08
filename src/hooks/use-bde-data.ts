@@ -74,39 +74,20 @@ export function useForumPosts() {
     queryFn: () =>
       withFallback(mockPosts, async () => {
         const { data, error } = await (supabase as any)
-          .from("posts")
-          .select("id,title,body,is_anonymous,created_at,author_id,profiles(first_name,last_name,class_track)")
-          .eq("is_published", true)
+          .from("forum_posts")
+          .select("id, author, track, content, comments, anonymous, created_at")
           .order("created_at", { ascending: false });
-        if (error) {
-          const { data: d2, error: e2 } = await (supabase as any)
-            .from("public_forum_posts")
-            .select("*")
-            .order("created_at", { ascending: false });
-          if (e2) return null;
-          return (d2 ?? []).map((p: any) => ({
-            id: p.id,
-            author: p.is_anonymous ? "Élève anonyme" : "Élève",
-            track: "Stan" as any,
-            createdAt: new Date(p.created_at).toLocaleDateString("fr-FR"),
-            content: p.body,
-            comments: 0,
-            anonymous: !!p.is_anonymous,
-          }));
-        }
-        return (data ?? []).map((p: any) => {
-          const authorName = `${p.profiles?.first_name ?? ""} ${p.profiles?.last_name ?? ""}`.trim() || "Élève";
-          return {
-            id: p.id,
-            author: p.is_anonymous ? "Élève anonyme" : authorName,
-            realAuthor: authorName,
-            track: (p.profiles?.class_track ?? "Stan") as any,
-            createdAt: new Date(p.created_at).toLocaleDateString("fr-FR"),
-            content: p.body,
-            comments: 0,
-            anonymous: !!p.is_anonymous,
-          };
-        });
+        if (error) return null;
+        return (data ?? []).map((p: any) => ({
+          id: p.id,
+          author: p.anonymous ? "Élève anonyme" : (p.author || "Élève"),
+          realAuthor: p.author || "Élève",
+          track: (p.track ?? "Stan") as any,
+          createdAt: new Date(p.created_at).toLocaleDateString("fr-FR"),
+          content: p.content,
+          comments: p.comments ?? 0,
+          anonymous: !!p.anonymous,
+        }));
       }),
   });
 }
@@ -116,9 +97,20 @@ export function useResources() {
     queryKey: ["resources"],
     queryFn: () =>
       withFallback(mockResources, async () => {
-        const { data, error } = await (supabase as any).from("resources").select("*");
+        const { data, error } = await (supabase as any)
+          .from("resources")
+          .select("id, name, uploaded_by, track, subject, url, created_at")
+          .order("created_at", { ascending: false });
         if (error) return null;
-        return data as Resource[];
+        return (data ?? []).map((r: any) => ({
+          id: r.id,
+          name: r.name,
+          uploadedBy: r.uploaded_by || "BDE",
+          date: r.created_at ? new Date(r.created_at).toLocaleDateString("fr-FR") : "",
+          track: r.track,
+          subject: r.subject,
+          url: r.url,
+        }));
       }),
   });
 }
@@ -128,12 +120,21 @@ export function useAdminMetrics() {
     queryKey: ["admin_metrics"],
     queryFn: () =>
       withFallback(mockMetrics, async () => {
-        const { count, error } = await supabase!
-          .from("profiles")
-          .select("id", { count: "exact", head: true })
-          .eq("adhesion_status", true);
-        if (error || count === null) return null;
-        return { ...mockMetrics, members: count };
+        const [profilesRes, pollsRes] = await Promise.all([
+          supabase!
+            .from("profiles")
+            .select("id", { count: "exact", head: true })
+            .eq("adhesion_status", true),
+          supabase!
+            .from("polls")
+            .select("id", { count: "exact", head: true }),
+        ]);
+
+        return {
+          ...mockMetrics,
+          members: profilesRes.count ?? mockMetrics.members,
+          activePolls: pollsRes.count ?? mockMetrics.activePolls,
+        };
       }),
   });
 }

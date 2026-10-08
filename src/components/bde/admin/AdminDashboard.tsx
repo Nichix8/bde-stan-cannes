@@ -1,10 +1,14 @@
-import { Download, Users, Vote, Wallet } from "lucide-react";
+import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { Download, FileSpreadsheet, Users, Vote, Wallet } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { MemberBadge } from "@/components/bde/ModuleShell";
 import { useAdminMetrics } from "@/hooks/use-bde-data";
 import { rowsToCsv, rowsToXlsx, type ExportRow } from "@/lib/admin-exports";
 import { mockHoodieOrders, type HoodieOrder } from "@/lib/bde-modules-mock";
+import { supabase } from "@/lib/supabase";
 
 export function hoodieOrdersToRows(orders: HoodieOrder[]): ExportRow[] {
   return orders.map((o) => ({
@@ -48,36 +52,250 @@ export function AdminDashboard() {
 }
 
 export function ExportManager({ orders = mockHoodieOrders }: { orders?: HoodieOrder[] }) {
-  const rows = hoodieOrdersToRows(orders);
+  const [activeTab, setActiveTab] = useState<"adherents" | "submissions" | "orders">("adherents");
+
+  const { data: profiles = [] } = useQuery({
+    queryKey: ["export_profiles"],
+    enabled: !!supabase,
+    queryFn: async () => {
+      const { data, error } = await (supabase as any)
+        .from("profiles")
+        .select("id, email, first_name, last_name, class_track, age, status, adhesion_status, created_at")
+        .order("created_at", { ascending: false });
+      if (error) return [];
+      return data ?? [];
+    },
+  });
+
+  const { data: formSubs = [] } = useQuery({
+    queryKey: ["export_form_submissions"],
+    enabled: !!supabase,
+    queryFn: async () => {
+      const { data, error } = await (supabase as any)
+        .from("form_submissions")
+        .select("id, form_id, user_id, answers, created_at")
+        .order("created_at", { ascending: false });
+      if (error) return [];
+      return data ?? [];
+    },
+  });
+
+  const handleExportProfiles = (format: "csv" | "xlsx") => {
+    const rows = profiles.map((p: any) => ({
+      Prénom: p.first_name || "",
+      Nom: p.last_name || "",
+      Email: p.email || "",
+      Filière: p.class_track || "—",
+      Âge: p.age ?? "—",
+      Statut: p.status === "approved" ? "Validé" : p.status === "pending" ? "En attente" : "Refusé",
+      "Adhérent BDE": p.adhesion_status ? "Oui" : "Non",
+      "Date inscription": p.created_at ? new Date(p.created_at).toLocaleDateString("fr-FR") : "",
+    }));
+    if (format === "csv") {
+      download(rowsToCsv(rows), "text/csv;charset=utf-8", "adherents-bde-stan.csv");
+    } else {
+      download(
+        rowsToXlsx(rows) as BlobPart,
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        "adherents-bde-stan.xlsx",
+      );
+    }
+  };
+
+  const handleExportSubmissions = (format: "csv" | "xlsx") => {
+    const rows = formSubs.map((s: any) => ({
+      ID: s.id,
+      Formulaire: s.form_id,
+      Utilisateur: s.user_id,
+      Réponses: typeof s.answers === "object" ? JSON.stringify(s.answers) : String(s.answers),
+      Date: s.created_at ? new Date(s.created_at).toLocaleString("fr-FR") : "",
+    }));
+    if (format === "csv") {
+      download(rowsToCsv(rows), "text/csv;charset=utf-8", "reponses-formulaires.csv");
+    } else {
+      download(
+        rowsToXlsx(rows) as BlobPart,
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        "reponses-formulaires.xlsx",
+      );
+    }
+  };
+
+  const handleExportOrders = (format: "csv" | "xlsx") => {
+    const rows = hoodieOrdersToRows(orders);
+    if (format === "csv") {
+      download(rowsToCsv(rows), "text/csv;charset=utf-8", "commande-pulls.csv");
+    } else {
+      download(
+        rowsToXlsx(rows) as BlobPart,
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        "commande-pulls.xlsx",
+      );
+    }
+  };
+
   return (
     <div className="overflow-hidden rounded-2xl border border-border/80 bg-card shadow-2xs">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border p-5">
         <div>
-          <h3 className="text-lg font-semibold">Commande de pulls</h3>
-          <p className="text-sm text-muted-foreground">{orders.length} commandes · le statut adhérent fixe le prix.</p>
+          <h3 className="text-lg font-semibold flex items-center gap-2">
+            <FileSpreadsheet className="size-5 text-primary" /> Centre d'exports & Formulaires
+          </h3>
+          <p className="text-sm text-muted-foreground">
+            Télécharge les listes d'adhérents, formulaires et commandes au format Excel (.xlsx) ou CSV.
+          </p>
         </div>
-        <div className="flex gap-2">
-          <Button onClick={() => download(rowsToCsv(rows), "text/csv;charset=utf-8", "commande-pulls.csv")}>
-            <Download /> Télécharger en .CSV
-          </Button>
-          <Button variant="outline" onClick={() => download(rowsToXlsx(rows) as BlobPart, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "commande-pulls.xlsx")}>
-            <Download /> Télécharger en .XLSX
-          </Button>
-        </div>
+        <Tabs value={activeTab} onValueChange={(v: any) => setActiveTab(v)}>
+          <TabsList>
+            <TabsTrigger value="adherents">Adhérents ({profiles.length})</TabsTrigger>
+            <TabsTrigger value="submissions">Formulaires ({formSubs.length})</TabsTrigger>
+            <TabsTrigger value="orders">Commandes ({orders.length})</TabsTrigger>
+          </TabsList>
+        </Tabs>
       </div>
-      <Table>
-        <TableHeader><TableRow><TableHead>Nom</TableHead><TableHead>Filière</TableHead><TableHead>Taille</TableHead><TableHead className="text-right">Prix</TableHead></TableRow></TableHeader>
-        <TableBody>
-          {orders.map((o) => (
-            <TableRow key={o.name}>
-              <TableCell className="font-medium"><span className="mr-2">{o.name}</span><MemberBadge member={o.member} /></TableCell>
-              <TableCell>{o.track}</TableCell>
-              <TableCell>{o.size}</TableCell>
-              <TableCell className="text-right">{o.price} €</TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
+
+      {activeTab === "adherents" && (
+        <div>
+          <div className="flex items-center justify-between border-b border-border/60 bg-muted/30 px-5 py-3">
+            <span className="text-xs text-muted-foreground">{profiles.length} élèves inscrits enregistrés</span>
+            <div className="flex gap-2">
+              <Button size="sm" variant="outline" onClick={() => handleExportProfiles("csv")}>
+                <Download className="size-3.5" /> CSV
+              </Button>
+              <Button size="sm" onClick={() => handleExportProfiles("xlsx")}>
+                <Download className="size-3.5" /> Excel (.xlsx)
+              </Button>
+            </div>
+          </div>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Élève</TableHead>
+                <TableHead>Email</TableHead>
+                <TableHead>Filière</TableHead>
+                <TableHead>Adhérent</TableHead>
+                <TableHead>Statut</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {profiles.length ? (
+                profiles.slice(0, 5).map((p: any) => (
+                  <TableRow key={p.id}>
+                    <TableCell className="font-medium">
+                      {[p.first_name, p.last_name].filter(Boolean).join(" ") || "—"}
+                    </TableCell>
+                    <TableCell className="text-xs text-muted-foreground">{p.email}</TableCell>
+                    <TableCell>{p.class_track ?? "—"}</TableCell>
+                    <TableCell>
+                      <MemberBadge member={p.adhesion_status === true} />
+                    </TableCell>
+                    <TableCell className="capitalize">{p.status}</TableCell>
+                  </TableRow>
+                ))
+              ) : (
+                <TableRow>
+                  <TableCell colSpan={5} className="py-6 text-center text-muted-foreground">
+                    Aucun profil chargé.
+                  </TableCell>
+                </TableRow>
+              )}
+            </TableBody>
+          </Table>
+        </div>
+      )}
+
+      {activeTab === "submissions" && (
+        <div>
+          <div className="flex items-center justify-between border-b border-border/60 bg-muted/30 px-5 py-3">
+            <span className="text-xs text-muted-foreground">{formSubs.length} réponse(s) reçue(s)</span>
+            <div className="flex gap-2">
+              <Button size="sm" variant="outline" disabled={!formSubs.length} onClick={() => handleExportSubmissions("csv")}>
+                <Download className="size-3.5" /> CSV
+              </Button>
+              <Button size="sm" disabled={!formSubs.length} onClick={() => handleExportSubmissions("xlsx")}>
+                <Download className="size-3.5" /> Excel (.xlsx)
+              </Button>
+            </div>
+          </div>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Formulaire</TableHead>
+                <TableHead>Date</TableHead>
+                <TableHead>Réponses</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {formSubs.length ? (
+                formSubs.map((s: any) => (
+                  <TableRow key={s.id}>
+                    <TableCell className="font-medium">{s.form_id}</TableCell>
+                    <TableCell className="text-xs text-muted-foreground">
+                      {new Date(s.created_at).toLocaleString("fr-FR")}
+                    </TableCell>
+                    <TableCell className="text-xs font-mono">
+                      {JSON.stringify(s.answers)}
+                    </TableCell>
+                  </TableRow>
+                ))
+              ) : (
+                <TableRow>
+                  <TableCell colSpan={3} className="py-6 text-center text-muted-foreground">
+                    Aucune réponse pour le moment. Les formulaires soumis apparaîtront ici.
+                  </TableCell>
+                </TableRow>
+              )}
+            </TableBody>
+          </Table>
+        </div>
+      )}
+
+      {activeTab === "orders" && (
+        <div>
+          <div className="flex items-center justify-between border-b border-border/60 bg-muted/30 px-5 py-3">
+            <span className="text-xs text-muted-foreground">{orders.length} commande(s)</span>
+            <div className="flex gap-2">
+              <Button size="sm" variant="outline" onClick={() => handleExportOrders("csv")}>
+                <Download className="size-3.5" /> CSV
+              </Button>
+              <Button size="sm" onClick={() => handleExportOrders("xlsx")}>
+                <Download className="size-3.5" /> Excel (.xlsx)
+              </Button>
+            </div>
+          </div>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Nom</TableHead>
+                <TableHead>Filière</TableHead>
+                <TableHead>Taille</TableHead>
+                <TableHead className="text-right">Prix</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {orders.length ? (
+                orders.map((o) => (
+                  <TableRow key={o.name}>
+                    <TableCell className="font-medium">
+                      <span className="mr-2">{o.name}</span>
+                      <MemberBadge member={o.member} />
+                    </TableCell>
+                    <TableCell>{o.track}</TableCell>
+                    <TableCell>{o.size}</TableCell>
+                    <TableCell className="text-right">{o.price} €</TableCell>
+                  </TableRow>
+                ))
+              ) : (
+                <TableRow>
+                  <TableCell colSpan={4} className="py-6 text-center text-muted-foreground">
+                    Aucune commande enregistrée.
+                  </TableCell>
+                </TableRow>
+              )}
+            </TableBody>
+          </Table>
+        </div>
+      )}
     </div>
   );
 }

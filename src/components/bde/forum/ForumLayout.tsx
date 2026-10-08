@@ -72,7 +72,7 @@ function CreatePostDialog({ defaultAnonymous = false }: { defaultAnonymous?: boo
   const [content, setContent] = useState("");
   const [anonymous, setAnonymous] = useState(defaultAnonymous);
   const [loading, setLoading] = useState(false);
-  const { session, access } = useAuth();
+  const { session, access, profile } = useAuth();
   const qc = useQueryClient();
 
   if (access !== "approved") {
@@ -91,11 +91,17 @@ function CreatePostDialog({ defaultAnonymous = false }: { defaultAnonymous?: boo
     setLoading(true);
     try {
       if (supabase && session?.user.id) {
-        const { error } = await (supabase as any).from("posts").insert({
-          author_id: session.user.id,
-          body: content.trim(),
-          is_anonymous: anonymous,
-          is_published: true,
+        const authorName = profile
+          ? `${profile.first_name ?? ""} ${profile.last_name ?? ""}`.trim() || profile.email
+          : "Élève";
+        const trackName = profile?.class_track ?? "Stan";
+
+        const { error } = await (supabase as any).from("forum_posts").insert({
+          author: authorName,
+          track: trackName,
+          content: content.trim(),
+          anonymous: anonymous,
+          comments: 0,
         });
         if (error) throw error;
         toast.success(anonymous ? "Message anonyme publié." : "Message publié.");
@@ -200,7 +206,7 @@ export function ForumLayout() {
   const handleDelete = async (id: string) => {
     if (!confirm("Supprimer ce message ?")) return;
     if (supabase) {
-      const { error } = await (supabase as any).from("posts").delete().eq("id", id);
+      const { error } = await (supabase as any).from("forum_posts").delete().eq("id", id);
       if (error) {
         toast.error("Erreur de suppression : " + error.message);
         return;
