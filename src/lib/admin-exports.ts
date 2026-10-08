@@ -25,7 +25,7 @@ export async function fetchAdminExportRows(client: Client): Promise<ExportRow[]>
   const [submissions, responses, profiles] = await Promise.all([
     client.from("form_submissions").select("id,form_id,user_id,answers,created_at"),
     client.from("poll_responses").select("id,poll_id,option_id,user_id,created_at"),
-    client.from("profiles").select("id,email,role,class_track,adhesion_status"),
+    client.from("profiles").select("id,email,class_track,adhesion_status"),
   ]);
   const submissionRows = assertNoError(
     submissions.data ? submissions : { data: [], error: submissions.error },

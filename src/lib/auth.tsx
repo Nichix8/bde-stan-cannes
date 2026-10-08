@@ -43,10 +43,12 @@ const AuthContext = createContext<AuthState>({
 
 async function loadAccount(userId: string) {
   const db = supabase as any;
-  const [{ data: profile }, { data: admin }] = await Promise.all([
+  const [{ data: profile, error: profileError }, { data: admin, error: roleError }] = await Promise.all([
     db.from("profiles").select("id,email,first_name,last_name,class_track,age,onboarded,status").eq("id", userId).maybeSingle(),
     db.rpc("has_role", { _user_id: userId, _role: "admin" }),
   ]);
+  if (profileError) throw profileError;
+  if (roleError) throw roleError;
   return { profile: (profile as Profile | null) ?? null, isAdmin: admin === true };
 }
 
@@ -62,17 +64,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setProfile(null);
       setIsAdmin(false);
     } else {
-      const acc = await loadAccount(s.user.id);
-      setProfile(acc.profile);
-      setIsAdmin(acc.isAdmin);
+      try {
+        const acc = await loadAccount(s.user.id);
+        setProfile(acc.profile);
+        setIsAdmin(acc.isAdmin);
+      } catch (error) {
+        console.error("Account profile could not be loaded", error);
+        setProfile(null);
+        setIsAdmin(false);
+      }
     }
     setLoading(false);
   }
 
   useEffect(() => {
-    if (!supabase) return setLoading(false);
+    void supabase.auth.getSession().then(({ data }) => sync(data.session));
     const { data } = supabase.auth.onAuthStateChange((event, s) => {
-      if (event === "TOKEN_REFRESHED") return;
+      if (event !== "SIGNED_IN" && event !== "SIGNED_OUT" && event !== "USER_UPDATED") return;
       setTimeout(() => void sync(s), 0);
     });
     return () => data.subscription.unsubscribe();

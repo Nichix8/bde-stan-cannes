@@ -25,15 +25,47 @@ export type Database = {
           user_id: string;
           created_at: string;
         };
+        Insert: { id?: string; poll_id: string; option_id: string; user_id: string; created_at?: string };
+        Update: { option_id?: string };
       };
-      poll_options: { Row: { id: string; poll_id: string; label: string; position: number } };
+      poll_options: {
+        Row: { id: string; poll_id: string; label: string };
+        Insert: { id?: string; poll_id: string; label: string };
+        Update: { label?: string };
+      };
       profiles: {
         Row: {
           id: string;
-          email: string;
-          role: "student" | "admin";
+          email: string | null;
+          first_name: string | null;
+          last_name: string | null;
           class_track: string | null;
+          age: number | null;
+          onboarded: boolean;
+          status: "pending" | "approved" | "rejected";
           adhesion_status: boolean;
+          created_at: string;
+        };
+        Insert: {
+          id: string;
+          email?: string | null;
+          first_name?: string | null;
+          last_name?: string | null;
+          class_track?: string | null;
+          age?: number | null;
+          onboarded?: boolean;
+          status?: "pending" | "approved" | "rejected";
+          adhesion_status?: boolean;
+          created_at?: string;
+        };
+        Update: {
+          first_name?: string | null;
+          last_name?: string | null;
+          class_track?: string | null;
+          age?: number | null;
+          onboarded?: boolean;
+          status?: "pending" | "approved" | "rejected";
+          adhesion_status?: boolean;
         };
       };
       wellbeing_entries: {
