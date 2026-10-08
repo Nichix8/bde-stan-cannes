@@ -1,11 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabase";
 import {
-  mockMetrics,
-  mockPolls,
-  mockPosts,
-  mockResources,
-  mockWellbeing,
   type AdminMetrics,
   type ForumPost,
   type PollData,
@@ -112,11 +107,11 @@ export function useAdminMetrics() {
     queryFn: () =>
       (async () => {
         const [profilesRes, pollsRes] = await Promise.all([
-          supabase!
+          supabase
             .from("profiles")
             .select("id", { count: "exact", head: true })
             .eq("adhesion_status", true),
-          supabase!
+          supabase
             .from("polls")
             .select("id", { count: "exact", head: true }),
         ]);
