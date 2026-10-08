@@ -25,10 +25,10 @@ function base64Url(bytes: Uint8Array): string {
   return btoa(binary).replaceAll("+", "-").replaceAll("/", "_").replaceAll("=", "");
 }
 
-function pemToBytes(pem: string): ArrayBuffer {
+function pemToBytes(pem: string): Uint8Array {
   const base64 = pem.replace(/-----BEGIN PRIVATE KEY-----|-----END PRIVATE KEY-----|\s/g, "");
   const binary = atob(base64);
-  return Uint8Array.from(binary, (char) => char.charCodeAt(0)).buffer;
+  return Uint8Array.from(binary, (char) => char.charCodeAt(0));
 }
 
 async function accessToken(email: string, privateKey: string): Promise<string> {
