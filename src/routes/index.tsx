@@ -227,23 +227,30 @@ function IntroDashboard() {
             </Button>
           </div>
         </div>
-        <aside className="border-t border-border bg-muted px-4 py-8 sm:px-6 lg:border-l lg:border-t-0 lg:px-8 lg:py-10">
-          <p className="workspace-kicker text-muted-foreground">À retenir</p>
-          <h2 className="mt-3 text-xl font-semibold text-foreground">
-            {announcements[0]?.title ?? "Aucune annonce publiée"}
-          </h2>
-          <p className="mt-3 text-sm leading-6 text-muted-foreground">
-            {announcements[0]?.summary ?? "Les informations confirmées seront ajoutées ici."}
-          </p>
-          <div className="my-7 border-t border-border" />
-          <p className="text-xs font-semibold uppercase text-muted-foreground">
-            Prochain rendez-vous
-          </p>
-          <div className="mt-3 flex gap-4">
-            <span className="text-3xl font-semibold text-foreground">{nextEvent?.day}</span>
+        <aside className="border-t border-border/70 bg-muted/30 p-6 sm:p-8 lg:border-l lg:border-t-0 lg:p-8">
+          <div className="flex h-full flex-col justify-between rounded-2xl border border-border/80 bg-card p-6 shadow-2xs">
             <div>
-              <strong className="text-sm text-foreground">{nextEvent?.title}</strong>
-              <p className="mt-1 text-xs text-muted-foreground">{nextEvent?.time}</p>
+              <p className="workspace-kicker text-muted-foreground">À retenir</p>
+              <h2 className="mt-3 text-lg font-semibold text-foreground">
+                {announcements[0]?.title ?? "Aucune annonce publiée"}
+              </h2>
+              <p className="mt-2 text-sm leading-6 text-muted-foreground">
+                {announcements[0]?.summary ?? "Les informations confirmées seront ajoutées ici."}
+              </p>
+            </div>
+            <div className="mt-6 rounded-xl border border-border/60 bg-muted/40 p-4">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                Prochain rendez-vous
+              </p>
+              <div className="mt-3 flex items-center gap-3.5">
+                <span className="flex size-12 shrink-0 items-center justify-center rounded-lg border border-border/60 bg-card text-2xl font-bold text-foreground shadow-2xs">
+                  {nextEvent?.day}
+                </span>
+                <div>
+                  <strong className="block text-sm font-semibold text-foreground">{nextEvent?.title}</strong>
+                  <p className="mt-0.5 text-xs text-muted-foreground">{nextEvent?.time}</p>
+                </div>
+              </div>
             </div>
           </div>
         </aside>
@@ -262,28 +269,30 @@ function News() {
           title="À la une"
           intro="Les informations qui comptent, rangées sans bruit."
         />
-        <div className="mt-6 divide-y divide-border border-y border-border">
+        <div className="mt-8">
           {announcements.length ? (
-            announcements.map((item, index) => (
-              <article
-                key={item.title}
-                className="grid gap-3 py-5 md:grid-cols-[3rem_8rem_1fr_8rem] md:items-baseline"
-              >
-                <span className="font-mono text-[11px] text-muted-foreground">0{index + 1}</span>
-                <span className="workspace-kicker text-muted-foreground">{item.category}</span>
-                <div>
-                  <h3 className="text-lg font-semibold text-foreground">{item.title}</h3>
-                  <p className="mt-1 max-w-2xl text-sm leading-6 text-muted-foreground">
-                    {item.summary}
-                  </p>
-                </div>
-                <span className="text-xs text-muted-foreground md:text-right">{item.date}</span>
-              </article>
-            ))
+            <div className="space-y-3">
+              {announcements.map((item, index) => (
+                <article
+                  key={item.title}
+                  className="grid gap-3 rounded-2xl border border-border/80 bg-card p-5 shadow-2xs transition-all hover:border-border hover:shadow-xs md:grid-cols-[3rem_8rem_1fr_8rem] md:items-baseline"
+                >
+                  <span className="font-mono text-[11px] text-muted-foreground">0{index + 1}</span>
+                  <span className="workspace-kicker text-muted-foreground">{item.category}</span>
+                  <div>
+                    <h3 className="text-lg font-semibold text-foreground">{item.title}</h3>
+                    <p className="mt-1 max-w-2xl text-sm leading-6 text-muted-foreground">
+                      {item.summary}
+                    </p>
+                  </div>
+                  <span className="text-xs text-muted-foreground md:text-right">{item.date}</span>
+                </article>
+              ))}
+            </div>
           ) : (
-            <p className="py-6 text-sm text-muted-foreground">
+            <div className="rounded-2xl border border-dashed border-border/80 bg-card/60 p-8 text-center text-sm text-muted-foreground">
               Aucune actualité publiée pour le moment.
-            </p>
+            </div>
           )}
         </div>
       </div>
@@ -293,8 +302,8 @@ function News() {
 
 function Poll() {
   return (
-    <section id="sondages" className="border-y border-border bg-muted py-14 md:py-16">
-      <div className="mx-auto grid max-w-7xl gap-7 px-4 sm:px-6 lg:grid-cols-[0.75fr_1.25fr]">
+    <section id="sondages" className="border-y border-border/80 bg-muted/40 py-14 md:py-16">
+      <div className="mx-auto grid max-w-7xl gap-8 px-4 sm:px-6 lg:grid-cols-[0.75fr_1.25fr]">
         <SectionHeading
           index="02"
           eyebrow="Sondage actif"
@@ -318,31 +327,35 @@ function Events() {
           title="Les prochains rendez-vous"
           intro="After classes, soirées et moments collectifs à venir."
         />
-        <div className="mt-6 divide-y divide-border border-y border-border">
+        <div className="mt-8 space-y-4">
           {studentEvents.map((event) => {
             const isRegistered = registered.includes(event.id);
             return (
               <article
                 key={event.id}
-                className="grid gap-5 py-5 md:grid-cols-[7rem_1fr_auto] md:items-center"
+                className="flex flex-col gap-4 rounded-2xl border border-border/80 bg-card p-5 sm:p-6 shadow-2xs transition-all hover:border-border hover:shadow-xs md:flex-row md:items-center md:justify-between"
               >
-                <div>
-                  <span className="block text-2xl font-semibold text-foreground">{event.day}</span>
-                  <span className="workspace-kicker text-muted-foreground">{event.month}</span>
-                </div>
-                <div>
-                  <p className="workspace-kicker text-muted-foreground">{event.type}</p>
-                  <h3 className="mt-1 text-xl font-semibold text-foreground">{event.title}</h3>
-                  <p className="mt-2 text-sm text-muted-foreground">{event.note}</p>
-                  <div className="mt-3 flex flex-wrap gap-4 text-xs text-muted-foreground">
-                    <span className="flex items-center gap-1.5">
-                      <MapPin className="size-3.5" />
-                      {event.location}
+                <div className="flex items-center gap-4">
+                  <div className="flex size-16 shrink-0 flex-col items-center justify-center rounded-xl border border-border/60 bg-muted/50">
+                    <span className="text-2xl font-bold leading-none text-foreground">{event.day}</span>
+                    <span className="mt-1 font-mono text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">{event.month}</span>
+                  </div>
+                  <div>
+                    <span className="inline-block rounded-full bg-accent/10 px-2.5 py-0.5 text-[11px] font-semibold text-accent">
+                      {event.type}
                     </span>
-                    <span className="flex items-center gap-1.5">
-                      <CalendarDays className="size-3.5" />
-                      {event.time}
-                    </span>
+                    <h3 className="mt-1 text-lg font-semibold text-foreground">{event.title}</h3>
+                    <p className="mt-1 text-sm text-muted-foreground">{event.note}</p>
+                    <div className="mt-2.5 flex flex-wrap gap-4 text-xs text-muted-foreground">
+                      <span className="flex items-center gap-1.5">
+                        <MapPin className="size-3.5" />
+                        {event.location}
+                      </span>
+                      <span className="flex items-center gap-1.5">
+                        <CalendarDays className="size-3.5" />
+                        {event.time}
+                      </span>
+                    </div>
                   </div>
                 </div>
                 <Button
@@ -376,25 +389,29 @@ function Events() {
 
 function StudentLife() {
   return (
-    <section id="vie-etudiante" className="border-y border-border bg-card py-14 md:py-16">
-      <div className="mx-auto grid max-w-7xl gap-7 px-4 sm:px-6 lg:grid-cols-[0.8fr_1.2fr]">
+    <section id="vie-etudiante" className="border-y border-border/80 bg-card py-14 md:py-16">
+      <div className="mx-auto grid max-w-7xl gap-8 px-4 sm:px-6 lg:grid-cols-[0.8fr_1.2fr]">
         <SectionHeading
           index="04"
           eyebrow="Vie étudiante"
           title="Une idée ? Fais-la vivre."
           intro="Une proposition d’événement ou une amélioration concrète : partage-la au BDE."
         />
-        <div className="workspace-panel grid border border-border sm:grid-cols-2">
-          <div className="border-b border-border p-5 sm:border-b-0 sm:border-r">
-            <MessageCircleMore className="text-muted-foreground" />
-            <h3 className="mt-6 text-lg font-semibold text-foreground">Parler au BDE</h3>
+        <div className="grid gap-5 sm:grid-cols-2">
+          <div className="rounded-2xl border border-border/80 bg-card p-6 shadow-2xs transition-all hover:border-border hover:shadow-xs">
+            <div className="flex size-10 items-center justify-center rounded-xl bg-muted text-muted-foreground">
+              <MessageCircleMore className="size-5" />
+            </div>
+            <h3 className="mt-4 text-lg font-semibold text-foreground">Parler au BDE</h3>
             <p className="mt-2 text-sm leading-6 text-muted-foreground">
               Le canal officiel sera indiqué ici après validation.
             </p>
           </div>
-          <div className="p-5">
-            <Lightbulb className="text-muted-foreground" />
-            <h3 className="mt-6 text-lg font-semibold text-foreground">Proposer un projet</h3>
+          <div className="rounded-2xl border border-border/80 bg-card p-6 shadow-2xs transition-all hover:border-border hover:shadow-xs">
+            <div className="flex size-10 items-center justify-center rounded-xl bg-muted text-muted-foreground">
+              <Lightbulb className="size-5" />
+            </div>
+            <h3 className="mt-4 text-lg font-semibold text-foreground">Proposer un projet</h3>
             <p className="mt-2 text-sm leading-6 text-muted-foreground">
               Une idée simple peut devenir le prochain projet collectif.
             </p>
@@ -416,7 +433,7 @@ function StudentLife() {
 const perkIcons = { ticket: Ticket, gift: Gift, sparkles: Sparkles };
 function Perks() {
   return (
-    <section id="bons-plans" className="bg-muted py-14 md:py-16">
+    <section id="bons-plans" className="bg-muted/40 py-14 md:py-16">
       <div className="mx-auto max-w-7xl px-4 sm:px-6">
         <SectionHeading
           index="05"
@@ -424,26 +441,28 @@ function Perks() {
           title="Bons plans"
           intro="Les offres utiles seront ajoutées ici après confirmation."
         />
-        <div className="mt-6 divide-y divide-border border-y border-border bg-card">
+        <div className="mt-8">
           {perks.length ? (
-            perks.map((perk) => {
-              const Icon = perkIcons[perk.icon];
-              return (
-                <article
-                  key={perk.title}
-                  className="grid gap-4 px-5 py-4 md:grid-cols-[2rem_0.6fr_1fr_auto] md:items-center"
-                >
-                  <Icon className="text-muted-foreground" />
-                  <h3 className="text-lg font-semibold text-foreground">{perk.title}</h3>
-                  <p className="text-sm leading-6 text-muted-foreground">{perk.text}</p>
-                  <span className="workspace-kicker text-muted-foreground">Bientôt</span>
-                </article>
-              );
-            })
+            <div className="space-y-3">
+              {perks.map((perk) => {
+                const Icon = perkIcons[perk.icon];
+                return (
+                  <article
+                    key={perk.title}
+                    className="grid gap-4 rounded-2xl border border-border/80 bg-card px-6 py-4 shadow-2xs transition-all hover:border-border hover:shadow-xs md:grid-cols-[2rem_0.6fr_1fr_auto] md:items-center"
+                  >
+                    <Icon className="text-muted-foreground" />
+                    <h3 className="text-lg font-semibold text-foreground">{perk.title}</h3>
+                    <p className="text-sm leading-6 text-muted-foreground">{perk.text}</p>
+                    <span className="workspace-kicker text-muted-foreground">Bientôt</span>
+                  </article>
+                );
+              })}
+            </div>
           ) : (
-            <p className="py-6 text-sm text-muted-foreground">
+            <div className="rounded-2xl border border-dashed border-border/80 bg-card/60 p-8 text-center text-sm text-muted-foreground">
               Aucun bon plan publié pour le moment.
-            </p>
+            </div>
           )}
         </div>
       </div>

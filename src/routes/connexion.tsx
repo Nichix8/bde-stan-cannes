@@ -86,12 +86,12 @@ function LoginPage() {
       title={mode === "up" ? "Créer un compte" : mode === "reset" ? "Mot de passe oublié" : "Connexion"}
       intro="Réservé aux élèves de Stanislas Cannes. Chaque nouveau compte est validé par le BDE."
     >
-      <div className="workspace-panel max-w-md border border-border bg-card p-6">
+      <div className="max-w-md rounded-2xl border border-border/80 bg-card p-7 shadow-2xs">
         {mode !== "reset" ? (
           <>
             <Button variant="outline" className="w-full" onClick={google}>Continuer avec Google</Button>
             <div className="my-5 flex items-center gap-3 text-xs text-muted-foreground">
-              <span className="h-px flex-1 bg-border" />ou<span className="h-px flex-1 bg-border" />
+              <span className="h-px flex-1 bg-border/80" />ou<span className="h-px flex-1 bg-border/80" />
             </div>
           </>
         ) : null}
@@ -102,7 +102,7 @@ function LoginPage() {
               <div><Label htmlFor="ln">Nom</Label><Input id="ln" required value={f.last_name} onChange={set("last_name")} /></div>
               <div className="col-span-2">
                 <Label htmlFor="tr">Filière</Label>
-                <select id="tr" value={f.class_track} onChange={set("class_track")} className="mt-1 h-9 w-full rounded-sm border border-input bg-background px-2 text-sm">
+                <select id="tr" value={f.class_track} onChange={set("class_track")} className="mt-1 h-9.5 w-full rounded-xl border border-input bg-background/50 px-3 text-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring">
                   {tracks.map((t) => <option key={t}>{t}</option>)}
                 </select>
               </div>

@@ -6,7 +6,7 @@ export function RadarChartWidget() {
   const current = data.at(-1)?.score ?? 0;
   return (
     <div className="grid gap-4 lg:grid-cols-[1fr_16rem]">
-      <div className="workspace-panel h-72 border border-border bg-card p-4">
+      <div className="h-72 rounded-2xl border border-border/80 bg-card p-5 shadow-2xs">
         <ResponsiveContainer width="100%" height="100%">
           <LineChart data={data}>
             <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" />
@@ -17,7 +17,7 @@ export function RadarChartWidget() {
           </LineChart>
         </ResponsiveContainer>
       </div>
-      <div className="workspace-panel border border-border bg-muted p-5">
+      <div className="flex flex-col justify-center rounded-2xl border border-border/80 bg-muted/40 p-6 shadow-2xs">
         <p className="workspace-kicker text-muted-foreground">Radar de bien-être</p>
         <p className="mt-3 text-sm text-foreground">Moyenne actuelle de la prépa</p>
         <p className="font-display mt-1 text-5xl font-semibold text-foreground">

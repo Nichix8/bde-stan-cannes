@@ -57,27 +57,27 @@ export function PollCard({
   const showResults = canSeeResults(poll, isVoted, isAdmin);
 
   return (
-    <article className="workspace-panel border border-border bg-card p-5">
+    <article className="rounded-2xl border border-border/80 bg-card p-6 shadow-2xs transition-all hover:border-border hover:shadow-xs">
       <div className="flex items-start justify-between gap-3">
         <div>
           <h3 className="text-xl font-semibold text-foreground">{poll.title}</h3>
           {poll.description ? <p className="mt-1 text-sm text-muted-foreground">{poll.description}</p> : null}
         </div>
         {isVoted ? (
-          <span className="flex shrink-0 items-center gap-1 text-xs text-muted-foreground">
+          <span className="flex shrink-0 items-center gap-1.5 rounded-full border border-border/70 bg-muted/50 px-2.5 py-1 text-xs text-muted-foreground">
             <Lock className="size-3.5" aria-hidden /> Vote secret enregistré
           </span>
         ) : null}
       </div>
 
       {showResults ? (
-        <ul className="mt-5 space-y-3" aria-label="Résultats">
+        <ul className="mt-5 space-y-3.5" aria-label="Résultats">
           {poll.options.map((o) => {
             const pct = totalVotes ? Math.round((o.votes / totalVotes) * 100) : 0;
             return (
               <li key={o.id}>
-                <div className="mb-1 flex justify-between text-sm">
-                  <span className={myOptionId === o.id ? "font-semibold" : ""}>{o.label}{myOptionId === o.id ? " · ton choix" : ""}</span>
+                <div className="mb-1.5 flex justify-between text-sm">
+                  <span className={myOptionId === o.id ? "font-semibold text-foreground" : "text-muted-foreground"}>{o.label}{myOptionId === o.id ? " · ton choix" : ""}</span>
                   <span><strong>{pct}%</strong> <span className="text-muted-foreground">· {o.votes}</span></span>
                 </div>
                 <Progress value={pct} />
@@ -93,7 +93,7 @@ export function PollCard({
       )}
 
       {isVoted && changeable ? (
-        <div className="mt-4 flex items-center justify-end gap-3 border-t border-border pt-4">
+        <div className="mt-4 flex items-center justify-end gap-3 border-t border-border/70 pt-4">
           <span className="text-xs text-muted-foreground">Modifiable encore {minutesLeft} min</span>
           <Button variant="outline" size="sm" onClick={() => { setChoice(myOptionId ?? ""); setEditing(true); }}>
             Changer mon vote
@@ -101,12 +101,15 @@ export function PollCard({
         </div>
       ) : null}
       {!isVoted ? (
-        <div className="mt-5 border-t border-border pt-4">
-          <RadioGroup value={choice} onValueChange={setChoice} className="space-y-1" disabled={!!blocked}>
+        <div className="mt-5 border-t border-border/70 pt-4">
+          <RadioGroup value={choice} onValueChange={setChoice} className="space-y-2" disabled={!!blocked}>
             {poll.options.map((o) => (
-              <div key={o.id} className="flex items-center gap-3 rounded-sm border border-border px-3 py-2.5">
+              <div
+                key={o.id}
+                className="flex items-center gap-3 rounded-xl border border-border/70 bg-card/60 px-4 py-3 transition-colors hover:border-border hover:bg-muted/30"
+              >
                 <RadioGroupItem value={o.id} id={`${poll.id}-${o.id}`} />
-                <Label htmlFor={`${poll.id}-${o.id}`} className="flex-1 cursor-pointer">
+                <Label htmlFor={`${poll.id}-${o.id}`} className="flex-1 cursor-pointer text-sm font-medium">
                   {o.label}
                 </Label>
               </div>

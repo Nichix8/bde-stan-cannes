@@ -16,7 +16,11 @@ function Pill({ active, onClick, children }: { active: boolean; onClick: () => v
       type="button"
       onClick={onClick}
       aria-pressed={active}
-      className={`rounded-sm border px-2.5 py-1 text-xs font-medium ${active ? "border-primary bg-primary text-primary-foreground" : "border-border text-foreground hover:bg-muted"}`}
+      className={`rounded-full border px-3 py-1 text-xs font-medium transition-all ${
+        active
+          ? "border-primary bg-primary text-primary-foreground shadow-2xs"
+          : "border-border/80 bg-background/50 text-foreground hover:border-border hover:bg-muted"
+      }`}
     >
       {children}
     </button>
@@ -91,7 +95,7 @@ function ShareDialog() {
 
 export function ResourceList({ resources }: { resources: Resource[] }) {
   return (
-    <div className="workspace-panel border border-border bg-card">
+    <div className="overflow-hidden rounded-2xl border border-border/80 bg-card shadow-2xs">
       <Table>
         <TableHeader><TableRow><TableHead>Fichier</TableHead><TableHead>Partagé par</TableHead><TableHead>Date</TableHead><TableHead className="w-12" /></TableRow></TableHeader>
         <TableBody>

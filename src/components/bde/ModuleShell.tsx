@@ -41,8 +41,8 @@ export function ModuleShell({
               <Link
                 key={l.to}
                 to={l.to}
-                className="shrink-0 text-muted-foreground hover:text-foreground"
-                activeProps={{ className: "font-semibold text-foreground" }}
+                className="shrink-0 rounded-lg px-2.5 py-1 text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground"
+                activeProps={{ className: "font-semibold text-foreground bg-muted" }}
                 activeOptions={{ exact: true }}
               >
                 {l.label}
@@ -51,8 +51,8 @@ export function ModuleShell({
             {isAdmin ? (
               <Link
                 to="/admin"
-                className="shrink-0 text-muted-foreground hover:text-foreground"
-                activeProps={{ className: "font-semibold text-foreground" }}
+                className="shrink-0 rounded-lg px-2.5 py-1 text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground"
+                activeProps={{ className: "font-semibold text-foreground bg-muted" }}
                 activeOptions={{ exact: true }}
               >
                 Admin
@@ -63,7 +63,7 @@ export function ModuleShell({
         </div>
       </header>
       <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
-        <div className="grid gap-3 border-b border-border pb-5 sm:grid-cols-[2.5rem_1fr]">
+        <div className="grid gap-3 border-b border-border/80 pb-5 sm:grid-cols-[2.5rem_1fr]">
           <span className="font-mono text-[11px] text-muted-foreground">{index}</span>
           <div>
             <p className="workspace-kicker text-muted-foreground">{eyebrow}</p>
@@ -83,11 +83,11 @@ export function ModuleShell({
 
 export function MemberBadge({ member }: { member: boolean }) {
   return member ? (
-    <span className="inline-flex items-center gap-1 rounded-sm border border-border bg-muted px-1.5 py-0.5 text-[11px] font-semibold text-foreground">
+    <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/20 bg-primary/10 px-2.5 py-0.5 text-xs font-semibold text-primary">
       ✓ Adhérent
     </span>
   ) : (
-    <span className="inline-flex rounded-sm border border-border px-1.5 py-0.5 text-[11px] text-muted-foreground">
+    <span className="inline-flex items-center rounded-full border border-border/80 bg-muted/40 px-2.5 py-0.5 text-xs text-muted-foreground">
       Non adhérent
     </span>
   );

@@ -30,15 +30,21 @@ function PostItem({ post }: { post: ForumPost }) {
 
 export function AnonymousFeed({ posts }: { posts: ForumPost[] }) {
   return (
-    <div className="dark rounded-sm border border-border bg-background text-foreground">
-      <div className="sticky top-14 z-10 flex items-start gap-3 border-b border-border bg-muted p-4 text-sm">
+    <div className="dark overflow-hidden rounded-2xl border border-border bg-background text-foreground shadow-2xs">
+      <div className="sticky top-14 z-10 flex items-start gap-3 border-b border-border bg-muted/60 p-4 text-sm">
         <ShieldAlert className="mt-0.5 size-4 shrink-0" />
         Ce forum est anonyme pour les autres élèves, mais modéré par le BDE en cas de débordement.
       </div>
       <div className="divide-y divide-border px-5">
-        {posts.map((p) => (
-          <PostItem key={p.id} post={p} />
-        ))}
+        {posts.length ? (
+          posts.map((p) => (
+            <PostItem key={p.id} post={p} />
+          ))
+        ) : (
+          <p className="py-8 text-center text-sm text-muted-foreground">
+            Aucun message anonyme pour l'instant.
+          </p>
+        )}
       </div>
     </div>
   );
@@ -47,6 +53,9 @@ export function AnonymousFeed({ posts }: { posts: ForumPost[] }) {
 export function ForumLayout() {
   const { data = [] } = useForumPosts();
   const [tab, setTab] = useState("classique");
+  const classicPosts = data.filter((p) => !p.anonymous);
+  const anonymousPosts = data.filter((p) => p.anonymous);
+
   return (
     <Tabs value={tab} onValueChange={setTab}>
       <TabsList>
@@ -54,14 +63,20 @@ export function ForumLayout() {
         <TabsTrigger value="anonyme">Forum Anonyme</TabsTrigger>
       </TabsList>
       <TabsContent value="classique" className="mt-4">
-        <div className="divide-y divide-border border-y border-border">
-          {data.filter((p) => !p.anonymous).map((p) => (
-            <PostItem key={p.id} post={p} />
-          ))}
-        </div>
+        {classicPosts.length ? (
+          <div className="divide-y divide-border overflow-hidden rounded-2xl border border-border/80 bg-card px-5 shadow-2xs">
+            {classicPosts.map((p) => (
+              <PostItem key={p.id} post={p} />
+            ))}
+          </div>
+        ) : (
+          <div className="rounded-2xl border border-dashed border-border/80 bg-card/60 p-8 text-center text-sm text-muted-foreground">
+            Aucun message dans le forum pour l'instant.
+          </div>
+        )}
       </TabsContent>
       <TabsContent value="anonyme" className="mt-4">
-        <AnonymousFeed posts={data.filter((p) => p.anonymous)} />
+        <AnonymousFeed posts={anonymousPosts} />
       </TabsContent>
     </Tabs>
   );

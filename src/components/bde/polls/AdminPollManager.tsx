@@ -64,7 +64,7 @@ export function AdminPollManager() {
   return (
     <div className="grid gap-6 lg:grid-cols-[0.9fr_1.1fr]">
       <form
-        className="workspace-panel space-y-4 border border-border bg-card p-5"
+        className="space-y-4 rounded-2xl border border-border/80 bg-card p-6 shadow-2xs"
         onSubmit={async (e) => {
           e.preventDefault();
           if (!supabase) return;
@@ -134,14 +134,14 @@ export function AdminPollManager() {
         </Button>
       </form>
 
-      <div className="workspace-panel border border-border bg-card">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border p-5">
+      <div className="overflow-hidden rounded-2xl border border-border/80 bg-card shadow-2xs">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/80 p-5">
           <h3 className="text-lg font-semibold">Détail des votes</h3>
           {polls.length ? (
             <div className="flex flex-wrap gap-2">
               <select
                 aria-label="Sondage"
-                className="h-9 rounded-sm border border-input bg-background px-2 text-sm"
+                className="h-9.5 rounded-xl border border-input bg-background/50 px-3 text-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
                 value={pollId}
                 onChange={(e) => setSelected(e.target.value)}
               >

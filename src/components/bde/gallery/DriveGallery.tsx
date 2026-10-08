@@ -11,7 +11,7 @@ function GalleryTile({ image, onOpen }: { image: GalleryImage; onOpen: () => voi
     <button
       type="button"
       onClick={onOpen}
-      className="group relative mb-3 block w-full overflow-hidden rounded-sm border border-border transition-shadow hover:shadow-md"
+      className="group relative mb-3 block w-full overflow-hidden rounded-xl border border-border/80 transition-all hover:border-border hover:shadow-md"
     >
       {!loaded ? <Skeleton className="absolute inset-0" /> : null}
       <img
@@ -39,9 +39,9 @@ export function ImageLightbox({
   const image = index === null ? null : images[index];
   return (
     <Dialog open={!!image} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-w-5xl border-none bg-primary p-2 text-primary-foreground [&>button]:hidden">
+      <DialogContent className="max-w-5xl rounded-2xl border-none bg-primary p-2 text-primary-foreground [&>button]:hidden">
         <DialogTitle className="sr-only">{image?.description ?? "Photo"}</DialogTitle>
-        {image ? <img src={image.url} alt={image.description} className="max-h-[80vh] w-full object-contain" /> : null}
+        {image ? <img src={image.url} alt={image.description} className="max-h-[80vh] w-full rounded-xl object-contain" /> : null}
         <div className="flex items-center justify-between gap-2 p-2">
           <p className="text-sm">{image?.description}</p>
           <div className="flex gap-1">
@@ -63,11 +63,11 @@ export function DriveGallery({ images }: { images: GalleryImage[] }) {
   const [index, setIndex] = useState<number | null>(null);
   if (!images.length)
     return (
-      <div className="border border-border">
-        <div className="flex items-center justify-between border-b border-border px-4 py-2 text-sm">
-          <span className="text-muted-foreground">Dossier Google Drive du BDE</span>
-          <a className="underline" href={DRIVE_FOLDER_URL} target="_blank" rel="noreferrer">
-            Ouvrir dans Drive
+      <div className="overflow-hidden rounded-2xl border border-border/80 bg-card shadow-2xs">
+        <div className="flex items-center justify-between border-b border-border/80 bg-muted/40 px-5 py-3 text-sm">
+          <span className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Dossier Google Drive du BDE</span>
+          <a className="text-xs font-semibold underline underline-offset-4 hover:text-foreground" href={DRIVE_FOLDER_URL} target="_blank" rel="noreferrer">
+            Ouvrir dans Drive ↗
           </a>
         </div>
         <iframe

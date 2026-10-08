@@ -31,8 +31,8 @@ export function AccountsManager() {
 
   const pending = data.filter((p) => p.status === "pending").length;
   return (
-    <div className="workspace-panel border border-border bg-card">
-      <p className="border-b border-border p-5 text-sm text-muted-foreground">{pending} demande(s) en attente</p>
+    <div className="overflow-hidden rounded-2xl border border-border/80 bg-card shadow-2xs">
+      <p className="border-b border-border/80 p-5 text-sm text-muted-foreground">{pending} demande(s) en attente</p>
       <Table>
         <TableHeader><TableRow><TableHead>Nom</TableHead><TableHead>Email</TableHead><TableHead>Filière</TableHead><TableHead>Statut</TableHead><TableHead className="text-right">Actions</TableHead></TableRow></TableHeader>
         <TableBody>

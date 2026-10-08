@@ -33,14 +33,14 @@ export function AdminDashboard() {
     { label: "Votes Actifs", value: data?.activePolls ?? "—", icon: Vote },
   ];
   return (
-    <div className="grid divide-y divide-border border border-border bg-card sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+    <div className="grid gap-4 sm:grid-cols-3">
       {cards.map(({ label, value, icon: Icon }) => (
-        <div key={label} className="p-5">
+        <div key={label} className="rounded-2xl border border-border/80 bg-card p-6 shadow-2xs transition-all hover:border-border hover:shadow-xs">
           <div className="flex items-center justify-between text-muted-foreground">
             <p className="workspace-kicker">{label}</p>
             <Icon className="size-4" />
           </div>
-          <p className="font-display mt-3 text-4xl font-semibold text-foreground">{value}</p>
+          <p className="font-display mt-3 text-3xl font-bold text-foreground">{value}</p>
         </div>
       ))}
     </div>
@@ -50,7 +50,7 @@ export function AdminDashboard() {
 export function ExportManager({ orders = mockHoodieOrders }: { orders?: HoodieOrder[] }) {
   const rows = hoodieOrdersToRows(orders);
   return (
-    <div className="workspace-panel border border-border bg-card">
+    <div className="overflow-hidden rounded-2xl border border-border/80 bg-card shadow-2xs">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border p-5">
         <div>
           <h3 className="text-lg font-semibold">Commande de pulls</h3>
