@@ -116,7 +116,7 @@ export function EventsAdmin() {
   );
 }
 
-function EventBlock({ event, tiers, tickets, profiles, onChange }: { event: EventRow; tiers: TierRow[]; tickets: TicketRow[]; profiles?: Map<string, P>; onChange: () => void }) {
+function EventBlock({ event, tiers, tickets, profiles, onChange }: { event: EventRow; tiers: TierRow[]; tickets: TicketRow[]; profiles: Map<string, P> | undefined; onChange: () => void }) {
   const [tier, setTier] = useState({ name: "", price: "", quota: "", sales_end: "" });
   const [preview, setPreview] = useState<TicketRow[] | null>(null);
   const active = tickets.filter((t) => t.status !== "cancelled");
@@ -176,7 +176,7 @@ function EventBlock({ event, tiers, tickets, profiles, onChange }: { event: Even
         <div>
           <p className="font-display text-xl font-semibold">{event.title}{event.published ? "" : " (masqué)"}</p>
           <p className="text-sm text-muted-foreground">{formatEventDate(event.starts_at)}{event.capacity ? ` · capacité ${event.capacity}` : ""}</p>
-          <p className="mt-1 text-sm">{counts.reserved} réservé(s) · {counts.paid} payé(s) · {counts.used} entré(s)</p>
+          <p className="mt-1 text-sm">{counts["reserved"]} réservé(s) · {counts["paid"]} payé(s) · {counts["used"]} entré(s)</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <Button size="sm" variant="outline" onClick={togglePublish}>{event.published ? "Masquer" : "Publier"}</Button>

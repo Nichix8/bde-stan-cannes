@@ -152,7 +152,7 @@ function OrderForm({ product, canOrder, signedIn, onDone }: { product: HoodiePro
   );
 }
 
-function OrderTracker({ order, product, onChange }: { order: HoodieOrderRow; product?: HoodieProduct; onChange: () => void }) {
+function OrderTracker({ order, product, onChange }: { order: HoodieOrderRow; product: HoodieProduct | undefined; onChange: () => void }) {
   const idx = ORDER_STEPS.findIndex((s) => s.status === order.status);
   async function cancel() {
     const { error } = await db.from("hoodie_orders").update({ status: "cancelled" }).eq("id", order.id);
