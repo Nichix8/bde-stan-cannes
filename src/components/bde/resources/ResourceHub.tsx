@@ -126,6 +126,21 @@ export function ResourceHub() {
         <ResourceFilters track={track} subject={subject} onTrack={setTrack} onSubject={setSubject} />
         <ShareDialog />
       </div>
+      {(!track || track === "MPSI") && (!subject || subject === ("Mathématiques" as Subject)) ? (
+        <a
+          href="https://foroagora.org/maths"
+          target="_blank"
+          rel="noreferrer"
+          className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-border bg-card p-6 transition-colors hover:border-foreground"
+        >
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">MPSI · Mathématiques</p>
+            <p className="mt-2 text-lg font-bold text-foreground">Foro Agora Maths</p>
+            <p className="mt-1 text-sm text-muted-foreground">Exercices, cours et entraide en mathématiques pour la MPSI.</p>
+          </div>
+          <span className="text-sm font-semibold text-foreground underline underline-offset-4">foroagora.org/maths ↗</span>
+        </a>
+      ) : null}
       <ResourceList resources={filtered} />
     </div>
   );
