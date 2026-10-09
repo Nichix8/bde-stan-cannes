@@ -204,7 +204,7 @@ function Hero() {
         <div className="grid items-center gap-10 lg:grid-cols-[1.12fr_0.88fr] lg:gap-14">
           {/* Left Column (60%) : Editorial Headline & Student Union Identity */}
           <div className="relative z-10">
-            <p className="font-hand text-3xl font-bold text-[#3B82F6] sm:text-4xl">
+            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
               Espace officiel des élèves
             </p>
             <h1 className="mt-3 text-4xl font-black leading-[0.98] tracking-tight text-foreground sm:text-5xl md:text-6xl lg:text-[4rem]">
@@ -246,7 +246,7 @@ function Hero() {
               </div>
               <div className="h-8 w-px bg-border/80" />
               <div>
-                <p className="font-heading text-2xl font-black text-[#FF4B16]">
+                <p className="font-heading text-2xl font-black text-foreground">
                   15 Octobre
                 </p>
                 <p className="text-xs font-medium text-muted-foreground">Prochain After Class</p>
@@ -257,21 +257,19 @@ function Hero() {
           {/* Right Column (40%) : Live Interactive Event & Poll Card */}
           <div className="relative">
             {/* Subtle background glow */}
-            <div className="absolute -inset-2 rounded-3xl bg-gradient-to-tr from-[#3B82F6]/10 via-[#FFC800]/10 to-transparent blur-xl" />
-
-            <div className="relative rounded-2xl border-2 border-border/80 bg-card p-6 shadow-md transition-shadow hover:shadow-lg sm:p-7">
+            
+            <div className="relative rounded-lg border border-border bg-card p-6 shadow-md transition-shadow hover:shadow-lg sm:p-7">
               {/* Event Badge Header */}
               <div className="flex items-center justify-between border-b border-border/80 pb-4">
                 <div className="flex items-center gap-2">
                   <span className="relative flex size-2.5">
-                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
-                    <span className="relative inline-flex size-2.5 rounded-full bg-emerald-500" />
+                    <span className="relative inline-flex size-2.5 rounded-full bg-foreground" />
                   </span>
                   <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
                     Prochain rendez-vous
                   </span>
                 </div>
-                <span className="rounded-full bg-[#FF4B16]/10 px-2.5 py-0.5 text-xs font-bold text-[#FF4B16]">
+                <span className="rounded-full bg-muted px-2.5 py-0.5 text-xs font-bold text-foreground">
                   Jeudi 15 Octobre
                 </span>
               </div>
@@ -279,10 +277,10 @@ function Hero() {
               {/* Event Quick Details */}
               <div className="mt-4">
                 <h2 className="font-heading text-xl font-bold text-foreground">
-                  After Class de rentrée
+                  After class
                 </h2>
                 <p className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
-                  <MapPin className="size-3.5 text-[#3B82F6]" /> Le Bar des Allées, Cannes · 19h00
+                  <MapPin className="size-3.5" /> Lieu annoncé par le bureau
                 </p>
               </div>
 
@@ -292,7 +290,7 @@ function Hero() {
                   <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
                     Sondage officiel du BDE
                   </p>
-                  <span className="font-hand text-lg font-bold text-[#3B82F6]">
+                  <span className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
                     Ton vote compte !
                   </span>
                 </div>
@@ -308,7 +306,7 @@ function Hero() {
                 </span>
                 <Link
                   to="/votes"
-                  className="font-semibold text-foreground underline underline-offset-4 hover:text-[#3B82F6]"
+                  className="font-semibold text-foreground underline underline-offset-4 hover:text-foreground"
                 >
                   Tous les votes →
                 </Link>
@@ -326,143 +324,31 @@ function Hero() {
 /* -------------------------------------------------------------------------- */
 
 function FeaturedEventSection() {
-  const [participating, setParticipating] = useState(false);
-
   return (
-    <section id="agenda" className="border-b border-border bg-card py-14 md:py-20">
+    <section id="agenda" className="border-b border-border bg-card py-16 md:py-24">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="grid gap-10 lg:grid-cols-[1.1fr_0.9fr] lg:items-center">
-          {/* Spotlight Card */}
-          <div className="rounded-3xl border-2 border-border/90 bg-background p-6 shadow-sm sm:p-8">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <span className="font-hand text-3xl font-bold text-[#FF4B16]">
-                Événement phare
-              </span>
-              <span className="rounded-full bg-emerald-500/10 px-3 py-1 text-xs font-bold text-emerald-600 dark:text-emerald-400">
-                Entrée libre pour Stan
-              </span>
-            </div>
-
-            <div className="mt-6 flex flex-col gap-6 sm:flex-row sm:items-start">
-              {/* Giant Calendar Stamp */}
-              <div className="flex size-24 shrink-0 flex-col items-center justify-center rounded-2xl border-2 border-border bg-muted/60 text-center shadow-2xs">
-                <span className="font-heading text-3xl font-black leading-none text-foreground">
-                  15
-                </span>
-                <span className="mt-1 text-xs font-black uppercase tracking-wider text-[#FF4B16]">
-                  OCTOBRE
-                </span>
-                <span className="text-[10px] font-semibold text-muted-foreground">
-                  JEUDI
-                </span>
+        <div className="grid gap-8 lg:grid-cols-[1.4fr_1fr] lg:gap-16">
+          <div className="border-t-2 border-foreground pt-6">
+            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">Agenda</p>
+            <div className="mt-6 flex items-start gap-6">
+              <div className="flex w-20 shrink-0 flex-col items-start">
+                <span className="text-6xl font-black leading-none tracking-tight text-foreground">15</span>
+                <span className="mt-2 text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">Oct · Jeudi</span>
               </div>
-
-              {/* Event Information */}
               <div>
-                <h3 className="text-2xl font-black text-foreground sm:text-3xl">
-                  After Class de rentrée : Toutes filières
-                </h3>
-                <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                  Le premier grand moment de rassemblement de l'année pour décompresser après les premiers devoirs surveillés.
-                  MPSI, PCSI, ECG, BL et STS réunies dans un cadre convivial.
+                <h3 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">After class</h3>
+                <p className="mt-2 max-w-md text-sm leading-6 text-muted-foreground">
+                  Jeudi 15 octobre, après les cours. Lieu et horaire annoncés par le bureau. Le thème se décide au vote.
                 </p>
-
-                <div className="mt-4 flex flex-wrap gap-4 text-xs font-medium text-muted-foreground">
-                  <span className="flex items-center gap-1.5">
-                    <CalendarDays className="size-3.5 text-[#3B82F6]" /> 19h00 – 23h30
-                  </span>
-                  <span className="flex items-center gap-1.5">
-                    <MapPin className="size-3.5 text-[#3B82F6]" /> Le Bar des Allées, Cannes
-                  </span>
-                  <span className="flex items-center gap-1.5">
-                    <Shield className="size-3.5 text-emerald-500" /> Tarifs négociés BDE
-                  </span>
-                </div>
+                <a href="#sondages" className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-foreground underline underline-offset-4">
+                  Voter pour le thème <ArrowRight className="size-4" />
+                </a>
               </div>
-            </div>
-
-            {/* Attendance Toggle */}
-            <div className="mt-8 flex flex-wrap items-center justify-between gap-4 border-t border-border pt-6">
-              <p className="text-xs text-muted-foreground">
-                Inscris ton intérêt pour aider le BDE à calibrer l'accueil.
-              </p>
-              <Button
-                variant={participating ? "secondary" : "default"}
-                onClick={() => {
-                  setParticipating((v) => !v);
-                  toast.success(
-                    participating ? "Intérêt retiré." : "Participation enregistrée !",
-                  );
-                }}
-                className="font-bold"
-              >
-                {participating ? (
-                  <>
-                    <Check className="mr-1.5 size-4 text-emerald-500" /> Intérêt enregistré
-                  </>
-                ) : (
-                  <>
-                    Ça m’intéresse <ArrowRight className="ml-1.5 size-4" />
-                  </>
-                )}
-              </Button>
             </div>
           </div>
-
-          {/* Upcoming Dates Timeline */}
-          <div>
-            <p className="font-hand text-2xl text-[#3B82F6]">Les rendez-vous suivants</p>
-            <h3 className="mt-1 text-2xl font-black text-foreground sm:text-3xl">
-              Agenda des semaines à venir
-            </h3>
-            <p className="mt-2 text-sm text-muted-foreground">
-              Les moments clés de la vie étudiante validés par le bureau.
-            </p>
-
-            <div className="mt-6 space-y-4">
-              {[
-                {
-                  day: "22",
-                  month: "OCT",
-                  title: "Assemblée Générale du BDE",
-                  desc: "Présentation des comptes, vote des projets annuels et questions ouvertes.",
-                  tag: "Vie scolaire",
-                },
-                {
-                  day: "05",
-                  month: "NOV",
-                  title: "Lancement du Tutorat inter-filières",
-                  desc: "Mise en relation 1ère et 2ème année pour les khôlles et méthodes de travail.",
-                  tag: "Académique",
-                },
-                {
-                  day: "19",
-                  month: "NOV",
-                  title: "Soirée d'Automne Stan",
-                  desc: "Soirée festive réservée aux étudiants adhérents de Stanislas Cannes.",
-                  tag: "Festif",
-                },
-              ].map((item) => (
-                <div
-                  key={item.title}
-                  className="flex items-start gap-4 rounded-2xl border border-border/80 bg-background p-4 shadow-2xs transition-colors hover:border-border"
-                >
-                  <div className="flex size-12 shrink-0 flex-col items-center justify-center rounded-xl bg-muted/60 text-center font-bold">
-                    <span className="text-base leading-none text-foreground">{item.day}</span>
-                    <span className="text-[10px] uppercase text-muted-foreground">{item.month}</span>
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-2">
-                      <h4 className="text-sm font-bold text-foreground">{item.title}</h4>
-                      <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] font-semibold text-muted-foreground">
-                        {item.tag}
-                      </span>
-                    </div>
-                    <p className="mt-1 text-xs text-muted-foreground">{item.desc}</p>
-                  </div>
-                </div>
-              ))}
-            </div>
+          <div className="border-t border-border pt-6">
+            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">Rendez-vous suivants</p>
+            <p className="mt-6 text-sm leading-6 text-muted-foreground">Les prochaines dates seront annoncées par le bureau.</p>
           </div>
         </div>
       </div>
@@ -485,7 +371,7 @@ function ResourceSection() {
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <p className="font-hand text-3xl font-bold text-[#FF4B16]">
+            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
               Entraide & Fiches
             </p>
             <h2 className="mt-1 text-3xl font-black text-foreground sm:text-4xl">
@@ -538,7 +424,7 @@ function ResourceSection() {
               {filtered.slice(0, 6).map((doc) => (
                 <div
                   key={doc.id}
-                  className="flex flex-col justify-between rounded-2xl border border-border/80 bg-card p-5 shadow-2xs transition-all hover:border-border hover:shadow-xs"
+                  className="flex flex-col justify-between rounded-lg border border-border/80 bg-card p-5 shadow-2xs transition-all hover:border-border hover:shadow-xs"
                 >
                   <div>
                     <div className="flex items-center justify-between">
@@ -568,7 +454,7 @@ function ResourceSection() {
               ))}
             </div>
           ) : (
-            <div className="rounded-2xl border border-dashed border-border/80 bg-card p-10 text-center text-sm text-muted-foreground">
+            <div className="rounded-lg border border-dashed border-border/80 bg-card p-10 text-center text-sm text-muted-foreground">
               <p>Aucun document pour ce filtre pour le moment.</p>
               <p className="mt-1 text-xs">
                 Les étudiants peuvent proposer des fiches et annales directement via la banque de ressources.
@@ -591,8 +477,8 @@ function ForumShowcaseSection() {
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="grid gap-8 lg:grid-cols-2">
           {/* Forum Classique */}
-          <div className="rounded-3xl border border-border/80 bg-background p-6 shadow-2xs sm:p-8">
-            <span className="rounded-full bg-[#3B82F6]/10 px-3 py-1 text-xs font-bold text-[#3B82F6]">
+          <div className="rounded-lg border border-border/80 bg-background p-6 shadow-2xs sm:p-8">
+            <span className="rounded-full bg-muted px-3 py-1 text-xs font-bold text-foreground">
               Discussion Ouverte
             </span>
             <h3 className="mt-4 text-2xl font-black text-foreground">
@@ -613,12 +499,12 @@ function ForumShowcaseSection() {
           </div>
 
           {/* Forum Anonyme */}
-          <div className="rounded-3xl border border-border/80 bg-background p-6 shadow-2xs sm:p-8">
+          <div className="rounded-lg border border-border/80 bg-background p-6 shadow-2xs sm:p-8">
             <div className="flex items-center gap-2">
-              <span className="rounded-full bg-amber-500/10 px-3 py-1 text-xs font-bold text-amber-600 dark:text-amber-400">
+              <span className="rounded-full bg-muted px-3 py-1 text-xs font-bold text-foreground">
                 100% Anonyme aux élèves
               </span>
-              <Shield className="size-4 text-amber-500" />
+              <Shield className="size-4 text-foreground" />
             </div>
             <h3 className="mt-4 text-2xl font-black text-foreground">
               Espace d'Expression Libre
@@ -682,10 +568,10 @@ function WellbeingPulseSection() {
   return (
     <section className="border-b border-border bg-background py-14 md:py-20">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="rounded-3xl border-2 border-border/90 bg-card p-6 shadow-sm sm:p-10">
+        <div className="rounded-lg border border-border bg-card p-6 shadow-sm sm:p-10">
           <div className="grid gap-8 lg:grid-cols-[1.1fr_0.9fr] lg:items-center">
             <div>
-              <p className="font-hand text-3xl font-bold text-[#3B82F6]">
+              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
                 Santé & Équilibre
               </p>
               <h3 className="mt-1 text-2xl font-black text-foreground sm:text-3xl">
@@ -726,7 +612,7 @@ function WellbeingPulseSection() {
                   ))}
                 </div>
                 {submitted ? (
-                  <p className="mt-3 text-xs font-semibold text-emerald-600 dark:text-emerald-400">
+                  <p className="mt-3 text-xs font-semibold text-foreground">
                     ✓ Ton retour anonyme a bien été pris en compte pour cette semaine.
                   </p>
                 ) : null}
@@ -734,8 +620,8 @@ function WellbeingPulseSection() {
             </div>
 
             {/* Stats display */}
-            <div className="rounded-2xl border border-border/80 bg-background/60 p-6 text-center">
-              <Heart className="mx-auto size-8 text-rose-500" />
+            <div className="rounded-lg border border-border/80 bg-background/60 p-6 text-center">
+              <Heart className="mx-auto size-8 text-foreground" />
               <p className="font-heading mt-3 text-4xl font-black text-foreground">
                 {averageScore ? `${averageScore} / 5` : "Baromètre actif"}
               </p>
@@ -767,19 +653,19 @@ function GallerySection() {
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <p className="font-hand text-3xl font-bold text-[#FF4B16]">
+            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
               Archives & Souvenirs
             </p>
             <h2 className="mt-1 text-3xl font-black text-foreground sm:text-4xl">
               Galerie des événements du BDE
             </h2>
             <p className="mt-2 text-sm text-muted-foreground">
-              Photos des soirées, tournois sportifs et after-classes, hébergées sur le Google Drive 5TB du BDE.
+              Photos des soirées, tournois sportifs et after-classes du BDE.
             </p>
           </div>
           <Button asChild variant="outline" className="font-semibold">
             <a href={DRIVE_FOLDER_URL} target="_blank" rel="noreferrer">
-              Ouvrir le Drive 5TB ↗
+              Ouvrir le Drive ↗
             </a>
           </Button>
         </div>
@@ -849,7 +735,7 @@ function Footer() {
 
 function BdeHome() {
   return (
-    <main className="min-h-screen bg-background text-foreground antialiased selection:bg-[#3B82F6]/20">
+    <main className="min-h-screen bg-background text-foreground antialiased selection:bg-muted">
       <Header />
       <Hero />
       <FeaturedEventSection />
