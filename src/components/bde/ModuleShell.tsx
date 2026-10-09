@@ -8,6 +8,8 @@ const links = [
   { to: "/", label: "Accueil" },
   { to: "/votes", label: "Votes" },
   { to: "/forum", label: "Forum" },
+  { to: "/evenements", label: "Événements" },
+  { to: "/boutique", label: "Boutique" },
   { to: "/galerie", label: "Galerie" },
   { to: "/ressources", label: "Ressources" },
 ] as const;

@@ -17,6 +17,7 @@ export function AuthButton() {
   const name = profile?.first_name || session.user.email;
   return (
     <div className="flex items-center gap-2 text-sm">
+      <Link to="/billets" className="text-muted-foreground hover:text-foreground">Mes billets</Link>
       <span className="hidden text-muted-foreground sm:inline">{name}</span>
       <Button
         variant="ghost"
