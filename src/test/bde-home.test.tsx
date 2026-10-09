@@ -22,16 +22,12 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Route } from "@/routes/index";
 
 describe("BDE home interactions", () => {
-  it("records interest in an upcoming event", () => {
+  it("shows the after class on Thursday 15 October without invented events", () => {
     const Component = Route.options.component;
     if (!Component) throw new Error("Home component is missing");
-
     render(<QueryClientProvider client={new QueryClient()}><Component /></QueryClientProvider>);
-    const buttons = screen.getAllByRole("button", { name: /ça m’intéresse/i });
-    const firstButton = buttons.at(0);
-    if (!firstButton) throw new Error("Event interest button is missing");
-    fireEvent.click(firstButton);
-
-    expect(screen.getByRole("button", { name: /intérêt enregistré/i })).toBeInTheDocument();
+    expect(screen.getAllByText(/15 octobre/i).length).toBeGreaterThan(0);
+    expect(screen.queryByText(/assemblée générale|tutorat|soirée d'automne/i)).toBeNull();
+    void fireEvent;
   });
 });
