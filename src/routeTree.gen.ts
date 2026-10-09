@@ -12,15 +12,19 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as BienvenueRouteImport } from './routes/bienvenue'
+import { Route as BilletsRouteImport } from './routes/billets'
+import { Route as BoutiqueRouteImport } from './routes/boutique'
 import { Route as ConditionsRouteImport } from './routes/conditions'
 import { Route as ConfidentialiteRouteImport } from './routes/confidentialite'
 import { Route as ConnexionRouteImport } from './routes/connexion'
 import { Route as EnAttenteRouteImport } from './routes/en-attente'
+import { Route as EvenementsRouteImport } from './routes/evenements'
 import { Route as ForumRouteImport } from './routes/forum'
 import { Route as GalerieRouteImport } from './routes/galerie'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as RessourcesRouteImport } from './routes/ressources'
 import { Route as VotesRouteImport } from './routes/votes'
+import { Route as AdminScannerRouteImport } from './routes/admin_.scanner'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -35,6 +39,16 @@ const AdminRoute = AdminRouteImport.update({
 const BienvenueRoute = BienvenueRouteImport.update({
   id: '/bienvenue',
   path: '/bienvenue',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BilletsRoute = BilletsRouteImport.update({
+  id: '/billets',
+  path: '/billets',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BoutiqueRoute = BoutiqueRouteImport.update({
+  id: '/boutique',
+  path: '/boutique',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ConditionsRoute = ConditionsRouteImport.update({
@@ -55,6 +69,11 @@ const ConnexionRoute = ConnexionRouteImport.update({
 const EnAttenteRoute = EnAttenteRouteImport.update({
   id: '/en-attente',
   path: '/en-attente',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EvenementsRoute = EvenementsRouteImport.update({
+  id: '/evenements',
+  path: '/evenements',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ForumRoute = ForumRouteImport.update({
@@ -82,49 +101,66 @@ const VotesRoute = VotesRouteImport.update({
   path: '/votes',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdminScannerRoute = AdminScannerRouteImport.update({
+  id: '/admin_/scanner',
+  path: '/admin/scanner',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
   '/bienvenue': typeof BienvenueRoute
+  '/billets': typeof BilletsRoute
+  '/boutique': typeof BoutiqueRoute
   '/conditions': typeof ConditionsRoute
   '/confidentialite': typeof ConfidentialiteRoute
   '/connexion': typeof ConnexionRoute
   '/en-attente': typeof EnAttenteRoute
+  '/evenements': typeof EvenementsRoute
   '/forum': typeof ForumRoute
   '/galerie': typeof GalerieRoute
   '/reset-password': typeof ResetPasswordRoute
   '/ressources': typeof RessourcesRoute
   '/votes': typeof VotesRoute
+  '/admin/scanner': typeof AdminScannerRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
   '/bienvenue': typeof BienvenueRoute
+  '/billets': typeof BilletsRoute
+  '/boutique': typeof BoutiqueRoute
   '/conditions': typeof ConditionsRoute
   '/confidentialite': typeof ConfidentialiteRoute
   '/connexion': typeof ConnexionRoute
   '/en-attente': typeof EnAttenteRoute
+  '/evenements': typeof EvenementsRoute
   '/forum': typeof ForumRoute
   '/galerie': typeof GalerieRoute
   '/reset-password': typeof ResetPasswordRoute
   '/ressources': typeof RessourcesRoute
   '/votes': typeof VotesRoute
+  '/admin/scanner': typeof AdminScannerRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
   '/bienvenue': typeof BienvenueRoute
+  '/billets': typeof BilletsRoute
+  '/boutique': typeof BoutiqueRoute
   '/conditions': typeof ConditionsRoute
   '/confidentialite': typeof ConfidentialiteRoute
   '/connexion': typeof ConnexionRoute
   '/en-attente': typeof EnAttenteRoute
+  '/evenements': typeof EvenementsRoute
   '/forum': typeof ForumRoute
   '/galerie': typeof GalerieRoute
   '/reset-password': typeof ResetPasswordRoute
   '/ressources': typeof RessourcesRoute
   '/votes': typeof VotesRoute
+  '/admin_/scanner': typeof AdminScannerRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -132,58 +168,74 @@ export interface FileRouteTypes {
     | '/'
     | '/admin'
     | '/bienvenue'
+    | '/billets'
+    | '/boutique'
     | '/conditions'
     | '/confidentialite'
     | '/connexion'
     | '/en-attente'
+    | '/evenements'
     | '/forum'
     | '/galerie'
     | '/reset-password'
     | '/ressources'
     | '/votes'
+    | '/admin/scanner'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/admin'
     | '/bienvenue'
+    | '/billets'
+    | '/boutique'
     | '/conditions'
     | '/confidentialite'
     | '/connexion'
     | '/en-attente'
+    | '/evenements'
     | '/forum'
     | '/galerie'
     | '/reset-password'
     | '/ressources'
     | '/votes'
+    | '/admin/scanner'
   id:
     | '__root__'
     | '/'
     | '/admin'
     | '/bienvenue'
+    | '/billets'
+    | '/boutique'
     | '/conditions'
     | '/confidentialite'
     | '/connexion'
     | '/en-attente'
+    | '/evenements'
     | '/forum'
     | '/galerie'
     | '/reset-password'
     | '/ressources'
     | '/votes'
+    | '/admin_/scanner'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AdminRoute: typeof AdminRoute
   BienvenueRoute: typeof BienvenueRoute
+  BilletsRoute: typeof BilletsRoute
+  BoutiqueRoute: typeof BoutiqueRoute
   ConditionsRoute: typeof ConditionsRoute
   ConfidentialiteRoute: typeof ConfidentialiteRoute
   ConnexionRoute: typeof ConnexionRoute
   EnAttenteRoute: typeof EnAttenteRoute
+  EvenementsRoute: typeof EvenementsRoute
   ForumRoute: typeof ForumRoute
   GalerieRoute: typeof GalerieRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   RessourcesRoute: typeof RessourcesRoute
   VotesRoute: typeof VotesRoute
+  AdminScannerRoute: typeof AdminScannerRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -207,6 +259,20 @@ declare module '@tanstack/react-router' {
       path: '/bienvenue'
       fullPath: '/bienvenue'
       preLoaderRoute: typeof BienvenueRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/billets': {
+      id: '/billets'
+      path: '/billets'
+      fullPath: '/billets'
+      preLoaderRoute: typeof BilletsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/boutique': {
+      id: '/boutique'
+      path: '/boutique'
+      fullPath: '/boutique'
+      preLoaderRoute: typeof BoutiqueRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/conditions': {
@@ -235,6 +301,13 @@ declare module '@tanstack/react-router' {
       path: '/en-attente'
       fullPath: '/en-attente'
       preLoaderRoute: typeof EnAttenteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/evenements': {
+      id: '/evenements'
+      path: '/evenements'
+      fullPath: '/evenements'
+      preLoaderRoute: typeof EvenementsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/forum': {
@@ -272,6 +345,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof VotesRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/admin_/scanner': {
+      id: '/admin_/scanner'
+      path: '/admin/scanner'
+      fullPath: '/admin/scanner'
+      preLoaderRoute: typeof AdminScannerRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -279,15 +359,19 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AdminRoute: AdminRoute,
   BienvenueRoute: BienvenueRoute,
+  BilletsRoute: BilletsRoute,
+  BoutiqueRoute: BoutiqueRoute,
   ConditionsRoute: ConditionsRoute,
   ConfidentialiteRoute: ConfidentialiteRoute,
   ConnexionRoute: ConnexionRoute,
   EnAttenteRoute: EnAttenteRoute,
+  EvenementsRoute: EvenementsRoute,
   ForumRoute: ForumRoute,
   GalerieRoute: GalerieRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   RessourcesRoute: RessourcesRoute,
   VotesRoute: VotesRoute,
+  AdminScannerRoute: AdminScannerRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

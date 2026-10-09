@@ -2,6 +2,7 @@ import { createFileRoute, redirect } from "@tanstack/react-router";
 import { ModuleShell } from "@/components/bde/ModuleShell";
 import { AdminDashboard, ExportManager } from "@/components/bde/admin/AdminDashboard";
 import { AccountsManager } from "@/components/bde/admin/AccountsManager";
+import { EventsAdmin, ShopAdmin } from "@/components/bde/admin/TicketingAdmin";
 import { AdminPollManager } from "@/components/bde/polls/AdminPollManager";
 import { RadarChartWidget } from "@/components/bde/radar/RadarChartWidget";
 import { supabase } from "@/lib/supabase";
@@ -34,6 +35,8 @@ function AdminPage() {
     <ModuleShell index="06" eyebrow="Réservé au bureau" title="Tableau de bord du BDE">
       <AdminDashboard />
       <section className="space-y-3"><h2 className="text-xl font-semibold">Comptes</h2><AccountsManager /></section>
+      <section className="space-y-3"><h2 className="text-xl font-semibold">Événements et billets</h2><EventsAdmin /></section>
+      <section className="space-y-3"><h2 className="text-xl font-semibold">Boutique sweat</h2><ShopAdmin /></section>
       <section className="space-y-3"><h2 className="text-xl font-semibold">Exports</h2><ExportManager /></section>
       <section className="space-y-3"><h2 className="text-xl font-semibold">Sondages</h2><AdminPollManager /></section>
       <section className="space-y-3"><h2 className="text-xl font-semibold">Radar de bien-être</h2><RadarChartWidget /></section>
