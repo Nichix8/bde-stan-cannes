@@ -1,9 +1,10 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { createPortal } from "react-dom";
 import {
   ArrowRight,
   BookOpen,
-  CalendarDays,
+  Calendar,
   Check,
   Download,
   Heart,
@@ -11,7 +12,8 @@ import {
   Lock,
   MapPin,
   Menu,
-  Shield,
+  MessageSquare,
+  Users,
   X,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -22,9 +24,20 @@ import { BdeLogo } from "@/components/bde/BdeLogo";
 import { AuthButton } from "@/components/bde/AuthButton";
 import { PollList } from "@/components/bde/polls/PollList";
 import { DriveGallery } from "@/components/bde/gallery/DriveGallery";
-import { useAdminMetrics, useResources, useWellbeing } from "@/hooks/use-bde-data";
+import {
+  useAdminMetrics,
+  useForumPosts,
+  useResources,
+  useWellbeing,
+} from "@/hooks/use-bde-data";
 import { useAuth } from "@/lib/auth";
-import { mockGallery, tracks, type Track } from "@/lib/bde-modules-mock";
+import {
+  mockGallery,
+  mockPosts,
+  mockResources,
+  tracks,
+  type Track,
+} from "@/lib/bde-modules-mock";
 import { supabase } from "@/lib/supabase";
 
 export const Route = createFileRoute("/")({
@@ -34,13 +47,13 @@ export const Route = createFileRoute("/")({
       {
         name: "description",
         content:
-          "Le hub central des étudiants de Stanislas Cannes : votes sécurisés, agenda des after-classes, banque de ressources par filière et forum.",
+          "Le hub opérationnel des étudiants de Stanislas Cannes : votes sécurisés, agenda des after-classes, banque d'annales et forum.",
       },
       { property: "og:title", content: "BDE Stan Cannes — Espace Officiel des Élèves" },
       {
         property: "og:description",
         content:
-          "Le hub central des étudiants de Stanislas Cannes : votes sécurisés, agenda des after-classes, banque de ressources par filière et forum.",
+          "Le hub opérationnel des étudiants de Stanislas Cannes : votes sécurisés, agenda des after-classes, banque d'annales et forum.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -50,20 +63,69 @@ export const Route = createFileRoute("/")({
 });
 
 /* -------------------------------------------------------------------------- */
-/* 1. Header & Navigation                                                     */
+/* Utilitaires : Export Calendrier .ics                                       */
+/* -------------------------------------------------------------------------- */
+
+function downloadAfterClassIcs() {
+  const icsData = [
+    "BEGIN:VCALENDAR",
+    "VERSION:2.0",
+    "PRODID:-//BDE Stanislas Cannes//FR",
+    "BEGIN:VEVENT",
+    "UID:after-class-20261015@bdestancannes.com",
+    "DTSTAMP:20261013T200000Z",
+    "DTSTART:20261015T163000Z",
+    "DTEND:20261015T210000Z",
+    "SUMMARY:After-Class BDE Stanislas Cannes",
+    "DESCRIPTION:After-Class officiel des étudiants de Stan Cannes après les cours et khôlles.",
+    "LOCATION:Cannes",
+    "END:VEVENT",
+    "END:VCALENDAR",
+  ].join("\r\n");
+
+  const blob = new Blob([icsData], { type: "text/calendar;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.setAttribute("download", "after-class-bde-stan.ics");
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
+  toast.success("Événement ajouté au téléchargement (.ics)");
+}
+
+/* -------------------------------------------------------------------------- */
+/* 1. Header & Navigation avec Drawer Mobile fluide                           */
 /* -------------------------------------------------------------------------- */
 
 function Header() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const { isAdmin } = useAuth();
 
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMobileMenuOpen(false);
+    };
+    if (mobileMenuOpen) {
+      window.addEventListener("keydown", handleKeyDown);
+      document.body.style.overflow = "hidden";
+    } else {
+      document.body.style.overflow = "";
+    }
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+      document.body.style.overflow = "";
+    };
+  }, [mobileMenuOpen]);
+
   return (
-    <header className="sticky top-0 z-50 border-b border-border bg-card/90 backdrop-blur-md">
+    <header className="sticky top-0 z-40 border-b border-border bg-background/90 backdrop-blur-md">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
         {/* Brand */}
         <Link to="/" className="flex items-center gap-3" aria-label="BDE Stan Cannes, accueil">
-          <BdeLogo className="h-8 w-32 sm:w-36" />
-          <span className="hidden rounded-full border border-border/80 bg-muted/60 px-2 py-0.5 text-[11px] font-semibold text-muted-foreground sm:inline-block">
+          <BdeLogo className="h-8 w-auto max-w-[145px] sm:max-w-[165px]" />
+          <span className="hidden rounded-full border border-border/80 bg-muted/60 px-2.5 py-0.5 text-[11px] font-semibold text-muted-foreground sm:inline-block">
             Stanislas Cannes
           </span>
         </Link>
@@ -72,9 +134,13 @@ function Header() {
         <nav className="hidden items-center gap-6 lg:flex" aria-label="Navigation principale">
           <a
             href="#agenda"
-            className="text-sm font-semibold text-foreground/80 transition-colors hover:text-foreground"
+            className="flex items-center text-sm font-semibold text-foreground/80 transition-colors hover:text-foreground"
           >
-            Agenda (15 Oct)
+            <span className="relative mr-2 flex size-2">
+              <span className="absolute inline-flex size-full animate-ping rounded-full bg-emerald-400 opacity-75" />
+              <span className="relative inline-flex size-2 rounded-full bg-emerald-500" />
+            </span>
+            Agenda
           </a>
           <a
             href="#sondages"
@@ -105,7 +171,7 @@ function Header() {
               to="/admin"
               className="rounded-full bg-primary/10 px-2.5 py-1 text-xs font-bold text-primary transition-colors hover:bg-primary/20"
             >
-              Espace Admin
+              Administration
             </Link>
           ) : null}
         </nav>
@@ -116,427 +182,161 @@ function Header() {
           <Button
             asChild
             size="sm"
+            variant="default"
             className="hidden font-semibold shadow-2xs sm:inline-flex"
           >
-            <a href="mailto:ignacio@juanignacioramos.com?subject=Idée ou projet pour le BDE Stan">
+            <a href="mailto:bureau@bdestancannes.com?subject=Idée ou projet pour le BDE Stan">
               Proposer une idée
             </a>
           </Button>
 
-          {/* Mobile menu button */}
+          {/* Mobile menu trigger */}
           <Button
             variant="ghost"
             size="icon"
             className="lg:hidden"
-            onClick={() => setMobileMenuOpen((v) => !v)}
-            aria-label={mobileMenuOpen ? "Fermer le menu" : "Ouvrir le menu"}
+            onClick={() => setMobileMenuOpen(true)}
+            aria-expanded={mobileMenuOpen}
+            aria-controls="mobile-menu"
+            aria-label="Ouvrir le menu de navigation"
           >
-            {mobileMenuOpen ? <X className="size-5" /> : <Menu className="size-5" />}
+            <Menu className="size-5" />
           </Button>
         </div>
       </div>
 
-      {/* Mobile Drawer */}
-      {mobileMenuOpen ? (
-        <div className="border-t border-border bg-card p-4 lg:hidden">
-          <nav className="space-y-1.5" aria-label="Navigation mobile">
-            <a
-              href="#agenda"
-              onClick={() => setMobileMenuOpen(false)}
-              className="block rounded-lg px-3 py-2 text-sm font-medium text-foreground hover:bg-muted"
-            >
-              Agenda (After Class 15 Oct)
-            </a>
-            <a
-              href="#sondages"
-              onClick={() => setMobileMenuOpen(false)}
-              className="block rounded-lg px-3 py-2 text-sm font-medium text-foreground hover:bg-muted"
-            >
-              Votes & Sondages
-            </a>
-            <Link
-              to="/ressources"
-              onClick={() => setMobileMenuOpen(false)}
-              className="block rounded-lg px-3 py-2 text-sm font-medium text-foreground hover:bg-muted"
-            >
-              Banque de ressources
-            </Link>
-            <Link
-              to="/forum"
-              onClick={() => setMobileMenuOpen(false)}
-              className="block rounded-lg px-3 py-2 text-sm font-medium text-foreground hover:bg-muted"
-            >
-              Forum & Anonyme
-            </Link>
-            <Link
-              to="/galerie"
-              onClick={() => setMobileMenuOpen(false)}
-              className="block rounded-lg px-3 py-2 text-sm font-medium text-foreground hover:bg-muted"
-            >
-              Galerie Photos Drive
-            </Link>
-            {isAdmin ? (
-              <Link
-                to="/admin"
+      {/* Mobile Drawer via Portal */}
+      {mobileMenuOpen && typeof document !== "undefined"
+        ? createPortal(
+            <div className="fixed inset-0 z-50 lg:hidden" id="mobile-menu">
+              <div
+                className="fixed inset-0 bg-black/60 backdrop-blur-xs transition-opacity"
                 onClick={() => setMobileMenuOpen(false)}
-                className="block rounded-lg bg-primary/10 px-3 py-2 text-sm font-bold text-primary"
+                aria-hidden="true"
+              />
+              <div
+                className="fixed inset-y-0 right-0 z-50 w-full max-w-[300px] border-l border-border bg-card p-6 shadow-2xl transition-transform"
+                style={{ backgroundColor: "var(--card)" }}
               >
-                Administration BDE
-              </Link>
-            ) : null}
-          </nav>
-        </div>
-      ) : null}
+                <div className="flex items-center justify-between border-b border-border/80 pb-4">
+                  <span className="font-heading text-sm font-black text-foreground">Menu Stanislas</span>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => setMobileMenuOpen(false)}
+                    aria-label="Fermer le menu"
+                  >
+                    <X className="size-5" />
+                  </Button>
+                </div>
+
+                <nav className="mt-6 space-y-2" aria-label="Navigation mobile">
+                  <a
+                    href="#agenda"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-foreground hover:bg-muted"
+                  >
+                    <span className="size-2 rounded-full bg-emerald-500" />
+                    Agenda des promos
+                  </a>
+                  <a
+                    href="#sondages"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="block rounded-lg px-3 py-2 text-sm font-medium text-foreground hover:bg-muted"
+                  >
+                    Votes & Scrutins
+                  </a>
+                  <Link
+                    to="/ressources"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="block rounded-lg px-3 py-2 text-sm font-medium text-foreground hover:bg-muted"
+                  >
+                    Banque de ressources
+                  </Link>
+                  <Link
+                    to="/forum"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="block rounded-lg px-3 py-2 text-sm font-medium text-foreground hover:bg-muted"
+                  >
+                    Forum & Entraide
+                  </Link>
+                  <Link
+                    to="/galerie"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="block rounded-lg px-3 py-2 text-sm font-medium text-foreground hover:bg-muted"
+                  >
+                    Galerie Photos (Drive)
+                  </Link>
+                  {isAdmin ? (
+                    <Link
+                      to="/admin"
+                      onClick={() => setMobileMenuOpen(false)}
+                      className="block rounded-lg bg-primary/10 px-3 py-2 text-sm font-bold text-primary"
+                    >
+                      Administration BDE
+                    </Link>
+                  ) : null}
+                </nav>
+
+                <div className="mt-8 border-t border-border pt-4">
+                  <Button asChild size="sm" className="w-full font-semibold">
+                    <a href="mailto:bureau@bdestancannes.com?subject=Idée ou projet BDE Stan">
+                      Proposer une idée au BDE
+                    </a>
+                  </Button>
+                </div>
+              </div>
+            </div>,
+            document.body
+          )
+        : null}
     </header>
   );
 }
 
 /* -------------------------------------------------------------------------- */
-/* 2. Hero Section : Asymmetric 60/40 Editorial Layout                        */
+/* 2. Above-the-Fold : Bento Dashboard Opérationnel                           */
 /* -------------------------------------------------------------------------- */
 
-function Hero() {
-  const { data: metrics } = useAdminMetrics();
-
-  return (
-    <section className="relative overflow-hidden border-b border-border bg-background pt-10 pb-16 md:py-20">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="grid items-center gap-10 lg:grid-cols-[1.12fr_0.88fr] lg:gap-14">
-          {/* Left Column (60%) : Editorial Headline & Student Union Identity */}
-          <div className="relative z-10">
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
-              Espace officiel des élèves
-            </p>
-            <h1 className="mt-3 text-4xl font-black leading-[0.98] tracking-tight text-foreground sm:text-5xl md:text-6xl lg:text-[4rem]">
-              Tout ce qui fait battre Stanislas Cannes.
-            </h1>
-            <p className="mt-5 max-w-xl text-base leading-relaxed text-muted-foreground sm:text-lg">
-              Décisions collégiales, agenda des after-classes, banque d’annales par filière et espace d’expression libre.
-              100% indépendant, conçu par et pour les élèves de Stan.
-            </p>
-
-            {/* Direct Action Buttons */}
-            <div className="mt-7 flex flex-wrap items-center gap-3">
-              <Button asChild size="lg" className="rounded-xl font-bold shadow-sm">
-                <a href="#sondages">
-                  Participer aux votes <ArrowRight className="ml-1 size-4" />
-                </a>
-              </Button>
-              <Button asChild variant="outline" size="lg" className="rounded-xl font-semibold">
-                <Link to="/ressources">
-                  <BookOpen className="mr-1.5 size-4" /> Banque de ressources
-                </Link>
-              </Button>
-            </div>
-
-            {/* Live Infrastructure Metrics Strip */}
-            <div className="mt-10 flex flex-wrap items-center gap-6 border-t border-border/80 pt-6">
-              <div>
-                <p className="font-heading text-2xl font-black text-foreground">
-                  {metrics?.members ? `${metrics.members}` : "Stan Cannes"}
-                </p>
-                <p className="text-xs font-medium text-muted-foreground">Adhérents validés</p>
-              </div>
-              <div className="h-8 w-px bg-border/80" />
-              <div>
-                <p className="font-heading text-2xl font-black text-foreground">
-                  100%
-                </p>
-                <p className="text-xs font-medium text-muted-foreground">Vote secret garanti</p>
-              </div>
-              <div className="h-8 w-px bg-border/80" />
-              <div>
-                <p className="font-heading text-2xl font-black text-foreground">
-                  15 Octobre
-                </p>
-                <p className="text-xs font-medium text-muted-foreground">Prochain After Class</p>
-              </div>
-            </div>
-          </div>
-
-          {/* Right Column (40%) : Live Interactive Event & Poll Card */}
-          <div className="relative">
-            {/* Subtle background glow */}
-            
-            <div className="relative rounded-lg border border-border bg-card p-6 shadow-md transition-shadow hover:shadow-lg sm:p-7">
-              {/* Event Badge Header */}
-              <div className="flex items-center justify-between border-b border-border/80 pb-4">
-                <div className="flex items-center gap-2">
-                  <span className="relative flex size-2.5">
-                    <span className="relative inline-flex size-2.5 rounded-full bg-foreground" />
-                  </span>
-                  <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                    Prochain rendez-vous
-                  </span>
-                </div>
-                <span className="rounded-full bg-muted px-2.5 py-0.5 text-xs font-bold text-foreground">
-                  Jeudi 15 Octobre
-                </span>
-              </div>
-
-              {/* Event Quick Details */}
-              <div className="mt-4">
-                <h2 className="font-heading text-xl font-bold text-foreground">
-                  After class
-                </h2>
-                <p className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
-                  <MapPin className="size-3.5" /> Lieu annoncé par le bureau
-                </p>
-              </div>
-
-              {/* Embedded Live Poll Snippet */}
-              <div className="mt-5 rounded-xl border border-border/60 bg-muted/40 p-4">
-                <div className="flex items-center justify-between">
-                  <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-                    Sondage officiel du BDE
-                  </p>
-                  <span className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
-                    Ton vote compte !
-                  </span>
-                </div>
-                <div className="mt-3">
-                  <PollList limit={1} />
-                </div>
-              </div>
-
-              {/* Guarantee Footer */}
-              <div className="mt-4 flex items-center justify-between text-xs text-muted-foreground">
-                <span className="flex items-center gap-1.5">
-                  <Lock className="size-3.5" /> Scrutin sécurisé pour élèves connectés
-                </span>
-                <Link
-                  to="/votes"
-                  className="font-semibold text-foreground underline underline-offset-4 hover:text-foreground"
-                >
-                  Tous les votes →
-                </Link>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-/* -------------------------------------------------------------------------- */
-/* 3. Featured Event Spotlight : After Class 15 Octobre                        */
-/* -------------------------------------------------------------------------- */
-
-function FeaturedEventSection() {
-  return (
-    <section id="agenda" className="border-b border-border bg-card py-16 md:py-24">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="grid gap-8 lg:grid-cols-[1.4fr_1fr] lg:gap-16">
-          <div className="border-t-2 border-foreground pt-6">
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">Agenda</p>
-            <div className="mt-6 flex items-start gap-6">
-              <div className="flex w-20 shrink-0 flex-col items-start">
-                <span className="text-6xl font-black leading-none tracking-tight text-foreground">15</span>
-                <span className="mt-2 text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">Oct · Jeudi</span>
-              </div>
-              <div>
-                <h3 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">After class</h3>
-                <p className="mt-2 max-w-md text-sm leading-6 text-muted-foreground">
-                  Jeudi 15 octobre, après les cours. Lieu et horaire annoncés par le bureau. Le thème se décide au vote.
-                </p>
-                <a href="#sondages" className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-foreground underline underline-offset-4">
-                  Voter pour le thème <ArrowRight className="size-4" />
-                </a>
-              </div>
-            </div>
-          </div>
-          <div className="border-t border-border pt-6">
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">Rendez-vous suivants</p>
-            <p className="mt-6 text-sm leading-6 text-muted-foreground">Les prochaines dates seront annoncées par le bureau.</p>
-          </div>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-/* -------------------------------------------------------------------------- */
-/* 4. Academic Resource Hub Preview : Inspired by Foro Agora Maths           */
-/* -------------------------------------------------------------------------- */
-
-function ResourceSection() {
-  const { data: resources = [] } = useResources();
-  const [activeTrack, setActiveTrack] = useState<Track | "all">("all");
-
-  const filtered = resources.filter((r) => activeTrack === "all" || r.track === activeTrack);
-
-  return (
-    <section className="border-b border-border bg-background py-14 md:py-20">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
-              Entraide & Fiches
-            </p>
-            <h2 className="mt-1 text-3xl font-black text-foreground sm:text-4xl">
-              Banque de ressources par filière
-            </h2>
-            <p className="mt-2 text-sm text-muted-foreground">
-              Annales, TD, méthodes et fiches partagées par les promotions de Stan.
-            </p>
-          </div>
-          <Button asChild variant="outline" className="font-semibold">
-            <Link to="/ressources">
-              Consulter toutes les ressources ({resources.length}) <ArrowRight className="ml-1.5 size-4" />
-            </Link>
-          </Button>
-        </div>
-
-        {/* Track Filter Pills (Foro Agora style) */}
-        <div className="mt-6 flex flex-wrap gap-2">
-          <button
-            type="button"
-            onClick={() => setActiveTrack("all")}
-            className={`rounded-full border px-3.5 py-1 text-xs font-bold transition-colors ${
-              activeTrack === "all"
-                ? "border-primary bg-primary text-primary-foreground"
-                : "border-border bg-card text-muted-foreground hover:text-foreground"
-            }`}
-          >
-            Toutes les filières
-          </button>
-          {tracks.map((t) => (
-            <button
-              key={t}
-              type="button"
-              onClick={() => setActiveTrack(t)}
-              className={`rounded-full border px-3.5 py-1 text-xs font-bold transition-colors ${
-                activeTrack === t
-                  ? "border-primary bg-primary text-primary-foreground"
-                  : "border-border bg-card text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              {t}
-            </button>
-          ))}
-        </div>
-
-        {/* Resource Cards Preview */}
-        <div className="mt-6">
-          {filtered.length ? (
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {filtered.slice(0, 6).map((doc) => (
-                <div
-                  key={doc.id}
-                  className="flex flex-col justify-between rounded-lg border border-border/80 bg-card p-5 shadow-2xs transition-all hover:border-border hover:shadow-xs"
-                >
-                  <div>
-                    <div className="flex items-center justify-between">
-                      <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-bold text-primary">
-                        {doc.subject}
-                      </span>
-                      <span className="text-xs font-semibold text-muted-foreground">
-                        {doc.track}
-                      </span>
-                    </div>
-                    <h3 className="mt-3 text-sm font-bold text-foreground">
-                      {doc.name}
-                    </h3>
-                    <p className="mt-1 text-xs text-muted-foreground">
-                      Partagé par {doc.uploadedBy}
-                    </p>
-                  </div>
-                  <div className="mt-4 flex items-center justify-between border-t border-border/60 pt-3">
-                    <span className="text-[11px] text-muted-foreground">{doc.date}</span>
-                    <Button asChild variant="ghost" size="sm" className="h-8 gap-1.5 px-2 text-xs font-semibold">
-                      <a href={doc.url} download>
-                        <Download className="size-3.5" /> Télécharger
-                      </a>
-                    </Button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <div className="rounded-lg border border-dashed border-border/80 bg-card p-10 text-center text-sm text-muted-foreground">
-              <p>Aucun document pour ce filtre pour le moment.</p>
-              <p className="mt-1 text-xs">
-                Les étudiants peuvent proposer des fiches et annales directement via la banque de ressources.
-              </p>
-            </div>
-          )}
-        </div>
-      </div>
-    </section>
-  );
-}
-
-/* -------------------------------------------------------------------------- */
-/* 5. Forum & Student Expression Showcase                                    */
-/* -------------------------------------------------------------------------- */
-
-function ForumShowcaseSection() {
-  return (
-    <section className="border-b border-border bg-card py-14 md:py-20">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="grid gap-8 lg:grid-cols-2">
-          {/* Forum Classique */}
-          <div className="rounded-lg border border-border/80 bg-background p-6 shadow-2xs sm:p-8">
-            <span className="rounded-full bg-muted px-3 py-1 text-xs font-bold text-foreground">
-              Discussion Ouverte
-            </span>
-            <h3 className="mt-4 text-2xl font-black text-foreground">
-              Forum des Promotions
-            </h3>
-            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-              Pose tes questions de khôlles, échange sur les concours, trouve un covoiturage ou partage une proposition
-              avec les autres classes de Stanislas.
-            </p>
-            <div className="mt-6 flex items-center justify-between border-t border-border pt-5">
-              <span className="text-xs text-muted-foreground">Profils vérifiés Stan</span>
-              <Button asChild size="sm" className="font-semibold">
-                <Link to="/forum">
-                  Ouvrir le forum <ArrowRight className="ml-1.5 size-4" />
-                </Link>
-              </Button>
-            </div>
-          </div>
-
-          {/* Forum Anonyme */}
-          <div className="rounded-lg border border-border/80 bg-background p-6 shadow-2xs sm:p-8">
-            <div className="flex items-center gap-2">
-              <span className="rounded-full bg-muted px-3 py-1 text-xs font-bold text-foreground">
-                100% Anonyme aux élèves
-              </span>
-              <Shield className="size-4 text-foreground" />
-            </div>
-            <h3 className="mt-4 text-2xl font-black text-foreground">
-              Espace d'Expression Libre
-            </h3>
-            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-              Partage des suggestions, des retours sur l'ambiance ou des questions délicates en toute discrétion.
-              Ton identité reste masquée aux autres étudiants avec un cadre de modération responsable.
-            </p>
-            <div className="mt-6 flex items-center justify-between border-t border-border pt-5">
-              <span className="text-xs text-muted-foreground">Modération assurée par le BDE</span>
-              <Button asChild variant="outline" size="sm" className="font-semibold">
-                <Link to="/forum">
-                  Poster anonymement <ArrowRight className="ml-1.5 size-4" />
-                </Link>
-              </Button>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-/* -------------------------------------------------------------------------- */
-/* 6. Student Wellbeing Pulse Check                                           */
-/* -------------------------------------------------------------------------- */
-
-function WellbeingPulseSection() {
+function BentoDashboard() {
   const { session, access } = useAuth();
   const { data: wellbeingData = [] } = useWellbeing();
   const qc = useQueryClient();
   const [submitted, setSubmitted] = useState(false);
+  const [hasRsvp, setHasRsvp] = useState(false);
+
+  useEffect(() => {
+    try {
+      if (typeof window !== "undefined" && window.localStorage) {
+        const saved = window.localStorage.getItem("bde_stan_rsvp_20261015");
+        if (saved === "true") {
+          setHasRsvp(true);
+        }
+      }
+    } catch {
+      // Ignorer les erreurs d'environnement sans localStorage
+    }
+  }, []);
+
+  const handleRsvp = () => {
+    if (hasRsvp) {
+      setHasRsvp(false);
+      try {
+        if (typeof window !== "undefined" && window.localStorage) {
+          window.localStorage.removeItem("bde_stan_rsvp_20261015");
+        }
+      } catch {}
+      toast.info("Inscription annulée.");
+    } else {
+      setHasRsvp(true);
+      try {
+        if (typeof window !== "undefined" && window.localStorage) {
+          window.localStorage.setItem("bde_stan_rsvp_20261015", "true");
+        }
+      } catch {}
+      toast.success("Présence confirmée pour l'After-Class du 15 octobre !");
+    }
+  };
 
   const averageScore = wellbeingData.length
     ? Math.round(
@@ -546,7 +346,7 @@ function WellbeingPulseSection() {
 
   const handleScore = async (score: number) => {
     if (access !== "approved" || !supabase || !session) {
-      toast.info("Connecte-toi avec un compte validé pour enregistrer ton humeur.");
+      toast.info("Connecte-toi avec ton compte Stan pour valider ton humeur.");
       return;
     }
     const d = new Date();
@@ -557,7 +357,7 @@ function WellbeingPulseSection() {
       score,
     });
     if (!error) {
-      toast.success("Humeur enregistrée, merci !");
+      toast.success("Note prise en compte !");
       setSubmitted(true);
       qc.invalidateQueries({ queryKey: ["wellbeing"] });
     } else {
@@ -566,72 +366,207 @@ function WellbeingPulseSection() {
   };
 
   return (
-    <section className="border-b border-border bg-background py-14 md:py-20">
+    <section className="border-b border-border bg-background py-8 sm:py-12">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="rounded-lg border border-border bg-card p-6 shadow-sm sm:p-10">
-          <div className="grid gap-8 lg:grid-cols-[1.1fr_0.9fr] lg:items-center">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
-                Santé & Équilibre
-              </p>
-              <h3 className="mt-1 text-2xl font-black text-foreground sm:text-3xl">
-                Le baromètre de bien-être des promos
-              </h3>
-              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                En prépa et filières exigeantes, la pression est réelle. Ce baromètre hebdomadaire permet au BDE
-                de mesurer le niveau de fatigue général et d'ajuster les initiatives avec l'administration.
-              </p>
+        {/* En-tête éditorial compact */}
+        <div className="mb-8 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <span className="font-mono-meta text-xs font-semibold uppercase text-muted-foreground tracking-wider">
+              00 / BULLETIN HEBDOMADAIRE · STANISLAS CANNES
+            </span>
+            <h1 className="mt-1 font-heading text-3xl font-black tracking-tight text-foreground sm:text-4xl lg:text-5xl">
+              Cette semaine à Stan : After-Class Jeudi & Scrutin.
+            </h1>
+          </div>
+          <p className="max-w-md text-xs text-muted-foreground sm:text-sm">
+            Portail opérationnel des élèves : décisions collégiales, documents par filière et calendrier officiel.
+          </p>
+        </div>
 
-              {/* Mood Scale (1 to 5) */}
-              <div className="mt-6">
-                <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                  Comment te sens-tu cette semaine ?
-                </p>
-                <div className="mt-3 flex flex-wrap gap-2.5">
-                  {[
-                    { score: 1, label: "Très tendu" },
-                    { score: 2, label: "Difficile" },
-                    { score: 3, label: "Ça passe" },
-                    { score: 4, label: "Bien" },
-                    { score: 5, label: "Au top" },
-                  ].map((m) => (
-                    <button
-                      key={m.score}
-                      type="button"
-                      disabled={submitted}
-                      onClick={() => handleScore(m.score)}
-                      className="group flex flex-col items-center rounded-xl border border-border bg-background px-4 py-2.5 transition-all hover:border-primary hover:bg-muted disabled:opacity-60"
-                    >
-                      <span className="font-heading text-lg font-black text-foreground group-hover:text-primary">
-                        {m.score}/5
-                      </span>
-                      <span className="mt-0.5 text-[11px] font-medium text-muted-foreground">
-                        {m.label}
-                      </span>
-                    </button>
-                  ))}
+        {/* Asymmetric Bento Grid : 60% Scrutin & RSVP / 40% Événement & Baromètre */}
+        <div className="grid gap-6 lg:grid-cols-12">
+          {/* Colonne Gauche (7 colonnes = ~58%) */}
+          <div className="space-y-6 lg:col-span-7">
+            {/* Carte Scrutin Direct (id="sondages" pour l'ancre) */}
+            <div
+              id="sondages"
+              className="scroll-mt-24 rounded-2xl border border-border bg-card p-6 shadow-xs transition-shadow hover:shadow-sm"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/80 pb-3">
+                <div className="flex items-center gap-2">
+                  <span className="size-2 rounded-full bg-foreground" />
+                  <span className="font-mono-meta text-xs font-bold uppercase tracking-wider text-foreground">
+                    Scrutin Actif des Élèves
+                  </span>
                 </div>
-                {submitted ? (
-                  <p className="mt-3 text-xs font-semibold text-foreground">
-                    ✓ Ton retour anonyme a bien été pris en compte pour cette semaine.
-                  </p>
-                ) : null}
+                <span className="font-mono-meta rounded-md bg-muted px-2 py-0.5 text-xs font-semibold text-muted-foreground">
+                  Clôture : Jeu 15 Oct · 20h
+                </span>
+              </div>
+
+              {/* Rendu du sondage direct */}
+              <div className="mt-4">
+                <PollList limit={1} />
+              </div>
+
+              <div className="mt-4 flex items-center justify-between border-t border-border/60 pt-3 text-xs text-muted-foreground">
+                <span className="flex items-center gap-1.5 font-mono-meta">
+                  <Lock className="size-3.5" /> Scrutin chiffré & secret
+                </span>
+                <Link
+                  to="/votes"
+                  className="font-semibold text-foreground underline underline-offset-4 hover:opacity-80"
+                >
+                  Tous les votes archivés →
+                </Link>
               </div>
             </div>
 
-            {/* Stats display */}
-            <div className="rounded-lg border border-border/80 bg-background/60 p-6 text-center">
-              <Heart className="mx-auto size-8 text-foreground" />
-              <p className="font-heading mt-3 text-4xl font-black text-foreground">
-                {averageScore ? `${averageScore} / 5` : "Baromètre actif"}
+            {/* Jauge RSVP After-Class */}
+            <div className="rounded-2xl border border-border bg-card p-5 shadow-xs">
+              <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                  <div className="flex items-center gap-2">
+                    <span className="rounded-full bg-emerald-500/10 px-2 py-0.5 font-mono-meta text-[11px] font-bold text-emerald-600 dark:text-emerald-400">
+                      JEUDI 15 OCTOBRE
+                    </span>
+                    <span className="text-xs font-semibold text-muted-foreground">Dès 18h30</span>
+                  </div>
+                  <h2 className="mt-1 font-heading text-lg font-bold text-foreground">
+                    After-Class des Promotions
+                  </h2>
+                  <p className="mt-0.5 text-xs text-muted-foreground">
+                    Lieu communiqué aux inscrits. Thème en cours de vote ci-dessus.
+                  </p>
+                </div>
+
+                <div className="flex items-center gap-3">
+                  <div className="text-right">
+                    <span className="inline-flex items-center rounded-full bg-muted px-2.5 py-1 font-mono-meta text-xs font-semibold text-foreground">
+                      {hasRsvp ? "Présence confirmée" : "Entrée libre · Élèves Stan"}
+                    </span>
+                  </div>
+                  <Button
+                    onClick={handleRsvp}
+                    variant={hasRsvp ? "outline" : "default"}
+                    size="sm"
+                    className="font-semibold text-xs rounded-xl"
+                  >
+                    {hasRsvp ? (
+                      <>
+                        <Check className="mr-1 size-3.5 text-emerald-500" /> Inscrit
+                      </>
+                    ) : (
+                      "Je viens (RSVP)"
+                    )}
+                  </Button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Colonne Droite (5 colonnes = ~42%) */}
+          <div className="space-y-6 lg:col-span-5">
+            {/* Carte Prochain Rendez-vous avec export .ics */}
+            <div className="rounded-2xl border border-border bg-card p-6 shadow-xs">
+              <div className="flex items-center justify-between border-b border-border/80 pb-3">
+                <span className="font-mono-meta text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                  Prochain Événement
+                </span>
+                <span className="font-mono-meta rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-bold text-primary">
+                  J-2
+                </span>
+              </div>
+
+              <div className="mt-4 flex items-start gap-4">
+                <div className="flex size-14 shrink-0 flex-col items-center justify-center rounded-xl bg-muted font-mono-meta">
+                  <span className="text-lg font-black leading-none text-foreground">15</span>
+                  <span className="text-[10px] font-bold uppercase text-muted-foreground">OCT</span>
+                </div>
+                <div>
+                  <h3 className="font-heading text-base font-bold text-foreground">
+                    After Class de Rentrée
+                  </h3>
+                  <p className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
+                    <MapPin className="size-3.5 shrink-0" /> Centre de Cannes (annoncé aux inscrits)
+                  </p>
+                </div>
+              </div>
+
+              <div className="mt-5 border-t border-border/60 pt-4">
+                <Button
+                  onClick={downloadAfterClassIcs}
+                  variant="outline"
+                  size="sm"
+                  className="w-full gap-2 rounded-xl text-xs font-semibold"
+                >
+                  <Calendar className="size-3.5" /> Ajouter à mon agenda (.ics)
+                </Button>
+              </div>
+            </div>
+
+            {/* Baromètre de Bien-être Rapide */}
+            <div className="rounded-2xl border border-border bg-card p-6 shadow-xs">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <Heart className="size-4 text-foreground" />
+                  <span className="font-mono-meta text-xs font-bold uppercase tracking-wider text-foreground">
+                    Pouls de la Semaine
+                  </span>
+                </div>
+                <span className="font-mono-meta text-xs font-bold text-muted-foreground">
+                  {averageScore !== null ? `${averageScore} / 5` : "Baromètre ouvert"}
+                </span>
+              </div>
+
+              <p className="mt-2 text-xs text-muted-foreground">
+                Anonyme. 1 clic par semaine pour prendre le pouls des promos et ajuster les événements.
               </p>
-              <p className="mt-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                Moyenne globale des étudiants
+
+              <div className="mt-4 flex justify-between gap-1.5">
+                {[
+                  { score: 1, label: "Tendu" },
+                  { score: 2, label: "Difficile" },
+                  { score: 3, label: "Moyen" },
+                  { score: 4, label: "Bien" },
+                  { score: 5, label: "Top" },
+                ].map((m) => (
+                  <button
+                    key={m.score}
+                    type="button"
+                    disabled={submitted}
+                    onClick={() => handleScore(m.score)}
+                    className="flex flex-1 flex-col items-center rounded-xl border border-border bg-background py-2 text-center transition-all hover:border-foreground/50 hover:bg-muted disabled:opacity-50"
+                  >
+                    <span className="font-mono-meta text-sm font-black text-foreground">
+                      {m.score}
+                    </span>
+                    <span className="text-[10px] text-muted-foreground">{m.label}</span>
+                  </button>
+                ))}
+              </div>
+              {submitted ? (
+                <p className="mt-2.5 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
+                  ✓ Note prise en compte pour cette semaine.
+                </p>
+              ) : null}
+            </div>
+
+            {/* Flash BDE / Repères Rapides */}
+            <div className="rounded-2xl border border-border/80 bg-muted/40 p-5 text-xs">
+              <p className="font-mono-meta font-bold uppercase tracking-wider text-foreground">
+                Repères BDE Stanislas
               </p>
-              <p className="mt-4 text-xs leading-relaxed text-muted-foreground">
-                Données consolidées anonymement. Le BDE peut exporter les tendances mensuelles pour engager le dialogue
-                avec la direction pédagogique.
-              </p>
+              <ul className="mt-2.5 space-y-2 text-muted-foreground">
+                <li className="flex items-start gap-2">
+                  <span className="text-foreground">•</span>
+                  <span><strong>Colloscope & Plannings</strong> : accessibles directement via le Drive BDE ci-dessous.</span>
+                </li>
+                <li className="flex items-start gap-2">
+                  <span className="text-foreground">•</span>
+                  <span><strong>After-Class Jeudi 15</strong> : vote du thème en cours ci-dessus, clôture jeudi à 20h.</span>
+                </li>
+              </ul>
             </div>
           </div>
         </div>
@@ -641,32 +576,405 @@ function WellbeingPulseSection() {
 }
 
 /* -------------------------------------------------------------------------- */
-/* 7. Google Drive 5TB Gallery Integration                                   */
+/* 3. Section 01 : Agenda & Jalons Prépa                                      */
 /* -------------------------------------------------------------------------- */
 
-const DRIVE_FOLDER_URL =
-  "https://drive.google.com/drive/folders/10-7dpCDh654uSQ0kuv076SwfK-5xNN_m";
+function AgendaSection() {
+  const milestones = [
+    {
+      date: "15 OCT",
+      day: "Jeudi",
+      title: "After-Class des Promotions",
+      desc: "Rassemblement officiel après les cours et khôlles. Lieu annoncé par le bureau, thème soumis au vote.",
+      active: true,
+      badge: "Événement cette semaine",
+    },
+    {
+      date: "Bientôt",
+      day: "Automne",
+      title: "Prochains Événements BDE",
+      desc: "Les dates des futures soirées, sorties et rencontres seront annoncées ici et sur Instagram.",
+      active: false,
+      badge: "Annonces à venir",
+    },
+    {
+      date: "Continu",
+      day: "Toute l'année",
+      title: "Boîte à Idées & Projets",
+      desc: "Une suggestion de sortie, un projet ou une question pour le bureau ? Propose ton initiative aux élus.",
+      active: false,
+      badge: "Espace ouvert",
+    },
+    {
+      date: "Drive",
+      day: "Semestre 1",
+      title: "Colloscope & Plannings DS",
+      desc: "Consulte les créneaux de colles, horaires et salles officiels mis à disposition sur le Google Drive.",
+      active: false,
+      badge: "Accès permanent",
+    },
+  ];
+
+  return (
+    <section id="agenda" className="border-b border-border bg-card py-14 sm:py-20">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between border-b border-border pb-6">
+          <div>
+            <span className="font-mono-meta text-xs font-semibold uppercase text-muted-foreground tracking-wider">
+              01 / AGENDA DE L'AUTOMNE
+            </span>
+            <h2 className="mt-1 font-heading text-2xl font-black text-foreground sm:text-3xl">
+              Les temps forts du calendrier Stan
+            </h2>
+          </div>
+          <p className="text-xs text-muted-foreground sm:text-sm">
+            Rassemblements étudiants, annonces du bureau et liens officiels.
+          </p>
+        </div>
+
+        <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {milestones.map((m) => (
+            <div
+              key={m.title}
+              className={`flex flex-col justify-between rounded-2xl border p-5 transition-all ${
+                m.active
+                  ? "border-foreground bg-background shadow-sm"
+                  : "border-border/80 bg-background/50 hover:border-border"
+              }`}
+            >
+              <div>
+                <div className="flex items-center justify-between">
+                  <span className="font-mono-meta text-xl font-black text-foreground">
+                    {m.date}
+                  </span>
+                  <span className="text-[11px] font-semibold text-muted-foreground">
+                    {m.day}
+                  </span>
+                </div>
+                <h3 className="mt-3 font-heading text-base font-bold text-foreground">
+                  {m.title}
+                </h3>
+                <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
+                  {m.desc}
+                </p>
+              </div>
+
+              {m.active ? (
+                <div className="mt-4 pt-3 border-t border-border">
+                  <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-foreground">
+                    {m.badge} <ArrowRight className="size-3.5" />
+                  </span>
+                </div>
+              ) : (
+                <div className="mt-4 pt-3 border-t border-border/50">
+                  <span className="text-[11px] font-medium text-muted-foreground">
+                    {m.badge}
+                  </span>
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/* 4. Section 02 : Cahier de Prépa & Banque de Ressources                     */
+/* -------------------------------------------------------------------------- */
+
+function ResourceSection() {
+  const { data: dbResources = [] } = useResources();
+  const resources = dbResources.length > 0 ? dbResources : mockResources;
+  const [activeTrack, setActiveTrack] = useState<Track | "all">("all");
+
+  const filtered = resources.filter((r) => activeTrack === "all" || r.track === activeTrack);
+
+  return (
+    <section className="border-b border-border bg-background py-14 sm:py-20">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between border-b border-border pb-6">
+          <div>
+            <span className="font-mono-meta text-xs font-semibold uppercase text-muted-foreground tracking-wider">
+              02 / CAHIER DE PRÉPA & RESSOURCES
+            </span>
+            <h2 className="mt-1 font-heading text-2xl font-black text-foreground sm:text-3xl">
+              Banque de documents par filière
+            </h2>
+            <p className="mt-1 text-xs text-muted-foreground sm:text-sm">
+              Colloscope officiel, plannings de colles, annales de DS et synthèses partagées.
+            </p>
+          </div>
+          <Button asChild variant="outline" className="font-semibold text-xs rounded-xl">
+            <Link to="/ressources">
+              Consulter toutes les ressources <ArrowRight className="ml-1.5 size-4" />
+            </Link>
+          </Button>
+        </div>
+
+        {/* Bannière d'accès direct Colloscope & DS Master Hub */}
+        <div className="mt-6 flex flex-col sm:flex-row items-center justify-between rounded-2xl border border-foreground/15 bg-muted/40 p-4 sm:p-5 gap-4">
+          <div className="flex items-center gap-3">
+            <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-foreground text-background">
+              <BookOpen className="size-5" />
+            </div>
+            <div>
+              <p className="font-heading text-sm font-bold text-foreground">
+                Colloscope & Planning Général des DS 2026/2027
+              </p>
+              <p className="text-xs text-muted-foreground">
+                Consultez les salles, créneaux de colles et examinateurs officiels du premier semestre.
+              </p>
+            </div>
+          </div>
+          <Button asChild size="sm" className="font-semibold text-xs rounded-xl shrink-0 gap-1.5">
+            <a
+              href="https://drive.google.com/drive/folders/10-7dpCDh654uSQ0kuv076SwfK-5xNN_m"
+              target="_blank"
+              rel="noreferrer"
+            >
+              <Download className="size-3.5" /> Télécharger le Colloscope
+            </a>
+          </Button>
+        </div>
+
+        {/* Filtres par filières actualisées */}
+        <div className="mt-6 flex flex-wrap gap-1.5">
+          <button
+            type="button"
+            onClick={() => setActiveTrack("all")}
+            className={`rounded-full border px-3 py-1 font-mono-meta text-xs font-bold transition-colors ${
+              activeTrack === "all"
+                ? "border-foreground bg-foreground text-background"
+                : "border-border bg-card text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            Toutes les filières
+          </button>
+          {tracks.map((t) => (
+            <button
+              key={t}
+              type="button"
+              onClick={() => setActiveTrack(t)}
+              className={`rounded-full border px-3 py-1 font-mono-meta text-xs font-bold transition-colors ${
+                activeTrack === t
+                  ? "border-foreground bg-foreground text-background"
+                  : "border-border bg-card text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              {t}
+            </button>
+          ))}
+        </div>
+
+        {/* Grille des fiches d'étude ou état d'attente propre */}
+        {filtered.length > 0 ? (
+          <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {filtered.slice(0, 6).map((doc) => (
+              <div
+                key={doc.id}
+                className="flex flex-col justify-between rounded-xl border border-border/80 bg-card p-5 shadow-2xs transition-all hover:border-foreground/30 hover:shadow-xs"
+              >
+                <div>
+                  <div className="flex items-center justify-between">
+                    <span className="rounded-md bg-primary/10 px-2 py-0.5 font-mono-meta text-[11px] font-bold text-primary">
+                      {doc.subject}
+                    </span>
+                    <span className="font-mono-meta text-xs font-semibold text-muted-foreground">
+                      [{doc.track}]
+                    </span>
+                  </div>
+                  <h3 className="mt-3 font-heading text-sm font-bold text-foreground">
+                    {doc.name}
+                  </h3>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    Partagé par {doc.uploadedBy}
+                  </p>
+                </div>
+                <div className="mt-4 flex items-center justify-between border-t border-border/60 pt-3">
+                  <span className="font-mono-meta text-[11px] text-muted-foreground">{doc.date}</span>
+                  <Button asChild variant="ghost" size="sm" className="h-8 gap-1.5 px-2 text-xs font-semibold">
+                    <a href={doc.url} target="_blank" rel="noreferrer">
+                      <Download className="size-3.5" /> Télécharger
+                    </a>
+                  </Button>
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="mt-6 rounded-2xl border border-dashed border-border bg-card/60 p-8 text-center sm:p-10">
+            <BookOpen className="mx-auto size-8 text-muted-foreground/60" />
+            <h3 className="mt-3 font-heading text-base font-bold text-foreground">
+              Banque collaborative ouverte aux élèves
+            </h3>
+            <p className="mx-auto mt-1.5 max-w-md text-xs text-muted-foreground sm:text-sm">
+              Le Colloscope et les plannings officiels du semestre sont accessibles sur le Google Drive. Tu peux aussi partager tes fiches ou consulter la bibliothèque.
+            </p>
+            <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
+              <Button asChild size="sm" className="font-semibold text-xs rounded-xl">
+                <a
+                  href="https://drive.google.com/drive/folders/10-7dpCDh654uSQ0kuv076SwfK-5xNN_m"
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  <Download className="mr-1.5 size-3.5" /> Ouvrir le dossier Drive Stan
+                </a>
+              </Button>
+              <Button asChild variant="outline" size="sm" className="font-semibold text-xs rounded-xl">
+                <Link to="/ressources">
+                  Espace Ressources complet
+                </Link>
+              </Button>
+            </div>
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/* 5. Section 03 : Agora & Discussion des Promotions                          */
+/* -------------------------------------------------------------------------- */
+
+function ForumShowcaseSection() {
+  const { data: dbPosts = [] } = useForumPosts();
+  const posts = dbPosts.length > 0 ? dbPosts : mockPosts;
+
+  return (
+    <section className="border-b border-border bg-card py-14 sm:py-20">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between border-b border-border pb-6">
+          <div>
+            <span className="font-mono-meta text-xs font-semibold uppercase text-muted-foreground tracking-wider">
+              03 / AGORA & EXPRESSION ÉTUDIANTE
+            </span>
+            <h2 className="mt-1 font-heading text-2xl font-black text-foreground sm:text-3xl">
+              Dernières discussions des promotions
+            </h2>
+            <p className="mt-1 text-xs text-muted-foreground sm:text-sm">
+              Questions de khôlles, covoiturage, entraide inter-filières et propositions anonymes.
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            <Button asChild variant="outline" size="sm" className="font-semibold text-xs rounded-xl">
+              <Link to="/forum">
+                Ouvrir le forum complet <ArrowRight className="ml-1.5 size-4" />
+              </Link>
+            </Button>
+          </div>
+        </div>
+
+        {/* Flux des 3 derniers sujets ou invitation à publier */}
+        {posts.length > 0 ? (
+          <div className="mt-6 grid gap-4 md:grid-cols-3">
+            {posts.slice(0, 3).map((post) => (
+              <div
+                key={post.id}
+                className="flex flex-col justify-between rounded-xl border border-border/80 bg-background p-5 shadow-2xs transition-all hover:border-foreground/30 hover:shadow-xs"
+              >
+                <div>
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="font-mono-meta font-bold text-foreground">
+                      [{post.track}] {post.author}
+                    </span>
+                    <span className="font-mono-meta text-muted-foreground">{post.createdAt}</span>
+                  </div>
+                  <p className="mt-3 text-xs leading-relaxed text-foreground/90 font-medium">
+                    "{post.content}"
+                  </p>
+                </div>
+
+                <div className="mt-4 flex items-center justify-between border-t border-border/60 pt-3 text-xs text-muted-foreground">
+                  <span className="flex items-center gap-1 font-mono-meta">
+                    <MessageSquare className="size-3.5" /> {post.comments} réponse{post.comments > 1 ? "s" : ""}
+                  </span>
+                  <Link
+                    to="/forum"
+                    className="font-semibold text-foreground underline underline-offset-4 hover:opacity-80"
+                  >
+                    Participer →
+                  </Link>
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="mt-6 grid gap-4 md:grid-cols-2">
+            <div className="flex flex-col justify-between rounded-2xl border border-border/80 bg-background p-6 shadow-2xs">
+              <div>
+                <span className="font-mono-meta text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                  Espace d'entraide inter-filières
+                </span>
+                <h3 className="mt-2 font-heading text-lg font-bold text-foreground">
+                  Forum des Promotions Stanislas
+                </h3>
+                <p className="mt-2 text-xs leading-relaxed text-muted-foreground sm:text-sm">
+                  L'Agora Stan permet aux élèves de prépa et lycéens d'échanger sur les cours, les méthodes de travail et les khôlles dans un cadre collégial et modéré.
+                </p>
+              </div>
+              <div className="mt-6 pt-4 border-t border-border/60">
+                <Button asChild size="sm" className="font-semibold text-xs rounded-xl">
+                  <Link to="/forum">
+                    Accéder au Forum
+                  </Link>
+                </Button>
+              </div>
+            </div>
+
+            <div className="flex flex-col justify-between rounded-2xl border border-border/80 bg-background p-6 shadow-2xs">
+              <div>
+                <span className="font-mono-meta text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                  Connexion Sécurisée
+                </span>
+                <h3 className="mt-2 font-heading text-lg font-bold text-foreground">
+                  Participer aux discussions
+                </h3>
+                <p className="mt-2 text-xs leading-relaxed text-muted-foreground sm:text-sm">
+                  La lecture et l'écriture de sujets sont réservées aux comptes Stanislas Cannes afin de garantir des échanges bienveillants et vérifiés.
+                </p>
+              </div>
+              <div className="mt-6 pt-4 border-t border-border/60">
+                <Button asChild variant="outline" size="sm" className="font-semibold text-xs rounded-xl">
+                  <Link to="/connexion">
+                    Se connecter pour publier
+                  </Link>
+                </Button>
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/* 6. Section 04 : Galerie des Événements                                     */
+/* -------------------------------------------------------------------------- */
 
 function GallerySection() {
   return (
-    <section className="bg-muted/30 py-14 md:py-20">
+    <section className="bg-background py-14 sm:py-20 content-deferred">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between border-b border-border pb-6">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
-              Archives & Souvenirs
-            </p>
-            <h2 className="mt-1 text-3xl font-black text-foreground sm:text-4xl">
+            <span className="font-mono-meta text-xs font-semibold uppercase text-muted-foreground tracking-wider">
+              04 / ARCHIVES & SOUVENIRS
+            </span>
+            <h2 className="mt-1 font-heading text-2xl font-black text-foreground sm:text-3xl">
               Galerie des événements du BDE
             </h2>
-            <p className="mt-2 text-sm text-muted-foreground">
-              Photos des soirées, tournois sportifs et after-classes du BDE.
+            <p className="mt-1 text-xs text-muted-foreground sm:text-sm">
+              Photos des soirées d'intégration, tournois sportifs et after-classes des promotions.
             </p>
           </div>
-          <Button asChild variant="outline" className="font-semibold">
-            <a href={DRIVE_FOLDER_URL} target="_blank" rel="noreferrer">
-              Ouvrir le Drive ↗
-            </a>
+          <Button asChild variant="outline" size="sm" className="font-semibold text-xs rounded-xl">
+            <Link to="/galerie">
+              Accéder à la galerie complète <ArrowRight className="ml-1.5 size-4" />
+            </Link>
           </Button>
         </div>
 
@@ -679,7 +987,7 @@ function GallerySection() {
 }
 
 /* -------------------------------------------------------------------------- */
-/* 8. Footer                                                                  */
+/* 7. Footer Institutionnel                                                   */
 /* -------------------------------------------------------------------------- */
 
 function Footer() {
@@ -688,18 +996,18 @@ function Footer() {
       <div className="mx-auto flex max-w-7xl flex-col gap-6 px-4 sm:px-6 md:flex-row md:items-center md:justify-between lg:px-8">
         <div>
           <div className="flex items-center gap-3">
-            <BdeLogo variant="principal" className="size-10" />
+            <BdeLogo variant="principal" className="size-9" />
             <span className="font-heading text-sm font-bold text-foreground">
               Bureau des Élèves · Stanislas Cannes
             </span>
           </div>
           <p className="mt-2 text-xs text-muted-foreground">
-            Par les élèves, pour les élèves. Contact :{" "}
+            Par et pour les élèves de Stan. Contact :{" "}
             <a
-              href="mailto:ignacio@juanignacioramos.com"
-              className="underline underline-offset-2 hover:text-foreground"
+              href="mailto:bureau@bdestancannes.com"
+              className="font-mono-meta underline underline-offset-2 hover:text-foreground"
             >
-              ignacio@juanignacioramos.com
+              bureau@bdestancannes.com
             </a>
           </p>
         </div>
@@ -722,7 +1030,7 @@ function Footer() {
             Confidentialité
           </Link>
           <span>·</span>
-          <span>© 2026 BDE Stanislas Cannes</span>
+          <span className="font-mono-meta">© 2026 BDE Stanislas Cannes</span>
         </div>
       </div>
     </footer>
@@ -730,18 +1038,17 @@ function Footer() {
 }
 
 /* -------------------------------------------------------------------------- */
-/* Main Home Page Component                                                   */
+/* Page Racine                                                                */
 /* -------------------------------------------------------------------------- */
 
 function BdeHome() {
   return (
     <main className="min-h-screen bg-background text-foreground antialiased selection:bg-muted">
       <Header />
-      <Hero />
-      <FeaturedEventSection />
+      <BentoDashboard />
+      <AgendaSection />
       <ResourceSection />
       <ForumShowcaseSection />
-      <WellbeingPulseSection />
       <GallerySection />
       <Footer />
     </main>

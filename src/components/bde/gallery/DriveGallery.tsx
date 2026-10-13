@@ -3,7 +3,7 @@ import { ChevronLeft, ChevronRight, Download, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
-import type { GalleryImage } from "@/lib/bde-modules-mock";
+import { mockGallery, type GalleryImage } from "@/lib/bde-modules-mock";
 
 function GalleryTile({ image, onOpen }: { image: GalleryImage; onOpen: () => void }) {
   const [loaded, setLoaded] = useState(false);
@@ -59,32 +59,51 @@ export function ImageLightbox({
 const DRIVE_FOLDER_ID = "10-7dpCDh654uSQ0kuv076SwfK-5xNN_m";
 const DRIVE_FOLDER_URL = `https://drive.google.com/drive/folders/${DRIVE_FOLDER_ID}`;
 
-export function DriveGallery({ images }: { images: GalleryImage[] }) {
+export function DriveGallery({ images = [] }: { images?: GalleryImage[] }) {
   const [index, setIndex] = useState<number | null>(null);
-  if (!images.length)
+
+  if (!images.length) {
     return (
       <div className="overflow-hidden rounded-2xl border border-border/80 bg-card shadow-2xs">
         <div className="flex items-center justify-between border-b border-border/80 bg-muted/40 px-5 py-3 text-sm">
-          <span className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Dossier Google Drive du BDE</span>
-          <a className="text-xs font-semibold underline underline-offset-4 hover:text-foreground" href={DRIVE_FOLDER_URL} target="_blank" rel="noreferrer">
+          <div className="flex items-center gap-2">
+            <span className="size-2 rounded-full bg-emerald-500" />
+            <span className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+              Dossier Google Drive officiel du BDE
+            </span>
+          </div>
+          <a
+            className="text-xs font-semibold underline underline-offset-4 hover:text-foreground"
+            href={DRIVE_FOLDER_URL}
+            target="_blank"
+            rel="noreferrer"
+          >
             Ouvrir dans Drive ↗
           </a>
         </div>
         <iframe
-          title="Photos du BDE"
+          title="Photos et archives du BDE"
           src={`https://drive.google.com/embeddedfolderview?id=${DRIVE_FOLDER_ID}#grid`}
-          className="h-[70vh] w-full bg-background"
+          className="h-[60vh] w-full bg-background"
         />
       </div>
     );
+  }
+
   return (
-    <>
-      <div className="columns-1 gap-3 sm:columns-2 lg:columns-3 xl:columns-4">
+    <div className="space-y-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {images.map((img, i) => (
           <GalleryTile key={img.id} image={img} onOpen={() => setIndex(i)} />
         ))}
       </div>
-      <ImageLightbox images={images} index={index} onIndexChange={setIndex} onClose={() => setIndex(null)} />
-    </>
+      <ImageLightbox
+        images={images}
+        index={index}
+        onIndexChange={setIndex}
+        onClose={() => setIndex(null)}
+      />
+    </div>
   );
 }
+

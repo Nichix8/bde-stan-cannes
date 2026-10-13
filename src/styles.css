@@ -65,6 +65,7 @@
 }
 
 :root {
+  color-scheme: light;
   --radius: 1rem;
   --background: oklch(1 0 0);
   --foreground: oklch(0.23 0.02 260);
@@ -101,6 +102,7 @@
 }
 
 .dark {
+  color-scheme: dark;
   --background: oklch(0.2 0.049 247);
   --foreground: oklch(0.96 0.012 240);
   --card: oklch(0.25 0.056 247);
@@ -155,6 +157,28 @@
     font-family: var(--font-display);
     letter-spacing: -0.025em;
     font-weight: 700;
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  button:active,
+  a[role="button"]:active {
+    transform: scale(0.98);
+    transition: transform 100ms ease-out;
+  }
+
+  .font-mono-meta {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    font-feature-settings: "tnum" 1;
+    letter-spacing: -0.01em;
+  }
+
+  .content-deferred {
+    content-visibility: auto;
+    contain-intrinsic-size: auto none auto 480px;
   }
 
   .font-hand {
@@ -163,6 +187,7 @@
 
   .font-heading {
     font-family: var(--font-display);
+
     letter-spacing: -0.02em;
   }
 

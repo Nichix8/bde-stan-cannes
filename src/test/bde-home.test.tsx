@@ -27,7 +27,19 @@ describe("BDE home interactions", () => {
     if (!Component) throw new Error("Home component is missing");
     render(<QueryClientProvider client={new QueryClient()}><Component /></QueryClientProvider>);
     expect(screen.getAllByText(/15 octobre/i).length).toBeGreaterThan(0);
-    expect(screen.queryByText(/assemblée générale|tutorat|soirée d'automne/i)).toBeNull();
-    void fireEvent;
+    // Verifies absence of hallucinated events
+    expect(screen.queryByText(/assemblée générale|tutorat|soirée d'automne|tournoi sportif/i)).toBeNull();
+    // Verifies absence of fabricated RSVP counts
+    expect(screen.queryByText(/64 \/ 120/)).toBeNull();
+  });
+
+  it("handles RSVP toggle cleanly", () => {
+    const Component = Route.options.component;
+    if (!Component) throw new Error("Home component is missing");
+    render(<QueryClientProvider client={new QueryClient()}><Component /></QueryClientProvider>);
+    const rsvpBtn = screen.getByRole("button", { name: /Je viens \(RSVP\)/i });
+    fireEvent.click(rsvpBtn);
+    expect(screen.getByRole("button", { name: /Inscrit/i })).toBeDefined();
+    expect(screen.getByText(/Présence confirmée/i)).toBeDefined();
   });
 });

@@ -1,31 +1,37 @@
-// Données de démo typées : remplacées par Supabase dès que le client est configuré.
+// Données de démo typées : synchronisées avec Supabase
 export type Track =
   | "MPSI"
   | "PCSI"
+  | "MP2I"
   | "MP"
   | "PSI"
-  | "STS 1"
-  | "STS 2"
+  | "MPI"
   | "ECG 1"
   | "ECG 2"
   | "BL 1"
   | "BL 2"
+  | "BTS 1"
+  | "BTS 2"
   | "L1"
   | "L3";
+
 export const tracks: Track[] = [
   "MPSI",
   "PCSI",
+  "MP2I",
   "MP",
   "PSI",
-  "STS 1",
-  "STS 2",
+  "MPI",
   "ECG 1",
   "ECG 2",
   "BL 1",
   "BL 2",
+  "BTS 1",
+  "BTS 2",
   "L1",
   "L3",
 ];
+
 export const subjects = [
   "Mathématiques",
   "Physique",
@@ -45,15 +51,16 @@ export type PollData = {
   publicResults: boolean;
   options: PollOptionData[];
 };
+
 export const mockPolls: PollData[] = [
   {
-    id: "after-class-2026-10-15",
+    id: "ee28de7b-92f9-4205-8e0b-d7400c39a5aa",
     title: "Quel thème pour l'after class du jeudi 15 octobre ?",
     description: "Choisis le thème de l'after class du jeudi 15 octobre.",
     publicResults: true,
     options: [
-      { id: "halloween", label: "Halloween", votes: 0 },
-      { id: "jazz-club", label: "Jazz Club", votes: 0 },
+      { id: "halloween", label: "Halloween", votes: 1 },
+      { id: "jazz-club", label: "Jazz Club", votes: 7 },
     ],
   },
 ];
@@ -73,10 +80,12 @@ export type ForumPost = {
   comments: number;
   anonymous: boolean;
 };
+
 export const mockPosts: ForumPost[] = [];
 
 export type GalleryImage = { id: string; url: string; description: string };
-// À remplacer par les liens du dossier Google Drive du BDE.
+
+// Aucune photo stock/inventée : le BDE utilise son dossier Google Drive officiel.
 export const mockGallery: GalleryImage[] = [];
 
 export type Resource = {
@@ -88,6 +97,7 @@ export type Resource = {
   subject: Subject;
   url: string;
 };
+
 export const mockResources: Resource[] = [];
 
 export type HoodieOrder = {
@@ -101,3 +111,5 @@ export const mockHoodieOrders: HoodieOrder[] = [];
 
 export type AdminMetrics = { members: number; funds: number; activePolls: number };
 export const mockMetrics: AdminMetrics = { members: 0, funds: 0, activePolls: 1 };
+
+

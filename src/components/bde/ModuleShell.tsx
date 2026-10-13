@@ -33,7 +33,7 @@ export function ModuleShell({
       <header className="sticky top-0 z-40 border-b border-border bg-card">
         <div className="mx-auto flex min-h-16 max-w-7xl flex-wrap items-center gap-x-6 gap-y-3 px-4 py-3 sm:px-6">
           <Link to="/" className="flex shrink-0 items-center gap-2">
-            <BdeLogo className="h-8 w-36" />
+            <BdeLogo className="h-8 w-auto max-w-[145px] sm:max-w-[165px]" />
           </Link>
           <nav
             className="flex max-w-full flex-1 flex-wrap gap-x-4 gap-y-2 text-sm"

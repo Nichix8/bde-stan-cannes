@@ -78,13 +78,13 @@ export function PollCard({
               <li key={o.id}>
                 <div className="mb-1.5 flex justify-between text-sm">
                   <span className={myOptionId === o.id ? "font-semibold text-foreground" : "text-muted-foreground"}>{o.label}{myOptionId === o.id ? " · ton choix" : ""}</span>
-                  <span><strong>{pct}%</strong> <span className="text-muted-foreground">· {o.votes}</span></span>
+                  <span className="font-mono-meta"><span>{pct}%</span> <span className="text-muted-foreground">· {o.votes}</span></span>
                 </div>
                 <Progress value={pct} />
               </li>
             );
           })}
-          <li className="text-xs text-muted-foreground">
+          <li className="text-xs text-muted-foreground font-mono-meta">
             {totalVotes} vote{totalVotes > 1 ? "s" : ""} au total
           </li>
         </ul>
