@@ -121,6 +121,25 @@ function EventsPage() {
                   </Link>
                 ) : null}
               </div>
+
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary/20 bg-primary/5 p-4 text-xs">
+                <div>
+                  <strong className="text-foreground">Paiement en ligne via le pot Lydia officiel</strong>
+                  <p className="mt-0.5 text-muted-foreground">
+                    13 € (Adhérents BDE) · 23 € (Non-Adhérents). Paiement en espèces également possible auprès de la trésorerie du BDE.
+                  </p>
+                </div>
+                <Button asChild size="sm" className="font-semibold text-xs rounded-xl shrink-0">
+                  <a
+                    href="https://pots.lydia.me/collect/pots?id=69557-afterclass-1"
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    Payer sur Lydia ↗
+                  </a>
+                </Button>
+              </div>
+
               {tiers.length ? (
                 <ul className="mt-5 divide-y divide-border/70 border-t border-border/70">
                   {tiers.map((t) => {

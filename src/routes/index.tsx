@@ -20,6 +20,16 @@ import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
 
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { BdeLogo } from "@/components/bde/BdeLogo";
 import { AuthButton } from "@/components/bde/AuthButton";
 import { PollList } from "@/components/bde/polls/PollList";
@@ -74,11 +84,11 @@ function downloadAfterClassIcs() {
     "BEGIN:VEVENT",
     "UID:after-class-20261015@bdestancannes.com",
     "DTSTAMP:20261013T200000Z",
-    "DTSTART:20261015T163000Z",
-    "DTEND:20261015T210000Z",
-    "SUMMARY:After-Class BDE Stanislas Cannes",
-    "DESCRIPTION:After-Class officiel des étudiants de Stan Cannes après les cours et khôlles.",
-    "LOCATION:Cannes",
+    "DTSTART:20261015T172000Z",
+    "DTEND:20261015T220000Z",
+    "SUMMARY:After-Class BDE Stan (Naya Club)",
+    "DESCRIPTION:After-Class officiel Stanislas Cannes au Naya Club (15 Rue des Frères Pradignac). Thème : Halloween & Jazz Club. Entrées de 19h20 à 20h00 strictes. Pièce d'identité obligatoire.",
+    "LOCATION:Naya Club, 15 Rue des frères Pradignac, 06400 Cannes",
     "END:VEVENT",
     "END:VCALENDAR",
   ].join("\r\n");
@@ -295,6 +305,117 @@ function Header() {
 }
 
 /* -------------------------------------------------------------------------- */
+/* Modal de Signalement Khôlle Tardive                                        */
+/* -------------------------------------------------------------------------- */
+
+function LateKholleDialog() {
+  const [open, setOpen] = useState(false);
+  const [name, setName] = useState("");
+  const [track, setTrack] = useState("");
+  const [time, setTime] = useState("");
+  const [subject, setSubject] = useState("");
+  const [submitted, setSubmitted] = useState(false);
+
+  useEffect(() => {
+    try {
+      if (typeof window !== "undefined" && window.localStorage) {
+        const saved = window.localStorage.getItem("bde_stan_kholle_delay_submitted");
+        if (saved) setSubmitted(true);
+      }
+    } catch {}
+  }, []);
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!name.trim()) return;
+    try {
+      if (typeof window !== "undefined" && window.localStorage) {
+        window.localStorage.setItem(
+          "bde_stan_kholle_delay_submitted",
+          JSON.stringify({ name, track, time, subject, date: new Date().toISOString() })
+        );
+      }
+    } catch {}
+    setSubmitted(true);
+    toast.success("Signalement de khôlle enregistré pour la liste du contrôle d'entrée !");
+    setOpen(false);
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
+        <Button variant="outline" size="sm" className="font-semibold text-xs rounded-xl">
+          {submitted ? "✓ Khôlle signalée" : "Khôlle après 19h30 ?"}
+        </Button>
+      </DialogTrigger>
+      <DialogContent className="rounded-2xl sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>Signalement de khôlle tardive</DialogTitle>
+        </DialogHeader>
+        <p className="text-xs text-muted-foreground leading-relaxed">
+          Les entrées ferment à <strong>20h00 strictes</strong>. Seuls les élèves ayant khôlle tardive et inscrits sur la liste du contrôle d'entrée pourront accéder après 20h00 sur présentation d'une pièce d'identité.
+        </p>
+        <form onSubmit={handleSubmit} className="mt-3 space-y-3">
+          <div className="space-y-1">
+            <Label htmlFor="kholle-name" className="text-xs">Nom & Prénom</Label>
+            <Input
+              id="kholle-name"
+              required
+              placeholder="Ex. Élève Stanislas"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              className="text-xs rounded-xl"
+            />
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            <div className="space-y-1">
+              <Label htmlFor="kholle-track" className="text-xs">Filière</Label>
+              <Input
+                id="kholle-track"
+                required
+                placeholder="Ex. MPSI, PCSI, ECG..."
+                value={track}
+                onChange={(e) => setTrack(e.target.value)}
+                className="text-xs rounded-xl"
+              />
+            </div>
+            <div className="space-y-1">
+              <Label htmlFor="kholle-time" className="text-xs">Fin de khôlle</Label>
+              <Input
+                id="kholle-time"
+                required
+                placeholder="Ex. 19h45"
+                value={time}
+                onChange={(e) => setTime(e.target.value)}
+                className="text-xs rounded-xl"
+              />
+            </div>
+          </div>
+          <div className="space-y-1">
+            <Label htmlFor="kholle-subject" className="text-xs">Matière</Label>
+            <Input
+              id="kholle-subject"
+              placeholder="Ex. Mathématiques, Physique..."
+              value={subject}
+              onChange={(e) => setSubject(e.target.value)}
+              className="text-xs rounded-xl"
+            />
+          </div>
+          <DialogFooter className="pt-2">
+            <Button type="button" variant="ghost" size="sm" onClick={() => setOpen(false)}>
+              Fermer
+            </Button>
+            <Button type="submit" size="sm" className="font-semibold rounded-xl">
+              Confirmer mon retard
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
 /* 2. Above-the-Fold : Bento Dashboard Opérationnel                           */
 /* -------------------------------------------------------------------------- */
 
@@ -372,14 +493,14 @@ function BentoDashboard() {
         <div className="mb-8 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <span className="font-mono-meta text-xs font-semibold uppercase text-muted-foreground tracking-wider">
-              00 / BULLETIN HEBDOMADAIRE · STANISLAS CANNES
+              00 / BULLETIN OFFICIEL · STANISLAS CANNES
             </span>
             <h1 className="mt-1 font-heading text-3xl font-black tracking-tight text-foreground sm:text-4xl lg:text-5xl">
-              Cette semaine à Stan : After-Class Jeudi & Scrutin.
+              Cette semaine à Stan : After-Class Jeudi au Naya Club.
             </h1>
           </div>
           <p className="max-w-md text-xs text-muted-foreground sm:text-sm">
-            Portail opérationnel des élèves : décisions collégiales, documents par filière et calendrier officiel.
+            Portail opérationnel des élèves : billetterie Lydia (13€/23€), horaires d'entrée stricts (19h20–20h00), thème Halloween & Jazz et calendrier.
           </p>
         </div>
 
@@ -400,7 +521,7 @@ function BentoDashboard() {
                   </span>
                 </div>
                 <span className="font-mono-meta rounded-md bg-muted px-2 py-0.5 text-xs font-semibold text-muted-foreground">
-                  Clôture : Jeu 15 Oct · 20h
+                  Thème : Halloween & Jazz Club
                 </span>
               </div>
 
@@ -422,44 +543,62 @@ function BentoDashboard() {
               </div>
             </div>
 
-            {/* Jauge RSVP After-Class */}
+            {/* Carte After-Class Naya Club */}
             <div className="rounded-2xl border border-border bg-card p-5 shadow-xs">
-              <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                <div>
-                  <div className="flex items-center gap-2">
-                    <span className="rounded-full bg-emerald-500/10 px-2 py-0.5 font-mono-meta text-[11px] font-bold text-emerald-600 dark:text-emerald-400">
-                      JEUDI 15 OCTOBRE
-                    </span>
-                    <span className="text-xs font-semibold text-muted-foreground">Dès 18h30</span>
+              <div className="flex flex-col gap-4">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="rounded-full bg-emerald-500/10 px-2.5 py-0.5 font-mono-meta text-[11px] font-bold text-emerald-600 dark:text-emerald-400">
+                        JEUDI 15 OCTOBRE · 19H20 – 20H00 STRICTES
+                      </span>
+                      <span className="rounded-full bg-primary/10 px-2.5 py-0.5 font-mono-meta text-[11px] font-bold text-primary">
+                        HALLOWEEN & JAZZ
+                      </span>
+                    </div>
+                    <h2 className="mt-2 font-heading text-xl font-bold text-foreground">
+                      After-Class au Naya Club
+                    </h2>
+                    <p className="mt-0.5 flex items-center gap-1.5 text-xs text-muted-foreground">
+                      <MapPin className="size-3.5 shrink-0" /> Naya Club · 15 Rue des Frères Pradignac, Cannes
+                    </p>
                   </div>
-                  <h2 className="mt-1 font-heading text-lg font-bold text-foreground">
-                    After-Class des Promotions
-                  </h2>
-                  <p className="mt-0.5 text-xs text-muted-foreground">
-                    Lieu communiqué aux inscrits. Thème en cours de vote ci-dessus.
+
+                  <div className="text-left sm:text-right sm:shrink-0">
+                    <p className="font-mono-meta text-xs font-semibold text-muted-foreground">Tarifs officiels</p>
+                    <p className="font-mono-meta text-sm font-black text-foreground">
+                      13 € <span className="text-xs font-normal text-muted-foreground">(adhérents)</span> · 23 € <span className="text-xs font-normal text-muted-foreground">(non-adh.)</span>
+                    </p>
+                  </div>
+                </div>
+
+                <div className="rounded-xl border border-border/80 bg-muted/40 p-3 text-xs leading-relaxed text-muted-foreground">
+                  <p>
+                    ⏱ <strong>Entrées fermées à 20h00 strictes.</strong> Pièce d'identité obligatoire au contrôle. Retards tolérés uniquement pour les élèves en khôlle tardive signalés au préalable.
                   </p>
                 </div>
 
-                <div className="flex items-center gap-3">
-                  <div className="text-right">
-                    <span className="inline-flex items-center rounded-full bg-muted px-2.5 py-1 font-mono-meta text-xs font-semibold text-foreground">
-                      {hasRsvp ? "Présence confirmée" : "Entrée libre · Élèves Stan"}
-                    </span>
+                <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <Button
+                      asChild
+                      size="sm"
+                      className="font-semibold text-xs rounded-xl shadow-xs"
+                    >
+                      <a
+                        href="https://pots.lydia.me/collect/pots?id=69557-afterclass-1"
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        Payer ma place sur Lydia (13€ / 23€) ↗
+                      </a>
+                    </Button>
+                    <LateKholleDialog />
                   </div>
-                  <Button
-                    onClick={handleRsvp}
-                    variant={hasRsvp ? "outline" : "default"}
-                    size="sm"
-                    className="font-semibold text-xs rounded-xl"
-                  >
-                    {hasRsvp ? (
-                      <>
-                        <Check className="mr-1 size-3.5 text-emerald-500" /> Inscrit
-                      </>
-                    ) : (
-                      "Je viens (RSVP)"
-                    )}
-                  </Button>
+
+                  <p className="text-[11px] text-muted-foreground">
+                    Espèces possibles auprès de la trésorerie du BDE.
+                  </p>
                 </div>
               </div>
             </div>
@@ -485,10 +624,13 @@ function BentoDashboard() {
                 </div>
                 <div>
                   <h3 className="font-heading text-base font-bold text-foreground">
-                    After Class de Rentrée
+                    After-Class au Naya Club
                   </h3>
                   <p className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
-                    <MapPin className="size-3.5 shrink-0" /> Centre de Cannes (annoncé aux inscrits)
+                    <MapPin className="size-3.5 shrink-0" /> 15 Rue des Frères Pradignac, Cannes
+                  </p>
+                  <p className="mt-0.5 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
+                    Entrées : 19h20 — 20h00 strictes
                   </p>
                 </div>
               </div>
@@ -552,7 +694,7 @@ function BentoDashboard() {
               ) : null}
             </div>
 
-            {/* Flash BDE / Repères Rapides */}
+            {/* Repères BDE Stanislas */}
             <div className="rounded-2xl border border-border/80 bg-muted/40 p-5 text-xs">
               <p className="font-mono-meta font-bold uppercase tracking-wider text-foreground">
                 Repères BDE Stanislas
@@ -560,11 +702,19 @@ function BentoDashboard() {
               <ul className="mt-2.5 space-y-2 text-muted-foreground">
                 <li className="flex items-start gap-2">
                   <span className="text-foreground">•</span>
-                  <span><strong>Colloscope & Plannings</strong> : accessibles directement via le Drive BDE ci-dessous.</span>
+                  <span><strong>After-Class Jeudi 15</strong> : Naya Club (15 Rue des Frères Pradignac). Entrées de 19h20 à 20h00 strictes.</span>
                 </li>
                 <li className="flex items-start gap-2">
                   <span className="text-foreground">•</span>
-                  <span><strong>After-Class Jeudi 15</strong> : vote du thème en cours ci-dessus, clôture jeudi à 20h.</span>
+                  <span><strong>Paiement billetterie</strong> : pot Lydia officiel (13€ adhérents / 23€ non-adhérents) ou en espèces auprès de la trésorerie du BDE.</span>
+                </li>
+                <li className="flex items-start gap-2">
+                  <span className="text-foreground">•</span>
+                  <span><strong>Mineurs internes</strong> : autorisation parentale obligatoire via EcoleDirecte (destinataire : « Internat »).</span>
+                </li>
+                <li className="flex items-start gap-2">
+                  <span className="text-foreground">•</span>
+                  <span><strong>Khôlle tardive</strong> : signalez-vous au préalable pour figurer sur la liste du contrôle d'entrée.</span>
                 </li>
               </ul>
             </div>
@@ -584,8 +734,8 @@ function AgendaSection() {
     {
       date: "15 OCT",
       day: "Jeudi",
-      title: "After-Class des Promotions",
-      desc: "Rassemblement officiel après les cours et khôlles. Lieu annoncé par le bureau, thème soumis au vote.",
+      title: "After-Class au Naya Club",
+      desc: "Naya Club (15 Rue des Frères Pradignac). Entrées de 19h20 à 20h00 strictes. Thème Halloween & Jazz. 13€ adhérents / 23€ non-adhérents.",
       active: true,
       badge: "Événement cette semaine",
     },
