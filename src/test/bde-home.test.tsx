@@ -51,4 +51,20 @@ describe("BDE home interactions", () => {
     fireEvent.click(kholleBtn);
     expect(screen.getByText(/Signalement de khôlle tardive/i)).toBeDefined();
   });
+
+  it("prioritizes the After-Class block above the closed poll", () => {
+    const Component = Route.options.component;
+    if (!Component) throw new Error("Home component is missing");
+    const { container } = render(<QueryClientProvider client={new QueryClient()}><Component /></QueryClientProvider>);
+    
+    // Verifies closed poll label
+    expect(screen.getByText(/Dernier Scrutin \(Clôturé\)/i)).toBeDefined();
+    expect(screen.getByText(/Scrutin archivé · Résultats définitifs/i)).toBeDefined();
+
+    // Verifies DOM order: After-Class card appears before the #sondages card in the main column
+    const afterClassHeading = screen.getByRole("heading", { level: 2, name: /After-Class au Naya Club/i });
+    const pollCard = container.querySelector("#sondages");
+    expect(pollCard).not.toBeNull();
+    expect(afterClassHeading.compareDocumentPosition(pollCard!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
 });

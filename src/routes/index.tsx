@@ -6,6 +6,7 @@ import {
   BookOpen,
   Calendar,
   Check,
+  CheckCircle2,
   Download,
   Heart,
   Instagram,
@@ -18,6 +19,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
+import { DEFAULT_BENTO_BLOCK_CONFIGS, sortBlocksByPriority } from "@/lib/dashboard-priority";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -504,222 +506,259 @@ function BentoDashboard() {
           </p>
         </div>
 
-        {/* Asymmetric Bento Grid : 60% Scrutin & RSVP / 40% Événement & Baromètre */}
-        <div className="grid gap-6 lg:grid-cols-12">
-          {/* Colonne Gauche (7 colonnes = ~58%) */}
-          <div className="space-y-6 lg:col-span-7">
-            {/* Carte Scrutin Direct (id="sondages" pour l'ancre) */}
-            <div
-              id="sondages"
-              className="scroll-mt-24 rounded-2xl border border-border bg-card p-6 shadow-xs transition-shadow hover:shadow-sm"
-            >
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/80 pb-3">
-                <div className="flex items-center gap-2">
-                  <span className="size-2 rounded-full bg-foreground" />
-                  <span className="font-mono-meta text-xs font-bold uppercase tracking-wider text-foreground">
-                    Scrutin Actif des Élèves
-                  </span>
+        {/* Système de priorité pour les blocs Bento (Plus haute priorité = affiché plus haut) */}
+        {(() => {
+          const mainBlocks = sortBlocksByPriority([
+            {
+              id: "afterclass",
+              priority: DEFAULT_BENTO_BLOCK_CONFIGS.afterclass.priority,
+              render: () => (
+                <div className="rounded-2xl border border-border bg-card p-5 shadow-xs">
+                  <div className="flex flex-col gap-4">
+                    <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                      <div>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="rounded-full bg-emerald-500/10 px-2.5 py-0.5 font-mono-meta text-[11px] font-bold text-emerald-600 dark:text-emerald-400">
+                            JEUDI 15 OCTOBRE · 19H20 – 20H00 STRICTES
+                          </span>
+                          <span className="rounded-full bg-primary/10 px-2.5 py-0.5 font-mono-meta text-[11px] font-bold text-primary">
+                            HALLOWEEN & JAZZ
+                          </span>
+                        </div>
+                        <h2 className="mt-2 font-heading text-xl font-bold text-foreground">
+                          After-Class au Naya Club
+                        </h2>
+                        <p className="mt-0.5 flex items-center gap-1.5 text-xs text-muted-foreground">
+                          <MapPin className="size-3.5 shrink-0" /> Naya Club · 15 Rue des Frères Pradignac, Cannes
+                        </p>
+                      </div>
+
+                      <div className="text-left sm:text-right sm:shrink-0">
+                        <p className="font-mono-meta text-xs font-semibold text-muted-foreground">Tarifs officiels</p>
+                        <p className="font-mono-meta text-sm font-black text-foreground">
+                          13 € <span className="text-xs font-normal text-muted-foreground">(adhérents)</span> · 23 € <span className="text-xs font-normal text-muted-foreground">(non-adh.)</span>
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="rounded-xl border border-border/80 bg-muted/40 p-3 text-xs leading-relaxed text-muted-foreground">
+                      <p>
+                        ⏱ <strong>Entrées fermées à 20h00 strictes.</strong> Pièce d'identité obligatoire au contrôle. Retards tolérés uniquement pour les élèves en khôlle tardive signalés au préalable.
+                      </p>
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                      <div className="flex flex-wrap items-center gap-2.5">
+                        <Button
+                          asChild
+                          size="sm"
+                          className="font-semibold text-xs rounded-xl shadow-xs"
+                        >
+                          <a
+                            href="https://pots.lydia.me/collect/pots?id=69557-afterclass-1"
+                            target="_blank"
+                            rel="noreferrer"
+                          >
+                            Payer ma place sur Lydia (13€ / 23€) ↗
+                          </a>
+                        </Button>
+                        <LateKholleDialog />
+                      </div>
+
+                      <p className="text-[11px] text-muted-foreground">
+                        Espèces possibles auprès de la trésorerie du BDE.
+                      </p>
+                    </div>
+                  </div>
                 </div>
-                <span className="font-mono-meta rounded-md bg-muted px-2 py-0.5 text-xs font-semibold text-muted-foreground">
-                  Thème : Halloween & Jazz Club
-                </span>
-              </div>
-
-              {/* Rendu du sondage direct */}
-              <div className="mt-4">
-                <PollList limit={1} />
-              </div>
-
-              <div className="mt-4 flex items-center justify-between border-t border-border/60 pt-3 text-xs text-muted-foreground">
-                <span className="flex items-center gap-1.5 font-mono-meta">
-                  <Lock className="size-3.5" /> Scrutin chiffré & secret
-                </span>
-                <Link
-                  to="/votes"
-                  className="font-semibold text-foreground underline underline-offset-4 hover:opacity-80"
+              ),
+            },
+            {
+              id: "poll",
+              priority: DEFAULT_BENTO_BLOCK_CONFIGS.poll.priority,
+              render: () => (
+                <div
+                  id="sondages"
+                  className="scroll-mt-24 rounded-2xl border border-border bg-card p-6 shadow-xs transition-shadow hover:shadow-sm"
                 >
-                  Tous les votes archivés →
-                </Link>
-              </div>
-            </div>
-
-            {/* Carte After-Class Naya Club */}
-            <div className="rounded-2xl border border-border bg-card p-5 shadow-xs">
-              <div className="flex flex-col gap-4">
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                  <div>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="rounded-full bg-emerald-500/10 px-2.5 py-0.5 font-mono-meta text-[11px] font-bold text-emerald-600 dark:text-emerald-400">
-                        JEUDI 15 OCTOBRE · 19H20 – 20H00 STRICTES
-                      </span>
-                      <span className="rounded-full bg-primary/10 px-2.5 py-0.5 font-mono-meta text-[11px] font-bold text-primary">
-                        HALLOWEEN & JAZZ
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/80 pb-3">
+                    <div className="flex items-center gap-2">
+                      <span className="size-2 rounded-full bg-muted-foreground/60" />
+                      <span className="font-mono-meta text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                        Dernier Scrutin (Clôturé)
                       </span>
                     </div>
-                    <h2 className="mt-2 font-heading text-xl font-bold text-foreground">
-                      After-Class au Naya Club
-                    </h2>
-                    <p className="mt-0.5 flex items-center gap-1.5 text-xs text-muted-foreground">
-                      <MapPin className="size-3.5 shrink-0" /> Naya Club · 15 Rue des Frères Pradignac, Cannes
-                    </p>
-                  </div>
-
-                  <div className="text-left sm:text-right sm:shrink-0">
-                    <p className="font-mono-meta text-xs font-semibold text-muted-foreground">Tarifs officiels</p>
-                    <p className="font-mono-meta text-sm font-black text-foreground">
-                      13 € <span className="text-xs font-normal text-muted-foreground">(adhérents)</span> · 23 € <span className="text-xs font-normal text-muted-foreground">(non-adh.)</span>
-                    </p>
-                  </div>
-                </div>
-
-                <div className="rounded-xl border border-border/80 bg-muted/40 p-3 text-xs leading-relaxed text-muted-foreground">
-                  <p>
-                    ⏱ <strong>Entrées fermées à 20h00 strictes.</strong> Pièce d'identité obligatoire au contrôle. Retards tolérés uniquement pour les élèves en khôlle tardive signalés au préalable.
-                  </p>
-                </div>
-
-                <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-                  <div className="flex flex-wrap items-center gap-2.5">
-                    <Button
-                      asChild
-                      size="sm"
-                      className="font-semibold text-xs rounded-xl shadow-xs"
-                    >
-                      <a
-                        href="https://pots.lydia.me/collect/pots?id=69557-afterclass-1"
-                        target="_blank"
-                        rel="noreferrer"
-                      >
-                        Payer ma place sur Lydia (13€ / 23€) ↗
-                      </a>
-                    </Button>
-                    <LateKholleDialog />
-                  </div>
-
-                  <p className="text-[11px] text-muted-foreground">
-                    Espèces possibles auprès de la trésorerie du BDE.
-                  </p>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Colonne Droite (5 colonnes = ~42%) */}
-          <div className="space-y-6 lg:col-span-5">
-            {/* Carte Prochain Rendez-vous avec export .ics */}
-            <div className="rounded-2xl border border-border bg-card p-6 shadow-xs">
-              <div className="flex items-center justify-between border-b border-border/80 pb-3">
-                <span className="font-mono-meta text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                  Prochain Événement
-                </span>
-                <span className="font-mono-meta rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-bold text-primary">
-                  J-2
-                </span>
-              </div>
-
-              <div className="mt-4 flex items-start gap-4">
-                <div className="flex size-14 shrink-0 flex-col items-center justify-center rounded-xl bg-muted font-mono-meta">
-                  <span className="text-lg font-black leading-none text-foreground">15</span>
-                  <span className="text-[10px] font-bold uppercase text-muted-foreground">OCT</span>
-                </div>
-                <div>
-                  <h3 className="font-heading text-base font-bold text-foreground">
-                    After-Class au Naya Club
-                  </h3>
-                  <p className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
-                    <MapPin className="size-3.5 shrink-0" /> 15 Rue des Frères Pradignac, Cannes
-                  </p>
-                  <p className="mt-0.5 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
-                    Entrées : 19h20 — 20h00 strictes
-                  </p>
-                </div>
-              </div>
-
-              <div className="mt-5 border-t border-border/60 pt-4">
-                <Button
-                  onClick={downloadAfterClassIcs}
-                  variant="outline"
-                  size="sm"
-                  className="w-full gap-2 rounded-xl text-xs font-semibold"
-                >
-                  <Calendar className="size-3.5" /> Ajouter à mon agenda (.ics)
-                </Button>
-              </div>
-            </div>
-
-            {/* Baromètre de Bien-être Rapide */}
-            <div className="rounded-2xl border border-border bg-card p-6 shadow-xs">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <Heart className="size-4 text-foreground" />
-                  <span className="font-mono-meta text-xs font-bold uppercase tracking-wider text-foreground">
-                    Pouls de la Semaine
-                  </span>
-                </div>
-                <span className="font-mono-meta text-xs font-bold text-muted-foreground">
-                  {averageScore !== null ? `${averageScore} / 5` : "Baromètre ouvert"}
-                </span>
-              </div>
-
-              <p className="mt-2 text-xs text-muted-foreground">
-                Anonyme. 1 clic par semaine pour prendre le pouls des promos et ajuster les événements.
-              </p>
-
-              <div className="mt-4 flex justify-between gap-1.5">
-                {[
-                  { score: 1, label: "Tendu" },
-                  { score: 2, label: "Difficile" },
-                  { score: 3, label: "Moyen" },
-                  { score: 4, label: "Bien" },
-                  { score: 5, label: "Top" },
-                ].map((m) => (
-                  <button
-                    key={m.score}
-                    type="button"
-                    disabled={submitted}
-                    onClick={() => handleScore(m.score)}
-                    className="flex flex-1 flex-col items-center rounded-xl border border-border bg-background py-2 text-center transition-all hover:border-foreground/50 hover:bg-muted disabled:opacity-50"
-                  >
-                    <span className="font-mono-meta text-sm font-black text-foreground">
-                      {m.score}
+                    <span className="font-mono-meta rounded-md bg-muted px-2 py-0.5 text-xs font-semibold text-muted-foreground">
+                      Thème retenu : Halloween & Jazz Club
                     </span>
-                    <span className="text-[10px] text-muted-foreground">{m.label}</span>
-                  </button>
+                  </div>
+
+                  <div className="mt-4">
+                    <PollList limit={1} />
+                  </div>
+
+                  <div className="mt-4 flex items-center justify-between border-t border-border/60 pt-3 text-xs text-muted-foreground">
+                    <span className="flex items-center gap-1.5 font-mono-meta text-muted-foreground">
+                      <CheckCircle2 className="size-3.5 text-emerald-600 dark:text-emerald-400" /> Scrutin archivé · Résultats définitifs
+                    </span>
+                    <Link
+                      to="/votes"
+                      className="font-semibold text-foreground underline underline-offset-4 hover:opacity-80"
+                    >
+                      Historique des consultations →
+                    </Link>
+                  </div>
+                </div>
+              ),
+            },
+          ]);
+
+          const sidebarBlocks = sortBlocksByPriority([
+            {
+              id: "next_event",
+              priority: DEFAULT_BENTO_BLOCK_CONFIGS.next_event.priority,
+              render: () => (
+                <div className="rounded-2xl border border-border bg-card p-6 shadow-xs">
+                  <div className="flex items-center justify-between border-b border-border/80 pb-3">
+                    <span className="font-mono-meta text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                      Prochain Événement
+                    </span>
+                    <span className="font-mono-meta rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-bold text-primary">
+                      J-2
+                    </span>
+                  </div>
+
+                  <div className="mt-4 flex items-start gap-4">
+                    <div className="flex size-14 shrink-0 flex-col items-center justify-center rounded-xl bg-muted font-mono-meta">
+                      <span className="text-lg font-black leading-none text-foreground">15</span>
+                      <span className="text-[10px] font-bold uppercase text-muted-foreground">OCT</span>
+                    </div>
+                    <div>
+                      <h3 className="font-heading text-base font-bold text-foreground">
+                        After-Class au Naya Club
+                      </h3>
+                      <p className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
+                        <MapPin className="size-3.5 shrink-0" /> 15 Rue des Frères Pradignac, Cannes
+                      </p>
+                      <p className="mt-0.5 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
+                        Entrées : 19h20 — 20h00 strictes
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="mt-5 border-t border-border/60 pt-4">
+                    <Button
+                      onClick={downloadAfterClassIcs}
+                      variant="outline"
+                      size="sm"
+                      className="w-full gap-2 rounded-xl text-xs font-semibold"
+                    >
+                      <Calendar className="size-3.5" /> Ajouter à mon agenda (.ics)
+                    </Button>
+                  </div>
+                </div>
+              ),
+            },
+            {
+              id: "wellbeing",
+              priority: DEFAULT_BENTO_BLOCK_CONFIGS.wellbeing.priority,
+              render: () => (
+                <div className="rounded-2xl border border-border bg-card p-6 shadow-xs">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <Heart className="size-4 text-foreground" />
+                      <span className="font-mono-meta text-xs font-bold uppercase tracking-wider text-foreground">
+                        Pouls de la Semaine
+                      </span>
+                    </div>
+                    <span className="font-mono-meta text-xs font-bold text-muted-foreground">
+                      {averageScore !== null ? `${averageScore} / 5` : "Baromètre ouvert"}
+                    </span>
+                  </div>
+
+                  <p className="mt-2 text-xs text-muted-foreground">
+                    Anonyme. 1 clic par semaine pour prendre le pouls des promos et ajuster les événements.
+                  </p>
+
+                  <div className="mt-4 flex justify-between gap-1.5">
+                    {[
+                      { score: 1, label: "Tendu" },
+                      { score: 2, label: "Difficile" },
+                      { score: 3, label: "Moyen" },
+                      { score: 4, label: "Bien" },
+                      { score: 5, label: "Top" },
+                    ].map((m) => (
+                      <button
+                        key={m.score}
+                        type="button"
+                        disabled={submitted}
+                        onClick={() => handleScore(m.score)}
+                        className="flex flex-1 flex-col items-center rounded-xl border border-border bg-background py-2 text-center transition-all hover:border-foreground/50 hover:bg-muted disabled:opacity-50"
+                      >
+                        <span className="font-mono-meta text-sm font-black text-foreground">
+                          {m.score}
+                        </span>
+                        <span className="text-[10px] text-muted-foreground">{m.label}</span>
+                      </button>
+                    ))}
+                  </div>
+                  {submitted ? (
+                    <p className="mt-2.5 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
+                      ✓ Note prise en compte pour cette semaine.
+                    </p>
+                  ) : null}
+                </div>
+              ),
+            },
+            {
+              id: "reperes",
+              priority: DEFAULT_BENTO_BLOCK_CONFIGS.reperes.priority,
+              render: () => (
+                <div className="rounded-2xl border border-border/80 bg-muted/40 p-5 text-xs">
+                  <p className="font-mono-meta font-bold uppercase tracking-wider text-foreground">
+                    Repères BDE Stanislas
+                  </p>
+                  <ul className="mt-2.5 space-y-2 text-muted-foreground">
+                    <li className="flex items-start gap-2">
+                      <span className="text-foreground">•</span>
+                      <span><strong>After-Class Jeudi 15</strong> : Naya Club (15 Rue des Frères Pradignac). Entrées de 19h20 à 20h00 strictes.</span>
+                    </li>
+                    <li className="flex items-start gap-2">
+                      <span className="text-foreground">•</span>
+                      <span><strong>Paiement billetterie</strong> : pot Lydia officiel (13€ adhérents / 23€ non-adhérents) ou en espèces auprès de la trésorerie du BDE.</span>
+                    </li>
+                    <li className="flex items-start gap-2">
+                      <span className="text-foreground">•</span>
+                      <span><strong>Mineurs internes</strong> : autorisation parentale obligatoire via EcoleDirecte (destinataire : « Internat »).</span>
+                    </li>
+                    <li className="flex items-start gap-2">
+                      <span className="text-foreground">•</span>
+                      <span><strong>Khôlle tardive</strong> : signalez-vous au préalable pour figurer sur la liste du contrôle d'entrée.</span>
+                    </li>
+                  </ul>
+                </div>
+              ),
+            },
+          ]);
+
+          return (
+            <div className="grid gap-6 lg:grid-cols-12">
+              {/* Colonne Principale (7 colonnes = ~58%) */}
+              <div className="space-y-6 lg:col-span-7">
+                {mainBlocks.map((block) => (
+                  <div key={block.id}>{block.render()}</div>
                 ))}
               </div>
-              {submitted ? (
-                <p className="mt-2.5 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
-                  ✓ Note prise en compte pour cette semaine.
-                </p>
-              ) : null}
-            </div>
 
-            {/* Repères BDE Stanislas */}
-            <div className="rounded-2xl border border-border/80 bg-muted/40 p-5 text-xs">
-              <p className="font-mono-meta font-bold uppercase tracking-wider text-foreground">
-                Repères BDE Stanislas
-              </p>
-              <ul className="mt-2.5 space-y-2 text-muted-foreground">
-                <li className="flex items-start gap-2">
-                  <span className="text-foreground">•</span>
-                  <span><strong>After-Class Jeudi 15</strong> : Naya Club (15 Rue des Frères Pradignac). Entrées de 19h20 à 20h00 strictes.</span>
-                </li>
-                <li className="flex items-start gap-2">
-                  <span className="text-foreground">•</span>
-                  <span><strong>Paiement billetterie</strong> : pot Lydia officiel (13€ adhérents / 23€ non-adhérents) ou en espèces auprès de la trésorerie du BDE.</span>
-                </li>
-                <li className="flex items-start gap-2">
-                  <span className="text-foreground">•</span>
-                  <span><strong>Mineurs internes</strong> : autorisation parentale obligatoire via EcoleDirecte (destinataire : « Internat »).</span>
-                </li>
-                <li className="flex items-start gap-2">
-                  <span className="text-foreground">•</span>
-                  <span><strong>Khôlle tardive</strong> : signalez-vous au préalable pour figurer sur la liste du contrôle d'entrée.</span>
-                </li>
-              </ul>
+              {/* Colonne Latérale (5 colonnes = ~42%) */}
+              <div className="space-y-6 lg:col-span-5">
+                {sidebarBlocks.map((block) => (
+                  <div key={block.id}>{block.render()}</div>
+                ))}
+              </div>
             </div>
-          </div>
-        </div>
+          );
+        })()}
       </div>
     </section>
   );

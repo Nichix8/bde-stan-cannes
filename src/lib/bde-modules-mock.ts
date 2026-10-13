@@ -49,6 +49,8 @@ export type PollData = {
   title: string;
   description: string;
   publicResults: boolean;
+  isClosed?: boolean;
+  closedAt?: string | null;
   options: PollOptionData[];
 };
 
@@ -56,8 +58,10 @@ export const mockPolls: PollData[] = [
   {
     id: "ee28de7b-92f9-4205-8e0b-d7400c39a5aa",
     title: "Quel thème pour l'after class du jeudi 15 octobre ?",
-    description: "Choisis le thème de l'after class du jeudi 15 octobre.",
+    description: "Scrutin clôturé par le bureau du BDE. Résultats définitifs ci-dessous.",
     publicResults: true,
+    isClosed: true,
+    closedAt: "2026-10-13T21:34:27Z",
     options: [
       { id: "halloween", label: "Halloween", votes: 1 },
       { id: "jazz-club", label: "Jazz Club", votes: 7 },

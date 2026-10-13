@@ -12,14 +12,16 @@ describe("accès au vote", () => {
   it("compte sans profil → en attente", () => expect(voteAccess(true, null)).toBe("pending"));
   it("validé → peut voter", () => expect(voteAccess(true, "approved")).toBe("approved"));
 
+  const activePoll = { ...mockPolls[0]!, isClosed: false };
+
   it("pas de bouton Voter sans connexion", () => {
-    render(<PollCard poll={mockPolls[0]!} access="anonymous" />);
+    render(<PollCard poll={activePoll} access="anonymous" />);
     expect(screen.queryByRole("button", { name: "Voter" })).toBeNull();
     expect(screen.getByText("Connecte-toi pour voter")).toBeTruthy();
   });
 
   it("pas de bouton Voter pour un compte en attente", () => {
-    render(<PollCard poll={mockPolls[0]!} access="pending" />);
+    render(<PollCard poll={activePoll} access="pending" />);
     expect(screen.queryByRole("button", { name: "Voter" })).toBeNull();
   });
 });

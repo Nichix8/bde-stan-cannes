@@ -15,7 +15,7 @@ export function usePolls() {
       (async () => {
         const { data, error } = await (supabase as any)
           .from("polls")
-          .select("id,title,description,public_results,created_at,poll_options(id,label)")
+          .select("id,title,description,public_results,is_closed,closed_at,created_at,poll_options(id,label)")
           .order("created_at", { ascending: false });
         if (error) throw error;
         const { data: results, error: resultsError } = await (supabase as any).from("poll_results").select("*");
@@ -25,6 +25,8 @@ export function usePolls() {
           title: p.title,
           description: p.description ?? "",
           publicResults: !!p.public_results,
+          isClosed: Boolean(p.is_closed),
+          closedAt: p.closed_at ?? null,
           options: (p.poll_options ?? []).map((o: any) => ({
             id: o.id,
             label: o.label,
