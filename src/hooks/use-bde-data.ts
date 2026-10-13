@@ -40,10 +40,28 @@ export function useWellbeing() {
     queryKey: ["wellbeing"],
     queryFn: () =>
       (async () => {
-        const { data, error } = await (supabase as any).from("wellbeing_entries").select("week_start,score");
-        if (error) throw error;
+        // Vue agrégée publique accessible à tous (anonyme et authentifié)
+        const { data: stats, error: statsErr } = await (supabase as any)
+          .from("wellbeing_stats")
+          .select("week_start, avg_score")
+          .order("week_start", { ascending: true });
+
+        if (!statsErr && stats && stats.length > 0) {
+          return stats.map((r: any, i: number) => ({
+            week: `Semaine ${i + 1}`,
+            score: Number(r.avg_score),
+          }));
+        }
+
+        // Repli direct si utilisateur authentifié
+        const { data, error } = await (supabase as any)
+          .from("wellbeing_entries")
+          .select("week_start,score");
+        if (error) return [];
         const byWeek = new Map<string, number[]>();
-        data.forEach((r: any) => byWeek.set(r.week_start, [...(byWeek.get(r.week_start) ?? []), r.score]));
+        (data ?? []).forEach((r: any) =>
+          byWeek.set(r.week_start, [...(byWeek.get(r.week_start) ?? []), r.score]),
+        );
         return [...byWeek.entries()]
           .sort(([a], [b]) => a.localeCompare(b))
           .map(([, s], i) => ({
