@@ -81,3 +81,32 @@ export function rowsToXlsx(rows: ExportRow[]): Uint8Array {
   XLSX.utils.book_append_sheet(workbook, sheet, "Export BDE");
   return XLSX.write(workbook, { bookType: "xlsx", type: "array" }) as Uint8Array;
 }
+
+export function downloadWorkbook(
+  filename: string,
+  sheets: { name: string; rows: ExportRow[] }[],
+): void {
+  const workbook = XLSX.utils.book_new();
+  for (const s of sheets) {
+    const safeName = s.name.slice(0, 31) || "Feuille";
+    const ws = XLSX.utils.json_to_sheet(
+      s.rows.length > 0 ? s.rows : [{ Info: "Aucune donnee" }],
+    );
+    XLSX.utils.book_append_sheet(workbook, ws, safeName);
+  }
+  const bytes = XLSX.write(workbook, {
+    bookType: "xlsx",
+    type: "array",
+  }) as Uint8Array;
+  if (typeof window !== "undefined" && typeof URL.createObjectURL === "function") {
+    const blob = new Blob([bytes as BlobPart], {
+      type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+}

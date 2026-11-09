@@ -1,0 +1,167 @@
+[
+  {
+    "id": "rentree-internes",
+    "date": "2026-08-30",
+    "title": "Rentrée des internes",
+    "category": "vie_scolaire",
+    "confirmed": true
+  },
+  {
+    "id": "rentree-generale",
+    "date": "2026-08-31",
+    "title": "Rentrée générale CPGE",
+    "category": "vie_scolaire",
+    "confirmed": true
+  },
+  {
+    "id": "integration-day",
+    "date": "2026-09-04",
+    "title": "Journée d'intégration",
+    "category": "cohesion",
+    "confirmed": true
+  },
+  {
+    "id": "conf-presentation",
+    "date": "2026-09-08",
+    "time": "12:30",
+    "title": "Conférence de présentation BDE",
+    "category": "institutionnel",
+    "confirmed": true
+  },
+  {
+    "id": "semaine-cooptations",
+    "date": "2026-09-21",
+    "title": "Semaine de cooptations",
+    "category": "associatif",
+    "confirmed": true
+  },
+  {
+    "id": "prevention-afterclass",
+    "dates": ["2026-10-12", "2026-10-13", "2026-10-14"],
+    "title": "Prévention Afterclass par étage",
+    "category": "securite",
+    "confirmed": true
+  },
+  {
+    "id": "afterclass-1",
+    "date": "2026-10-15",
+    "title": "Afterclass 1",
+    "location": "Naya Club Cannes",
+    "category": "soiree",
+    "confirmed": true
+  },
+  {
+    "id": "retour-toussaint-gouter",
+    "date": "2026-11-01",
+    "title": "Fête de retour / Goûter forum",
+    "category": "cohesion",
+    "confirmed": false
+  },
+  {
+    "id": "journee-elegance",
+    "date": "2026-11-05",
+    "title": "Journée de l'élégance",
+    "category": "animation",
+    "note": "Prévoir communication avant les vacances",
+    "confirmed": true
+  },
+  {
+    "id": "passation-bde",
+    "date": "2026-11-10",
+    "title": "Passation BDE",
+    "category": "institutionnel",
+    "confirmed": true
+  },
+  {
+    "id": "olympiades-2a",
+    "date": "2026-11-21",
+    "title": "Olympiades 2A",
+    "category": "sport",
+    "confirmed": true
+  },
+  {
+    "id": "gouter-sapin-avent",
+    "date": "2026-12-02",
+    "title": "Goûter + Sapin + Calendrier de l'Avent",
+    "category": "animation",
+    "confirmed": false
+  },
+  {
+    "id": "afterclass-2",
+    "date": "2026-12-17",
+    "title": "Afterclass 2",
+    "category": "soiree",
+    "confirmed": true
+  },
+  {
+    "id": "pulls-de-promo",
+    "period": "Novembre-Décembre",
+    "title": "Pulls de promo (Sweat BDE)",
+    "category": "merchandising",
+    "note": "À faire avant vacances de Noël",
+    "confirmed": true
+  },
+  {
+    "id": "gouter-100j-concours",
+    "date": "2027-01-03",
+    "title": "Goûter retour vacances (J-100 avant concours)",
+    "category": "soutien",
+    "confirmed": true
+  },
+  {
+    "id": "galettes-rois",
+    "date": "2027-01-14",
+    "title": "Galettes des Rois",
+    "category": "animation",
+    "confirmed": true
+  },
+  {
+    "id": "soiree-des-etoiles",
+    "dates": ["2027-01-13", "2027-01-20", "2027-01-27"],
+    "title": "Répétitions + Soirée Des Étoiles (SDE)",
+    "category": "spectacle",
+    "confirmed": true
+  },
+  {
+    "id": "carnaval-crepes",
+    "date": "2027-02-09",
+    "title": "Carnaval + Crêpes",
+    "category": "animation",
+    "confirmed": true
+  },
+  {
+    "id": "st-valentin",
+    "date": "2027-02-15",
+    "title": "Saint-Valentin (Collab CPC STAN)",
+    "category": "animation",
+    "confirmed": true
+  },
+  {
+    "id": "afterclass-3",
+    "date": "2027-02-18",
+    "title": "Afterclass 3",
+    "category": "soiree",
+    "confirmed": true
+  },
+  {
+    "id": "olympiades-1a",
+    "date": "2027-03-20",
+    "title": "Olympiades 1A",
+    "category": "sport",
+    "confirmed": true
+  },
+  {
+    "id": "afterclass-4",
+    "date": "2027-04-15",
+    "title": "Afterclass 4 (Spécial 1A)",
+    "category": "soiree",
+    "confirmed": true
+  },
+  {
+    "id": "bal-de-promo",
+    "date": "2027-06-03",
+    "title": "Bal de promo + Certificats",
+    "category": "gala",
+    "confirmed": true
+  }
+]

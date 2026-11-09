@@ -7,6 +7,12 @@ import {
   type Resource,
   type WellbeingPoint,
 } from "@/lib/bde-modules-mock";
+import {
+  fetchOlympiadesState,
+  fetchOlympiadesSubmissions,
+  INTERNAL_RESOURCE_STATE_SUBJECT,
+  type OlympiadesLiveState,
+} from "@/lib/olympiades";
 
 export function usePolls() {
   return useQuery<PollData[]>({
@@ -108,16 +114,33 @@ export function useResources() {
           .select("id, name, uploaded_by, track, subject, url, created_at")
           .order("created_at", { ascending: false });
         if (error) throw error;
-        return (data ?? []).map((r: any) => ({
-          id: r.id,
-          name: r.name,
-          uploadedBy: r.uploaded_by || "BDE",
-          date: r.created_at ? new Date(r.created_at).toLocaleDateString("fr-FR") : "",
-          track: r.track,
-          subject: r.subject,
-          url: r.url,
-        }));
+        return (data ?? [])
+          .filter((r: any) => r.subject !== INTERNAL_RESOURCE_STATE_SUBJECT)
+          .map((r: any) => ({
+            id: r.id,
+            name: r.name,
+            uploadedBy: r.uploaded_by || "BDE",
+            date: r.created_at ? new Date(r.created_at).toLocaleDateString("fr-FR") : "",
+            track: r.track,
+            subject: r.subject,
+            url: r.url,
+          }));
       })(),
+  });
+}
+
+export function useOlympiadesState() {
+  return useQuery<OlympiadesLiveState>({
+    queryKey: ["olympiades_state"],
+    queryFn: () => fetchOlympiadesState(),
+    refetchInterval: 15000,
+  });
+}
+
+export function useOlympiadesSubmissions() {
+  return useQuery({
+    queryKey: ["olympiades_submissions"],
+    queryFn: () => fetchOlympiadesSubmissions(),
   });
 }
 

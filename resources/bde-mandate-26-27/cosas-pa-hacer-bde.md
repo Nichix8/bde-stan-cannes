@@ -1,0 +1,6 @@
+- Hoja con lista todos estudiantes (la van à pedir)  
+- Lista todos los adheridos  
+- Lista de no adheridos (nombre, apellido, fecha nascimento, clase)  
+- Hoja de los que pagaron after class POR CLASE columnas  
+- Minores subrayados en otro color  
+- 
