@@ -14,9 +14,9 @@ export const Route = createFileRoute("/admin_/scanner")({
   },
   head: () => ({
     meta: [
-      { title: "Scanner de billets — BDE Stan Cannes" },
+      { title: "Scanner de billets · BDE Stan Cannes" },
       { name: "description", content: "Contrôle des billets QR à l'entrée des événements du BDE." },
-      { property: "og:title", content: "Scanner de billets — BDE Stan Cannes" },
+      { property: "og:title", content: "Scanner de billets · BDE Stan Cannes" },
       { property: "og:description", content: "Contrôle des billets QR à l'entrée des événements du BDE." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -40,7 +40,7 @@ const VIEW: Record<ScanResult["result"], { title: string; tone: string }> = {
   used: { title: "Déjà utilisé", tone: "bg-destructive text-destructive-foreground" },
   unpaid: { title: "Non payé", tone: "bg-destructive text-destructive-foreground" },
   invalid: { title: "QR invalide", tone: "bg-destructive text-destructive-foreground" },
-  expired: { title: "QR expiré — demande de rafraîchir", tone: "bg-muted text-foreground" },
+  expired: { title: "QR expiré : demande de rafraîchir", tone: "bg-muted text-foreground" },
   error: { title: "Erreur de vérification", tone: "bg-muted text-foreground" },
 };
 
@@ -85,7 +85,7 @@ function ScannerPage() {
 
   const v = result ? VIEW[result.result] : null;
   return (
-    <ModuleShell index="09" eyebrow="Réservé au bureau" title="Scanner de billets">
+    <ModuleShell title="Scanner de billets">
       <div className="grid gap-6 md:grid-cols-2">
         <div>
           <div id="qr-reader" className="overflow-hidden rounded-2xl border border-border bg-card" />

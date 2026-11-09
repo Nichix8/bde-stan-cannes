@@ -17,9 +17,9 @@ export const Route = createFileRoute("/billets")({
   },
   head: () => ({
     meta: [
-      { title: "Mes billets — BDE Stan Cannes" },
+      { title: "Mes billets · BDE Stan Cannes" },
       { name: "description", content: "Tes billets QR pour les événements du BDE Stan Cannes." },
-      { property: "og:title", content: "Mes billets — BDE Stan Cannes" },
+      { property: "og:title", content: "Mes billets · BDE Stan Cannes" },
       { property: "og:description", content: "Tes billets QR pour les événements du BDE Stan Cannes." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -60,19 +60,19 @@ function TicketsPage() {
   }
 
   return (
-    <ModuleShell index="08" eyebrow="Mon compte" title="Mes billets" intro="Présente le QR à l'entrée. Il change toutes les 30 secondes : une capture d'écran ne fonctionne pas.">
+    <ModuleShell title="Mes billets" intro="Présente le QR à l'entrée. Il change toutes les 30 secondes : une capture d'écran ne fonctionne pas.">
       {isLoading ? <p className="text-sm text-muted-foreground">Chargement…</p> : null}
       {!isLoading && !data.length ? (
-        <p className="rounded-2xl border border-dashed border-border p-8 text-sm text-muted-foreground">
+        <p className="rounded-lg border border-dashed border-border p-8 text-sm text-muted-foreground">
           Aucun billet. <Link to="/evenements" className="underline">Voir les événements</Link>
         </p>
       ) : null}
       <div className="grid gap-5 md:grid-cols-2">
         {data.map((t) => (
-          <article key={t.id} className="rounded-2xl border border-border/80 bg-card p-6 shadow-2xs">
-            <p className="workspace-kicker text-muted-foreground">{TICKET_STATUS_LABEL[t.status]}</p>
-            <h2 className="font-display mt-1 text-2xl font-semibold">{t.events.title}</h2>
-            <p className="text-sm text-muted-foreground">{formatEventDate(t.events.starts_at)} · {t.ticket_tiers.name} · {formatPrice(t.ticket_tiers.price_cents)}</p>
+          <article key={t.id} className="rounded-lg border border-border bg-card p-6">
+            <h2 className="font-display text-2xl font-semibold">{t.events.title}</h2>
+            <p className="mt-1 text-xs font-medium text-muted-foreground">{TICKET_STATUS_LABEL[t.status]}</p>
+            <p className="mt-1 text-sm text-muted-foreground">{formatEventDate(t.events.starts_at)} · {t.ticket_tiers.name} · {formatPrice(t.ticket_tiers.price_cents)}</p>
             {t.status === "paid" ? <DynamicQr ticketId={t.id} /> : null}
             {t.status === "reserved" ? (
               <div className="mt-4 space-y-3 text-sm text-muted-foreground">
@@ -114,7 +114,7 @@ function DynamicQr({ ticketId }: { ticketId: string }) {
       {src ? (
         <img src={src} alt="QR code du billet" className="size-64 [image-rendering:pixelated]" />
       ) : (
-        <div className="size-64 animate-pulse rounded bg-muted" />
+        <div className="size-64 rounded bg-muted" />
       )}
       <p className="text-xs text-muted-foreground">{failed ? "QR indisponible, vérifie ta connexion." : "Augmente la luminosité de l'écran à l'entrée."}</p>
     </div>

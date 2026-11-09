@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { LegalPage, type LegalSection } from "@/components/bde/LegalPage";
 
-const T = "Conditions d'utilisation — BDE Stan Cannes";
+const T = "Conditions d'utilisation · BDE Stan Cannes";
 const D = "Les règles d'utilisation de l'espace élèves du BDE de Stanislas Cannes.";
 
 export const Route = createFileRoute("/conditions")({

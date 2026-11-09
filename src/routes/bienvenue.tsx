@@ -13,9 +13,9 @@ export const Route = createFileRoute("/bienvenue")({
   ssr: false,
   head: () => ({
     meta: [
-      { title: "Bienvenue — BDE Stan Cannes" },
+      { title: "Bienvenue · BDE Stan Cannes" },
       { name: "description", content: "Complète ton profil élève pour rejoindre l'espace du BDE." },
-      { property: "og:title", content: "Bienvenue — BDE Stan Cannes" },
+      { property: "og:title", content: "Bienvenue · BDE Stan Cannes" },
       { property: "og:description", content: "Complète ton profil élève pour rejoindre l'espace du BDE." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -60,7 +60,7 @@ function Onboarding() {
   }
 
   return (
-    <ModuleShell index="00" eyebrow="Espace élèves" title="Bienvenue" intro="Quelques questions pour que le BDE puisse valider ton compte élève.">
+    <ModuleShell title="Bienvenue" intro="Quelques questions pour que le BDE puisse valider ton compte élève.">
       <form onSubmit={submit} className="grid max-w-md grid-cols-2 gap-3">
         <div><Label htmlFor="fn">Prénom</Label><Input id="fn" required value={f.first_name} onChange={set("first_name")} /></div>
         <div><Label htmlFor="ln">Nom</Label><Input id="ln" required value={f.last_name} onChange={set("last_name")} /></div>

@@ -12,9 +12,9 @@ import { tracks } from "@/lib/bde-modules-mock";
 export const Route = createFileRoute("/connexion")({
   head: () => ({
     meta: [
-      { title: "Connexion — BDE Stan Cannes" },
+      { title: "Connexion · BDE Stan Cannes" },
       { name: "description", content: "Connecte-toi à l'espace élèves du BDE Stanislas Cannes." },
-      { property: "og:title", content: "Connexion — BDE Stan Cannes" },
+      { property: "og:title", content: "Connexion · BDE Stan Cannes" },
       { property: "og:description", content: "Connecte-toi à l'espace élèves du BDE Stanislas Cannes." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -81,12 +81,10 @@ function LoginPage() {
 
   return (
     <ModuleShell
-      index="00"
-      eyebrow="Espace élèves"
       title={mode === "up" ? "Créer un compte" : mode === "reset" ? "Mot de passe oublié" : "Connexion"}
       intro="Réservé aux élèves de Stanislas Cannes. Chaque nouveau compte est validé par le BDE."
     >
-      <div className="max-w-md rounded-2xl border border-border/80 bg-card p-7 shadow-2xs">
+      <div className="max-w-md rounded-lg border border-border bg-card p-7">
         {mode !== "reset" ? (
           <>
             <Button variant="outline" className="w-full" onClick={google}>Continuer avec Google</Button>

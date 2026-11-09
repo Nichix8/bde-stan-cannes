@@ -10,9 +10,9 @@ import { getSupabase } from "@/lib/supabase";
 export const Route = createFileRoute("/reset-password")({
   head: () => ({
     meta: [
-      { title: "Nouveau mot de passe — BDE Stan Cannes" },
+      { title: "Nouveau mot de passe · BDE Stan Cannes" },
       { name: "description", content: "Choisis un nouveau mot de passe pour ton compte élève." },
-      { property: "og:title", content: "Nouveau mot de passe — BDE Stan Cannes" },
+      { property: "og:title", content: "Nouveau mot de passe · BDE Stan Cannes" },
       { property: "og:description", content: "Choisis un nouveau mot de passe pour ton compte élève." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -26,7 +26,7 @@ function Reset() {
   const [pw, setPw] = useState("");
   const navigate = useNavigate();
   return (
-    <ModuleShell index="00" eyebrow="Espace élèves" title="Nouveau mot de passe">
+    <ModuleShell title="Nouveau mot de passe">
       <form
         className="workspace-panel max-w-md space-y-4 border border-border bg-card p-6"
         onSubmit={async (e) => {

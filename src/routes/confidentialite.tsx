@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { LegalPage, type LegalSection } from "@/components/bde/LegalPage";
 
-const T = "Politique de confidentialité — BDE Stan Cannes";
+const T = "Politique de confidentialité · BDE Stan Cannes";
 const D =
   "Cette politique explique quelles données sont traitées dans l'espace élèves du BDE Stanislas Cannes, pourquoi, pendant combien de temps et quels sont tes droits.";
 

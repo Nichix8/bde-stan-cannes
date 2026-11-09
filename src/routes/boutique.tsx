@@ -22,9 +22,9 @@ import {
 export const Route = createFileRoute("/boutique")({
   head: () => ({
     meta: [
-      { title: "Sweat BDE — Boutique BDE Stan Cannes" },
+      { title: "Sweat BDE · Boutique BDE Stan Cannes" },
       { name: "description", content: "Commande ton sweat BDE Stan : taille, surnom au dos et suivi de commande." },
-      { property: "og:title", content: "Sweat BDE — Boutique BDE Stan Cannes" },
+      { property: "og:title", content: "Sweat BDE · Boutique BDE Stan Cannes" },
       { property: "og:description", content: "Commande ton sweat BDE Stan : taille, surnom au dos et suivi de commande." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -57,10 +57,10 @@ function ShopPage() {
   });
 
   return (
-    <ModuleShell index="10" eyebrow="Boutique" title="Sweat BDE" intro="Choisis ta taille et ton surnom au dos. Le paiement se règle auprès du BDE ; ta commande avance ensuite étape par étape.">
+    <ModuleShell title="Sweat BDE" intro="Choisis ta taille et ton surnom au dos. Le paiement se règle auprès du BDE ; ta commande avance ensuite étape par étape.">
       {isLoading ? <p className="text-sm text-muted-foreground">Chargement…</p> : null}
       {!isLoading && !products.length ? (
-        <p className="rounded-2xl border border-dashed border-border p-8 text-sm text-muted-foreground">Les commandes ne sont pas encore ouvertes.</p>
+        <p className="rounded-lg border border-dashed border-border p-8 text-sm text-muted-foreground">Les commandes ne sont pas encore ouvertes.</p>
       ) : null}
       {products.map((p) => (
         <OrderForm key={p.id} product={p} canOrder={!!session && access === "approved"} signedIn={!!session} onDone={() => qc.invalidateQueries({ queryKey: ["my_orders"] })} />
@@ -103,11 +103,11 @@ function OrderForm({ product, canOrder, signedIn, onDone }: { product: HoodiePro
   }
 
   return (
-    <section className="grid gap-8 rounded-2xl border border-border/80 bg-card p-6 shadow-2xs md:grid-cols-[1fr_1.1fr]">
-      <div className="flex aspect-square items-center justify-center rounded-xl border border-border bg-muted/40">
+    <section className="grid gap-8 rounded-lg border border-border bg-card p-6 md:grid-cols-[1fr_1.1fr]">
+      <div className="flex aspect-square items-center justify-center rounded-lg border border-border bg-muted/40">
         <div className="text-center">
-          <p className="workspace-kicker text-muted-foreground">Dos du sweat</p>
-          <p className="font-display mt-4 break-all px-6 text-4xl font-bold uppercase tracking-wide">{nickname.trim() || "Ton surnom"}</p>
+          <p className="text-xs font-medium text-muted-foreground">Dos du sweat</p>
+          <p className="font-display mt-4 break-all px-6 text-4xl font-bold">{nickname.trim() || "Ton surnom"}</p>
           <p className="mt-2 text-sm text-muted-foreground">BDE STAN · {size}{color ? ` · ${color}` : ""}</p>
         </div>
       </div>
@@ -160,7 +160,7 @@ function OrderTracker({ order, product, onChange }: { order: HoodieOrderRow; pro
     onChange();
   }
   return (
-    <article className="rounded-2xl border border-border/80 bg-card p-5 shadow-2xs">
+    <article className="rounded-lg border border-border bg-card p-5">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <p className="font-medium">{product?.name ?? "Sweat"} · {order.size}{order.color ? ` · ${order.color}` : ""}{order.nickname ? ` · « ${order.nickname} »` : ""}</p>
         <p className="text-xs text-muted-foreground">Commandé le {new Date(order.created_at).toLocaleDateString("fr-FR")}</p>

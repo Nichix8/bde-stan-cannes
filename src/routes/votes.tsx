@@ -10,9 +10,9 @@ import { supabase } from "@/lib/supabase";
 export const Route = createFileRoute("/votes")({
   head: () => ({
     meta: [
-      { title: "Consultations & Votes — BDE Stan Cannes" },
+      { title: "Consultations & Votes · BDE Stan Cannes" },
       { name: "description", content: "Les scrutins et l'historique des votes du BDE Stanislas Cannes." },
-      { property: "og:title", content: "Consultations & Votes — BDE Stan Cannes" },
+      { property: "og:title", content: "Consultations & Votes · BDE Stan Cannes" },
       { property: "og:description", content: "Les scrutins et l'historique des votes du BDE Stanislas Cannes." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -42,7 +42,7 @@ function VotesPage() {
     return true;
   };
   return (
-    <ModuleShell index="02" eyebrow="Décisions" title="Consultations & Votes" intro="Scrutins officiels du BDE, votes des promotions et archives des décisions.">
+    <ModuleShell title="Consultations & Votes" intro="Scrutins officiels du BDE, votes des promotions et archives des décisions.">
       <div className="flex justify-end"><RadarModal onSubmit={submitRadar} /></div>
       <PollList />
     </ModuleShell>
