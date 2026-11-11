@@ -23,6 +23,7 @@ import { Route as ForumRouteImport } from './routes/forum'
 import { Route as GalerieRouteImport } from './routes/galerie'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as RessourcesRouteImport } from './routes/ressources'
+import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as StatsRouteImport } from './routes/stats'
 import { Route as VotesRouteImport } from './routes/votes'
 import { Route as AdminScannerRouteImport } from './routes/admin_.scanner'
@@ -99,6 +100,11 @@ const RessourcesRoute = RessourcesRouteImport.update({
   path: '/ressources',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
+  id: '/sitemap.xml',
+  path: '/sitemap.xml',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const StatsRoute = StatsRouteImport.update({
   id: '/stats',
   path: '/stats',
@@ -140,6 +146,7 @@ export interface FileRoutesByFullPath {
   '/galerie': typeof GalerieRoute
   '/reset-password': typeof ResetPasswordRoute
   '/ressources': typeof RessourcesRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/stats': typeof StatsRoute
   '/votes': typeof VotesRoute
   '/admin/scanner': typeof AdminScannerRoute
@@ -161,6 +168,7 @@ export interface FileRoutesByTo {
   '/galerie': typeof GalerieRoute
   '/reset-password': typeof ResetPasswordRoute
   '/ressources': typeof RessourcesRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/stats': typeof StatsRoute
   '/votes': typeof VotesRoute
   '/admin/scanner': typeof AdminScannerRoute
@@ -183,6 +191,7 @@ export interface FileRoutesById {
   '/galerie': typeof GalerieRoute
   '/reset-password': typeof ResetPasswordRoute
   '/ressources': typeof RessourcesRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/stats': typeof StatsRoute
   '/votes': typeof VotesRoute
   '/admin_/scanner': typeof AdminScannerRoute
@@ -206,6 +215,7 @@ export interface FileRouteTypes {
     | '/galerie'
     | '/reset-password'
     | '/ressources'
+    | '/sitemap.xml'
     | '/stats'
     | '/votes'
     | '/admin/scanner'
@@ -227,6 +237,7 @@ export interface FileRouteTypes {
     | '/galerie'
     | '/reset-password'
     | '/ressources'
+    | '/sitemap.xml'
     | '/stats'
     | '/votes'
     | '/admin/scanner'
@@ -248,6 +259,7 @@ export interface FileRouteTypes {
     | '/galerie'
     | '/reset-password'
     | '/ressources'
+    | '/sitemap.xml'
     | '/stats'
     | '/votes'
     | '/admin_/scanner'
@@ -270,6 +282,7 @@ export interface RootRouteChildren {
   GalerieRoute: typeof GalerieRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   RessourcesRoute: typeof RessourcesRoute
+  SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   StatsRoute: typeof StatsRoute
   VotesRoute: typeof VotesRoute
   AdminScannerRoute: typeof AdminScannerRoute
@@ -377,6 +390,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof RessourcesRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/sitemap.xml': {
+      id: '/sitemap.xml'
+      path: '/sitemap.xml'
+      fullPath: '/sitemap.xml'
+      preLoaderRoute: typeof SitemapDotxmlRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/stats': {
       id: '/stats'
       path: '/stats'
@@ -430,6 +450,7 @@ const rootRouteChildren: RootRouteChildren = {
   GalerieRoute: GalerieRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   RessourcesRoute: RessourcesRoute,
+  SitemapDotxmlRoute: SitemapDotxmlRoute,
   StatsRoute: StatsRoute,
   VotesRoute: VotesRoute,
   AdminScannerRoute: AdminScannerRoute,

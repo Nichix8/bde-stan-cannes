@@ -10,6 +10,7 @@ import { OlympiadesAdmin } from "@/components/bde/olympiades/OlympiadesAdmin";
 import { supabase } from "@/lib/supabase";
 
 export const Route = createFileRoute("/admin")({
+  staticData: { sitemap: false },
   validateSearch: (search: Record<string, unknown>): { tab?: Tab } => {
     const t = search["tab"];
     return TABS.some(([id]) => id === t) ? { tab: t as Tab } : {};

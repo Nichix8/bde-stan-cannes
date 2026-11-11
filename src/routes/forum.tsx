@@ -3,6 +3,7 @@ import { ModuleShell } from "@/components/bde/ModuleShell";
 import { ForumLayout } from "@/components/bde/forum/ForumLayout";
 
 export const Route = createFileRoute("/forum")({
+  staticData: { sitemap: true },
   head: () => ({
     meta: [
       { title: "Forum des élèves · BDE Stan Cannes" },

@@ -9,6 +9,7 @@ import { useAuth } from "@/lib/auth";
 import { supabase } from "@/lib/supabase";
 
 export const Route = createFileRoute("/votes")({
+  staticData: { sitemap: true },
   head: () => ({
     meta: [
       { title: "Consultations & Votes · BDE Stan Cannes" },

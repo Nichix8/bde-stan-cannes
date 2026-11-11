@@ -20,6 +20,7 @@ import {
 } from "@/lib/ticketing";
 
 export const Route = createFileRoute("/evenements")({
+  staticData: { sitemap: true },
   head: () => ({
     meta: [
       { title: "Olympiades 2A & Événements · BDE Stan Cannes" },

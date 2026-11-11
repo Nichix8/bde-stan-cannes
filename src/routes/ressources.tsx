@@ -3,6 +3,7 @@ import { ModuleShell } from "@/components/bde/ModuleShell";
 import { ResourceHub } from "@/components/bde/resources/ResourceHub";
 
 export const Route = createFileRoute("/ressources")({
+  staticData: { sitemap: true },
   head: () => ({
     meta: [
       { title: "Banque de ressources · BDE Stan Cannes" },

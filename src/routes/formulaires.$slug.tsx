@@ -11,6 +11,7 @@ import {
 } from "@/lib/olympiades";
 
 export const Route = createFileRoute("/formulaires/$slug")({
+  staticData: { sitemap: false },
   head: ({ params }) => ({
     meta: [
       { title: `Formulaire ${params.slug} · BDE Stan Cannes` },

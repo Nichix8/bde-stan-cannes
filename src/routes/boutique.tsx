@@ -20,6 +20,7 @@ import {
 } from "@/lib/ticketing";
 
 export const Route = createFileRoute("/boutique")({
+  staticData: { sitemap: true },
   head: () => ({
     meta: [
       { title: "Sweat BDE · Boutique BDE Stan Cannes" },

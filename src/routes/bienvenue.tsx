@@ -11,6 +11,7 @@ import { supabase } from "@/lib/supabase";
 import { tracks } from "@/lib/bde-modules-mock";
 
 export const Route = createFileRoute("/bienvenue")({
+  staticData: { sitemap: false },
   ssr: false,
   head: () => ({
     meta: [

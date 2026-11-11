@@ -8,6 +8,7 @@ import { ModuleShell } from "@/components/bde/ModuleShell";
 import { getSupabase } from "@/lib/supabase";
 
 export const Route = createFileRoute("/reset-password")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Nouveau mot de passe · BDE Stan Cannes" },

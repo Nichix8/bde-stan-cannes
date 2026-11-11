@@ -22,6 +22,7 @@ const TITLE = "Stats · BDE Stan Cannes";
 const DESC = "Tous les chiffres du BDE Stanislas Cannes : Olympiades, votes, événements, boutique, bien-être et ressources.";
 
 export const Route = createFileRoute("/stats")({
+  staticData: { sitemap: true },
   head: () => ({
     meta: [
       { title: TITLE },

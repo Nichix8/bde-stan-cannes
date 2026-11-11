@@ -20,6 +20,7 @@ export const PUBLIC_FORM_CATALOG = [
 ] as const;
 
 export const Route = createFileRoute("/formulaires/")({
+  staticData: { sitemap: true },
   head: () => ({
     meta: [
       { title: "Formulaires · BDE Stan Cannes" },

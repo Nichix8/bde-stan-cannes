@@ -10,6 +10,7 @@ import { supabase } from "@/lib/supabase";
 import { formatEventDate, formatPrice, TICKET_STATUS_LABEL, type EventRow, type TicketRow, type TierRow } from "@/lib/ticketing";
 
 export const Route = createFileRoute("/billets")({
+  staticData: { sitemap: false },
   ssr: false,
   beforeLoad: async () => {
     const { data } = await supabase.auth.getUser();

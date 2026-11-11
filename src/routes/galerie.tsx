@@ -4,6 +4,7 @@ import { DriveGallery } from "@/components/bde/gallery/DriveGallery";
 import { mockGallery } from "@/lib/bde-modules-mock";
 
 export const Route = createFileRoute("/galerie")({
+  staticData: { sitemap: true },
   head: () => ({
     meta: [
       { title: "Galerie photos · BDE Stan Cannes" },

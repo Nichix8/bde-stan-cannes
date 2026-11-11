@@ -6,6 +6,7 @@ const D =
   "Cette politique explique quelles données sont traitées dans l'espace élèves du BDE Stanislas Cannes, pourquoi, pendant combien de temps et quels sont tes droits.";
 
 export const Route = createFileRoute("/confidentialite")({
+  staticData: { sitemap: true },
   head: () => ({
     meta: [
       { title: T },

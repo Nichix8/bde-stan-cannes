@@ -16,6 +16,7 @@ import {
 import { supabase } from "@/lib/supabase";
 
 export const Route = createFileRoute("/")({
+  staticData: { sitemap: true },
   head: () => ({
     meta: [
       { title: "BDE Stan Cannes · Olympiades 2A, Votes & Ressources" },

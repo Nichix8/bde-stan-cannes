@@ -11,6 +11,7 @@ import { getSupabase } from "@/lib/supabase";
 import { tracks } from "@/lib/bde-modules-mock";
 
 export const Route = createFileRoute("/connexion")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Connexion · BDE Stan Cannes" },

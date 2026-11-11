@@ -4,6 +4,7 @@ import { ModuleShell } from "@/components/bde/ModuleShell";
 import { useAuth } from "@/lib/auth";
 
 export const Route = createFileRoute("/en-attente")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Compte en validation · BDE Stan Cannes" },
