@@ -6,6 +6,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { supabase } from "@/lib/supabase";
 import type { AccountStatus, Profile } from "@/lib/auth";
 import { verifyStudentInRoster } from "@/lib/student-roster";
+import { isBdeAdminMember } from "@/lib/bde-team";
 
 const labels: Record<AccountStatus, string> = { pending: "En attente", approved: "Validé", rejected: "Refusé" };
 
@@ -75,7 +76,7 @@ export function AccountsManager() {
   }
 
   const pending = data.filter((p) => p.status === "pending").length;
-  const adherentsCount = data.filter((p) => p.adhesion_status || verifyStudentInRoster(p.first_name, p.last_name).adhesionStatus).length;
+  const adherentsCount = data.filter((p) => p.adhesion_status || isBdeAdminMember(p.first_name, p.last_name) || verifyStudentInRoster(p.first_name, p.last_name).adhesionStatus).length;
 
   return (
     <div className="overflow-hidden rounded-2xl border border-border/80 bg-card shadow-2xs">
@@ -101,7 +102,8 @@ export function AccountsManager() {
         <TableBody>
           {data.map((p) => {
             const roster = verifyStudentInRoster(p.first_name, p.last_name);
-            const isAdh = Boolean(p.adhesion_status || roster.adhesionStatus);
+            const isBde = isBdeAdminMember(p.first_name, p.last_name);
+            const isAdh = Boolean(isBde || p.adhesion_status || roster.adhesionStatus);
             return (
               <TableRow key={p.id}>
                 <TableCell className="font-medium">
@@ -115,6 +117,9 @@ export function AccountsManager() {
                 <TableCell>{p.email}</TableCell>
                 <TableCell>{p.class_track ?? roster.classTrack ?? "—"}{p.age ? ` · ${p.age} ans` : ""}</TableCell>
                 <TableCell>
+                  {isBde ? (
+                    <span className="rounded bg-foreground px-2 py-0.5 text-xs font-medium text-background">Membre BDE</span>
+                  ) : (
                   <button
                     type="button"
                     onClick={() => toggleAdhesion(p.id, !p.adhesion_status)}
@@ -126,6 +131,7 @@ export function AccountsManager() {
                   >
                     {isAdh ? "Adhérent" : "Non-adhérent"}
                   </button>
+                  )}
                 </TableCell>
                 <TableCell>{labels[p.status]}</TableCell>
                 <TableCell className="space-x-2 text-right">
