@@ -11,8 +11,9 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { usePolls } from "@/hooks/use-bde-data";
 import { rowsToCsv, rowsToXlsx } from "@/lib/admin-exports";
 import { supabase } from "@/lib/supabase";
+import { isBdeAdminMember } from "@/lib/bde-team";
 
-type VoteRow = { id: string; name: string; track: string; member: boolean; option: string; date: string };
+type VoteRow = { id: string; name: string; track: string; member: boolean; bde: boolean; option: string; date: string };
 
 export function AdminPollManager() {
   const qc = useQueryClient();
@@ -49,7 +50,8 @@ export function AdminPollManager() {
           id: r.id,
           name: p ? `${p.first_name ?? ""} ${p.last_name ?? ""}`.trim() || "—" : "—",
           track: p?.class_track ?? "—",
-          member: p?.adhesion_status === true,
+          member: p?.adhesion_status === true || isBdeAdminMember(p?.first_name, p?.last_name),
+          bde: isBdeAdminMember(p?.first_name, p?.last_name),
           option: poll?.options.find((o) => o.id === r.option_id)?.label ?? "—",
           date: new Date(r.created_at).toLocaleString("fr-FR"),
         };
@@ -159,7 +161,7 @@ export function AdminPollManager() {
                     votes.map((v) => ({
                       Nom: v.name,
                       Classe: v.track,
-                      Adhérent: v.member ? "Oui" : "Non",
+                      Adhérent: v.bde ? "Membre BDE" : v.member ? "Oui" : "Non",
                       Vote: v.option,
                       Date: v.date,
                     })),
@@ -181,7 +183,7 @@ export function AdminPollManager() {
                     votes.map((v) => ({
                       Nom: v.name,
                       Classe: v.track,
-                      Adhérent: v.member ? "Oui" : "Non",
+                      Adhérent: v.bde ? "Membre BDE" : v.member ? "Oui" : "Non",
                       Vote: v.option,
                       Date: v.date,
                     })),
@@ -246,7 +248,7 @@ export function AdminPollManager() {
                           : "bg-muted text-muted-foreground"
                       }`}
                     >
-                      {v.member ? "Adhérent" : "Non"}
+                      {v.bde ? "Membre BDE" : v.member ? "Adhérent" : "Non"}
                     </span>
                   </TableCell>
                   <TableCell>{v.option}</TableCell>

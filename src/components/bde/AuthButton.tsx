@@ -5,7 +5,7 @@ import { useAuth } from "@/lib/auth";
 import { signOut } from "@/lib/supabase";
 
 export function AuthButton() {
-  const { session, profile, isAdherent, loading } = useAuth();
+  const { session, profile, isAdherent, isBdeMember, loading } = useAuth();
   const navigate = useNavigate();
   if (loading) return null;
   if (!session)
@@ -21,7 +21,7 @@ export function AuthButton() {
       <span className="hidden text-muted-foreground sm:inline">{name}</span>
       {isAdherent ? (
         <span className="hidden rounded border border-primary/30 bg-primary/10 px-1.5 py-0.5 text-[11px] font-medium text-primary sm:inline-block">
-          Adhérent
+          {isBdeMember ? "Membre BDE" : "Adhérent"}
         </span>
       ) : null}
       <Button

@@ -63,7 +63,9 @@ export function EmptyState({ title, children, action }: { title: string; childre
   );
 }
 
-export function MemberBadge({ member }: { member: boolean }) {
+export function MemberBadge({ member, bde = false }: { member: boolean; bde?: boolean }) {
+  if (bde)
+    return <span className="inline-flex items-center rounded-md bg-foreground px-2 py-0.5 text-xs font-medium text-background">Membre BDE</span>;
   return member ? (
     <span className="inline-flex items-center rounded-md bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">Adhérent</span>
   ) : (

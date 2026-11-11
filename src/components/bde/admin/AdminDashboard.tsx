@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { MemberBadge } from "@/components/bde/ModuleShell";
+import { isBdeAdminMember } from "@/lib/bde-team";
 import { useAdminMetrics } from "@/hooks/use-bde-data";
 import { rowsToCsv, rowsToXlsx, type ExportRow } from "@/lib/admin-exports";
 import { mockHoodieOrders, type HoodieOrder } from "@/lib/bde-modules-mock";
@@ -199,7 +200,7 @@ export function ExportManager({ orders = mockHoodieOrders }: { orders?: HoodieOr
                     <TableCell className="text-xs text-muted-foreground">{p.email}</TableCell>
                     <TableCell>{p.class_track ?? "—"}</TableCell>
                     <TableCell>
-                      <MemberBadge member={p.adhesion_status === true} />
+                      <MemberBadge member={p.adhesion_status === true} bde={isBdeAdminMember(p.first_name, p.last_name)} />
                     </TableCell>
                     <TableCell className="capitalize">{p.status}</TableCell>
                   </TableRow>

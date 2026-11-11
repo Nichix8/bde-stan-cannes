@@ -32,6 +32,7 @@ type AuthState = {
   profile: Profile | null;
   isAdmin: boolean;
   isAdherent: boolean;
+  isBdeMember: boolean;
   access: VoteAccess;
   refresh: () => Promise<void>;
 };
@@ -42,6 +43,7 @@ const AuthContext = createContext<AuthState>({
   profile: null,
   isAdmin: false,
   isAdherent: false,
+  isBdeMember: false,
   access: "anonymous",
   refresh: async () => {},
 });
@@ -138,7 +140,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     session,
     profile,
     isAdmin,
-    isAdherent: Boolean(profile?.adhesion_status),
+    isAdherent: Boolean(profile?.adhesion_status) || isBdeAdminMember(profile?.first_name, profile?.last_name),
+    isBdeMember: isBdeAdminMember(profile?.first_name, profile?.last_name),
     access: voteAccess(!!session, profile?.status),
     refresh: () => sync(session),
   };
