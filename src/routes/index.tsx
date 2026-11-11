@@ -132,7 +132,7 @@ function BentoDashboard() {
                 Olympiades 2e Année
               </h1>
               <p className="mt-6 max-w-xl text-pretty text-lg leading-relaxed text-muted-foreground">
-                5 classes (BTS, ECG, PCSI, MPSI, BL), 5 épreuves (Volley 4v4 21 pts, Foot 5v5, Basket 4v4, Tir à la corde, Grand Relais), min. 2 filles par équipe, barème 3 / 1 / 0 pts.{" "}
+                5 classes, 5 épreuves.{" "}
                 <span className="inline-flex items-center gap-1 whitespace-nowrap">
                   <MapPin className="size-4" /> {OLYMPIADES_EVENT_META.venueLabel.split("(")[0]?.trim()}
                 </span>
