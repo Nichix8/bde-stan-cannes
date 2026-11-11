@@ -346,286 +346,113 @@ function BentoDashboard() {
     }
   };
 
-  const mainBlocks = sortBlocksByPriority([
-    {
-      id: "olympiades",
-      priority: DEFAULT_BENTO_BLOCK_CONFIGS.olympiades.priority,
-      render: () => (
-        <div className="rounded-lg border border-border bg-card p-5">
-          <div className="flex flex-col gap-4">
-            <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
-              <div>
-                <h2 className="font-heading text-lg font-semibold text-foreground sm:text-xl">
-                  Olympiades 2e Année · MP, PSI, ECG2, BL2, STS2
-                </h2>
-                <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                  <span className="inline-flex items-center rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">
-                    Samedi 21 novembre · 13h00 à 18h30
-                  </span>
-                  <span className="inline-flex items-center rounded-md border border-border bg-muted/50 px-2 py-0.5 text-[11px] font-medium text-foreground">
-                    5 filières · 6 épreuves · 500 pts
-                  </span>
-                  <span className="inline-flex items-center gap-1">
-                    <MapPin className="size-3.5 shrink-0" />{" "}
-                    {OLYMPIADES_EVENT_META.venueLabel}
-                  </span>
-                </div>
-              </div>
-
-              <div className="text-left sm:shrink-0 sm:text-right">
-                <p className="text-xs font-medium text-muted-foreground">
-                  Pack Athlète (Talón Plata inclus)
-                </p>
-                <p className="text-sm font-semibold tabular-nums text-foreground">
-                  3 €{" "}
-                  <span className="text-xs font-normal text-muted-foreground">
-                    (adh.)
-                  </span>{" "}
-                  · 5 €{" "}
-                  <span className="text-xs font-normal text-muted-foreground">
-                    (non-adh.)
-                  </span>
-                </p>
-              </div>
-            </div>
-
-            {/* Live Standings Bar */}
-            <div className="rounded-lg border border-border bg-muted/30 p-3">
-              <div className="mb-2 flex items-center justify-between text-xs">
-                <span className="font-semibold text-foreground">
-                  Classement Général Live (/500 pts)
-                </span>
-                <span className="text-[11px] tabular-nums text-muted-foreground">
-                  {completedMatches}/{state.matches.length} matchs joués
-                </span>
-              </div>
-              <div className="grid grid-cols-5 gap-2">
-                {standings.map((r) => (
-                  <div
-                    key={r.team}
-                    className="rounded-md border border-border bg-card px-2 py-2 text-center"
-                  >
-                    <div className="text-xs font-semibold tabular-nums text-foreground">
-                      #{r.rank} {r.team}
-                    </div>
-                    <div className="mt-0.5 text-xs font-bold tabular-nums text-primary">
-                      {r.totalPts}{" "}
-                      <span className="font-normal text-muted-foreground">
-                        pts
-                      </span>
-                    </div>
-                    <div className="text-[10px] tabular-nums text-muted-foreground">
-                      {r.meta.studentsCount} él.
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-              <div className="flex flex-wrap items-center gap-2">
-                <Button
-                  asChild
-                  size="sm"
-                  className="rounded-md bg-foreground text-xs font-semibold text-background transition-transform duration-150 ease-out hover:opacity-90 active:scale-[0.98]"
-                >
-                  <Link to="/evenements">Scores Live & Formulaires →</Link>
-                </Button>
-                <Button
-                  onClick={downloadOlympiadesIcs}
-                  variant="outline"
-                  size="sm"
-                  className="rounded-md text-xs font-semibold transition-transform duration-150 ease-out active:scale-[0.98]"
-                >
-                  <Calendar className="mr-1.5 size-3.5" /> .ics
-                </Button>
-              </div>
-              <span className="text-[11px] text-muted-foreground">
-                Foot 5v5 · Basket 4v4 · Volley 6v6 · Ping-Pong · Relais 4x100m · Corde
-              </span>
-            </div>
-          </div>
-        </div>
-      ),
-    },
-    {
-      id: "poll",
-      priority: DEFAULT_BENTO_BLOCK_CONFIGS.poll.priority,
-      render: () => (
-        <div
-          id="sondages"
-          className="scroll-mt-24 rounded-lg border border-border bg-card p-5"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
-            <h2 className="text-sm font-semibold text-foreground">
-              Consultations & Votes
-            </h2>
-            <Link
-              to="/votes"
-              className="text-xs font-semibold text-foreground underline underline-offset-4 hover:opacity-80"
-            >
-              Tous les scrutins →
-            </Link>
-          </div>
-          <div className="mt-4">
-            <PollList limit={1} />
-          </div>
-        </div>
-      ),
-    },
-  ]);
-
-  const sidebarBlocks = sortBlocksByPriority([
-    {
-      id: "next_event",
-      priority: DEFAULT_BENTO_BLOCK_CONFIGS.next_event.priority,
-      render: () => (
-        <div className="rounded-lg border border-border bg-card p-5">
-          <div className="flex items-center justify-between border-b border-border pb-3">
-            <h2 className="text-sm font-semibold text-foreground">
-              Formulaires Olympiades
-            </h2>
-            <span className="rounded-md border border-primary/30 bg-primary/10 px-2 py-0.5 text-xs font-semibold tabular-nums text-primary">
-              21 nov.
-            </span>
-          </div>
-
-          <div className="mt-3 space-y-2.5 text-xs">
-            <div className="rounded-md border border-border bg-muted/30 p-3">
-              <p className="font-semibold text-foreground">
-                1. Bénévoles & Arbitres 1A (MPSI, PCSI, ECG1, BL1, STS1)
-              </p>
-              <p className="mt-0.5 text-muted-foreground">
-                6 divisions SEVEN (Arbitrage, Son, Point de Vente, Buvette). Repas Talón de Plata offert.
-              </p>
-            </div>
-            <div className="rounded-md border border-border bg-muted/30 p-3">
-              <p className="font-semibold text-foreground">
-                2. Capitaines 2A (MP, PSI, ECG2, BL2, STS2)
-              </p>
-              <p className="mt-0.5 text-muted-foreground">
-                Enregistrement des référents par sport et du quatuor Relais 4x100m.
-              </p>
-            </div>
-          </div>
-
-          <div className="mt-4">
-            <Button
-              asChild
-              variant="outline"
-              size="sm"
-              className="w-full rounded-md text-xs font-semibold transition-transform duration-150 ease-out active:scale-[0.98]"
-            >
-              <Link to="/evenements">Remplir un formulaire →</Link>
-            </Button>
-          </div>
-        </div>
-      ),
-    },
-    {
-      id: "wellbeing",
-      priority: DEFAULT_BENTO_BLOCK_CONFIGS.wellbeing.priority,
-      render: () => (
-        <div className="rounded-lg border border-border bg-card p-5">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <Heart className="size-4 text-foreground" />
-              <h2 className="text-sm font-semibold text-foreground">
-                Pouls de la Semaine
-              </h2>
-            </div>
-            <span className="text-xs font-semibold tabular-nums text-muted-foreground">
-              {averageScore !== null ? `${averageScore} / 5` : "Ouvert"}
-            </span>
-          </div>
-
-          <div className="mt-3 flex justify-between gap-1.5">
-            {[
-              { score: 1, label: "Tendu" },
-              { score: 2, label: "Difficile" },
-              { score: 3, label: "Moyen" },
-              { score: 4, label: "Bien" },
-              { score: 5, label: "Top" },
-            ].map((m) => (
-              <button
-                key={m.score}
-                type="button"
-                disabled={submitted}
-                onClick={() => handleScore(m.score)}
-                className="flex flex-1 flex-col items-center rounded-md border border-border bg-background py-2 text-center transition-colors hover:border-foreground/50 hover:bg-muted active:scale-[0.98] disabled:opacity-50"
-              >
-                <span className="text-sm font-semibold tabular-nums text-foreground">
-                  {m.score}
-                </span>
-                <span className="text-[10px] text-muted-foreground">
-                  {m.label}
-                </span>
-              </button>
-            ))}
-          </div>
-          {submitted ? (
-            <p className="mt-2 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
-              Note enregistrée pour cette semaine.
-            </p>
-          ) : null}
-        </div>
-      ),
-    },
-    {
-      id: "reperes",
-      priority: DEFAULT_BENTO_BLOCK_CONFIGS.reperes.priority,
-      render: () => (
-        <div className="rounded-lg border border-border bg-muted/30 p-4 text-xs">
-          <p className="font-semibold text-foreground">
-            Repères Opérationnels
-          </p>
-          <ul className="mt-2 space-y-1.5 text-muted-foreground">
-            <li>
-              • <strong>Check-in 2A</strong> : Samedi 21 nov. à 13h00 par couleur de filière.
-            </li>
-            <li>
-              • <strong>Buvette Talons</strong> : Bronce (1,50 €), Plata (3,50 €), Oro (6,00 €) au Point de Vente Principal.
-            </li>
-            <li>
-              • <strong>Pulls de Promo</strong> : Précommandes ouvertes dans l'onglet Boutique.
-            </li>
-          </ul>
-        </div>
-      ),
-    },
-  ]);
+  const moods = [
+    { score: 1, label: "Tendu" },
+    { score: 2, label: "Difficile" },
+    { score: 3, label: "Moyen" },
+    { score: 4, label: "Bien" },
+    { score: 5, label: "Top" },
+  ];
 
   return (
-    <section className="border-b border-border bg-background py-10 sm:py-14">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="mb-5 flex flex-col gap-1 border-b border-border pb-4 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <h1 className="font-heading text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-              Olympiades 2e Année · Samedi 21 Novembre
-            </h1>
-            <p className="mt-1 text-xs text-muted-foreground">
-              BDE Stanislas Cannes · Mandat 2026–2027
-            </p>
+    <>
+      <section className="border-b border-border bg-background">
+        <div className="mx-auto max-w-7xl px-4 pb-16 pt-16 sm:px-6 sm:pb-24 sm:pt-24 lg:px-8">
+          <div className="reveal grid gap-10 lg:grid-cols-12 lg:items-end">
+            <div className="lg:col-span-8">
+              <p className="text-sm font-medium text-muted-foreground">
+                Samedi 21 novembre · 13h00 – 18h30
+              </p>
+              <h1 className="mt-4 text-balance font-heading text-5xl font-semibold leading-[1.02] tracking-[-0.03em] text-foreground sm:text-7xl">
+                Olympiades 2e Année
+              </h1>
+              <p className="mt-6 max-w-xl text-pretty text-lg leading-relaxed text-muted-foreground">
+                Cinq filières, six épreuves, 500 points à gagner.{" "}
+                <span className="inline-flex items-center gap-1 whitespace-nowrap">
+                  <MapPin className="size-4" /> {OLYMPIADES_EVENT_META.venueLabel.split("(")[0]?.trim()}
+                </span>
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-3 lg:col-span-4 lg:justify-end">
+              <Button asChild size="lg" className="press rounded-full px-6">
+                <Link to="/evenements">
+                  Scores et formulaires <ArrowRight className="ml-1 size-4" />
+                </Link>
+              </Button>
+              <Button
+                onClick={downloadOlympiadesIcs}
+                variant="ghost"
+                size="lg"
+                className="press rounded-full px-5 text-muted-foreground"
+              >
+                <Calendar className="mr-1.5 size-4" /> Ajouter au calendrier
+              </Button>
+            </div>
           </div>
-          <p className="max-w-sm text-xs text-muted-foreground">
-            Scores en direct sur 500 points, planning des 40 matchs et formulaires Bénévoles 1A / Capitaines 2A.
-          </p>
-        </div>
 
-        <div className="grid gap-4 lg:grid-cols-12">
-          <div className="space-y-4 lg:col-span-7">
-            {mainBlocks.map((block) => (
-              <div key={block.id}>{block.render()}</div>
-            ))}
-          </div>
-          <div className="space-y-4 lg:col-span-5">
-            {sidebarBlocks.map((block) => (
-              <div key={block.id}>{block.render()}</div>
-            ))}
+          <div className="reveal mt-16 sm:mt-20" style={{ animationDelay: "80ms" }}>
+            <div className="flex items-baseline justify-between border-b border-border pb-3 text-sm">
+              <span className="font-medium text-foreground">Classement en direct</span>
+              <span className="tabular-nums text-muted-foreground">
+                {completedMatches}/{state.matches.length} matchs
+              </span>
+            </div>
+            <ol className="grid grid-cols-5 divide-x divide-border">
+              {standings.map((r) => (
+                <li key={r.team} className="px-2 py-6 text-center sm:px-4">
+                  <div className="text-xs tabular-nums text-muted-foreground">#{r.rank}</div>
+                  <div className="mt-1 text-base font-semibold text-foreground sm:text-lg">{r.team}</div>
+                  <div className="mt-2 font-heading text-2xl font-semibold tabular-nums text-foreground sm:text-4xl">
+                    {r.totalPts}
+                  </div>
+                </li>
+              ))}
+            </ol>
           </div>
         </div>
-      </div>
-    </section>
+      </section>
+
+      <section className="border-b border-border bg-card">
+        <div className="mx-auto grid max-w-7xl gap-16 px-4 py-16 sm:px-6 sm:py-24 lg:grid-cols-12 lg:px-8">
+          <div id="sondages" className="reveal scroll-mt-24 lg:col-span-7">
+            <div className="flex items-baseline justify-between">
+              <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">Le vote du moment</h2>
+              <Link to="/votes" className="text-sm text-muted-foreground hover:text-foreground">
+                Tous les votes →
+              </Link>
+            </div>
+            <div className="mt-8">
+              <PollList limit={1} />
+            </div>
+          </div>
+
+          <div className="reveal lg:col-span-5" style={{ animationDelay: "80ms" }}>
+            <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">Ta semaine ?</h2>
+            <p className="mt-3 text-muted-foreground">
+              Une note anonyme, pour que le BDE sache comment va la prépa.
+              {averageScore !== null ? ` Moyenne : ${averageScore}/5.` : ""}
+            </p>
+            <div className="mt-8 grid grid-cols-5 gap-2">
+              {moods.map((m) => (
+                <button
+                  key={m.score}
+                  type="button"
+                  disabled={submitted}
+                  onClick={() => handleScore(m.score)}
+                  className="press flex flex-col items-center rounded-xl border border-border bg-background py-4 transition-colors hover:border-foreground/40 disabled:opacity-50"
+                >
+                  <span className="font-heading text-xl font-semibold tabular-nums">{m.score}</span>
+                  <span className="mt-1 text-[11px] text-muted-foreground">{m.label}</span>
+                </button>
+              ))}
+            </div>
+            {submitted ? (
+              <p className="mt-3 text-sm text-muted-foreground">Merci, c'est noté pour cette semaine.</p>
+            ) : null}
+          </div>
+        </div>
+      </section>
+    </>
   );
 }
 
@@ -670,58 +497,28 @@ function AgendaSection() {
   ];
 
   return (
-    <section id="agenda" className="border-b border-border bg-card py-14 sm:py-20">
+    <section id="agenda" className="border-b border-border bg-background py-16 sm:py-24">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="flex flex-col gap-1 border-b border-border pb-3 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <h2 className="font-heading text-xl font-bold text-foreground sm:text-2xl">
-              Agenda des promotions
-            </h2>
-            <p className="mt-0.5 text-xs text-muted-foreground">
-              Calendrier officiel 2026–2027
-            </p>
-          </div>
-          <span className="text-xs text-muted-foreground">
-            Archivé : After-Class #1 Naya Club (15 oct.) · Journée de l'Élégance (5 nov.)
-          </span>
-        </div>
-
-        <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <h2 className="reveal text-2xl font-semibold tracking-tight sm:text-3xl">À venir</h2>
+        <ul className="reveal mt-8 divide-y divide-border border-y border-border">
           {milestones.map((m) => (
-            <Link
-              key={m.title}
-              to={m.href}
-              className={`flex flex-col justify-between rounded-lg border p-4 transition-colors ${
-                m.active
-                  ? "border-foreground bg-background"
-                  : "border-border bg-background/50 hover:border-foreground/40"
-              }`}
-            >
-              <div>
-                <div className="flex items-center justify-between">
-                  <span className="text-base font-bold tabular-nums text-foreground">
-                    {m.date}
+            <li key={m.title}>
+              <Link
+                to={m.href}
+                className="group grid grid-cols-[5.5rem_1fr_auto] items-baseline gap-4 py-6 sm:grid-cols-[9rem_1fr_auto] sm:gap-8"
+              >
+                <span className="font-heading text-lg font-semibold tabular-nums sm:text-xl">{m.date}</span>
+                <span>
+                  <span className="block text-lg font-medium text-foreground transition-colors group-hover:text-primary">
+                    {m.title}
                   </span>
-                  <span className="text-[11px] font-medium text-muted-foreground">
-                    {m.day}
-                  </span>
-                </div>
-                <h3 className="mt-2 font-heading text-sm font-semibold text-foreground">
-                  {m.title}
-                </h3>
-                <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                  {m.desc}
-                </p>
-              </div>
-
-              <div className="mt-3 border-t border-border/60 pt-2.5">
-                <span className="inline-flex items-center gap-1 text-xs font-semibold text-foreground">
-                  {m.badge} <ArrowRight className="size-3.5" />
+                  <span className="mt-1 block text-sm text-muted-foreground">{m.day}</span>
                 </span>
-              </div>
-            </Link>
+                <ArrowRight className="size-4 text-muted-foreground transition-transform duration-200 group-hover:translate-x-1" />
+              </Link>
+            </li>
           ))}
-        </div>
+        </ul>
       </div>
     </section>
   );
