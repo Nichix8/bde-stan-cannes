@@ -106,19 +106,24 @@ export function SiteHeader() {
 export function SiteFooter() {
   return (
     <footer className="border-t border-border bg-background">
-      <div className="mx-auto flex max-w-7xl flex-col gap-6 px-4 py-10 sm:px-6 md:flex-row md:items-end md:justify-between lg:px-8">
-        <div>
-          <BdeLogo variant="principal" className="size-9" />
-          <p className="mt-3 text-sm text-muted-foreground">BDE Stanislas Cannes · Mandat 2026–2027</p>
+      <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+        <p className="max-w-[75ch] text-sm leading-relaxed text-muted-foreground">
+          <span className="font-medium text-foreground">BDE Stan Cannes</span> est l'espace en ligne du Bureau des Élèves de Stanislas Cannes : événements, billets, votes, boutique et ressources pour les élèves. Consultable sans compte ; la connexion (email ou Google) sert seulement à voter et réserver.
+        </p>
+        <div className="mt-8 flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
+          <div>
+            <BdeLogo variant="principal" className="size-9" />
+            <p className="mt-3 text-sm text-muted-foreground">BDE Stanislas Cannes · Mandat 2026–2027</p>
+          </div>
+          <nav className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-muted-foreground" aria-label="Liens de bas de page">
+            <a href="https://instagram.com/bdestancannes" target="_blank" rel="noreferrer" className="hover:text-foreground">
+              Instagram
+            </a>
+            <Link to="/stats" className="hover:text-foreground">Stats</Link>
+            <Link to="/conditions" className="hover:text-foreground">Conditions</Link>
+            <Link to="/confidentialite" className="hover:text-foreground">Confidentialité</Link>
+          </nav>
         </div>
-        <nav className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-muted-foreground" aria-label="Liens de bas de page">
-          <a href="https://instagram.com/bdestancannes" target="_blank" rel="noreferrer" className="hover:text-foreground">
-            Instagram
-          </a>
-          <Link to="/stats" className="hover:text-foreground">Stats</Link>
-          <Link to="/conditions" className="hover:text-foreground">Conditions</Link>
-          <Link to="/confidentialite" className="hover:text-foreground">Confidentialité</Link>
-        </nav>
       </div>
     </footer>
   );
