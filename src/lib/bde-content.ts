@@ -50,7 +50,7 @@ export interface QuickResource {
   href: string;
 }
 
-export interfaceFeedbackItem {
+export interface FeedbackItem {
   id: string;
   topic: "Cantine" | "Salles d'étude" | "Événements" | "Bien-être";
   title: string;
@@ -58,8 +58,6 @@ export interfaceFeedbackItem {
   summary: string;
   updatedAt: string;
 }
-
-export type FeedbackItem = interfaceFeedbackItem;
 
 export interface MandateAction {
   id: string;
