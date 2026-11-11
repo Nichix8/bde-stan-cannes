@@ -26,6 +26,8 @@ import { Route as RessourcesRouteImport } from './routes/ressources'
 import { Route as StatsRouteImport } from './routes/stats'
 import { Route as VotesRouteImport } from './routes/votes'
 import { Route as AdminScannerRouteImport } from './routes/admin_.scanner'
+import { Route as FormulairesIndexRouteImport } from './routes/formulaires.index'
+import { Route as FormulairesSlugRouteImport } from './routes/formulaires.$slug'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -112,6 +114,16 @@ const AdminScannerRoute = AdminScannerRouteImport.update({
   path: '/admin/scanner',
   getParentRoute: () => rootRouteImport,
 } as any)
+const FormulairesIndexRoute = FormulairesIndexRouteImport.update({
+  id: '/formulaires/',
+  path: '/formulaires/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FormulairesSlugRoute = FormulairesSlugRouteImport.update({
+  id: '/formulaires/$slug',
+  path: '/formulaires/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -131,6 +143,8 @@ export interface FileRoutesByFullPath {
   '/stats': typeof StatsRoute
   '/votes': typeof VotesRoute
   '/admin/scanner': typeof AdminScannerRoute
+  '/formulaires/$slug': typeof FormulairesSlugRoute
+  '/formulaires/': typeof FormulairesIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -150,6 +164,8 @@ export interface FileRoutesByTo {
   '/stats': typeof StatsRoute
   '/votes': typeof VotesRoute
   '/admin/scanner': typeof AdminScannerRoute
+  '/formulaires/$slug': typeof FormulairesSlugRoute
+  '/formulaires': typeof FormulairesIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -170,6 +186,8 @@ export interface FileRoutesById {
   '/stats': typeof StatsRoute
   '/votes': typeof VotesRoute
   '/admin_/scanner': typeof AdminScannerRoute
+  '/formulaires/$slug': typeof FormulairesSlugRoute
+  '/formulaires/': typeof FormulairesIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -191,6 +209,8 @@ export interface FileRouteTypes {
     | '/stats'
     | '/votes'
     | '/admin/scanner'
+    | '/formulaires/$slug'
+    | '/formulaires/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -210,6 +230,8 @@ export interface FileRouteTypes {
     | '/stats'
     | '/votes'
     | '/admin/scanner'
+    | '/formulaires/$slug'
+    | '/formulaires'
   id:
     | '__root__'
     | '/'
@@ -229,6 +251,8 @@ export interface FileRouteTypes {
     | '/stats'
     | '/votes'
     | '/admin_/scanner'
+    | '/formulaires/$slug'
+    | '/formulaires/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -249,6 +273,8 @@ export interface RootRouteChildren {
   StatsRoute: typeof StatsRoute
   VotesRoute: typeof VotesRoute
   AdminScannerRoute: typeof AdminScannerRoute
+  FormulairesSlugRoute: typeof FormulairesSlugRoute
+  FormulairesIndexRoute: typeof FormulairesIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -372,6 +398,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminScannerRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/formulaires/': {
+      id: '/formulaires/'
+      path: '/formulaires'
+      fullPath: '/formulaires/'
+      preLoaderRoute: typeof FormulairesIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/formulaires/$slug': {
+      id: '/formulaires/$slug'
+      path: '/formulaires/$slug'
+      fullPath: '/formulaires/$slug'
+      preLoaderRoute: typeof FormulairesSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -393,6 +433,8 @@ const rootRouteChildren: RootRouteChildren = {
   StatsRoute: StatsRoute,
   VotesRoute: VotesRoute,
   AdminScannerRoute: AdminScannerRoute,
+  FormulairesSlugRoute: FormulairesSlugRoute,
+  FormulairesIndexRoute: FormulairesIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

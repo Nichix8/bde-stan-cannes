@@ -48,10 +48,10 @@ function downloadOlympiadesIcs() {
     "BEGIN:VEVENT",
     "UID:olympiades-2a-20261121@bdestancannes.com",
     "DTSTAMP:20261109T120000Z",
-    "DTSTART:20261121T120000Z",
-    "DTEND:20261121T173000Z",
+    "DTSTART:20261121T123000Z",
+    "DTEND:20261121T163000Z",
     "SUMMARY:Olympiades 2e Annee BDE Stanislas",
-    "DESCRIPTION:Tournoi inter-filieres 2A (MP, PSI, ECG2, BL2, STS2) sur 500 points : Football 5v5, Basketball 4v4, Volleyball 6v6, Ping-Pong, Relais 4x100m, Tir a la corde.",
+    "DESCRIPTION:Tournoi inter-filieres 2A (MP, PSI, ECG2, BL2, STS2) - Arrivee 13h30 avec pancartes : Football 5v5, Volleyball 4v4, Basketball 4v4, Relais 4x100m, Tir a la corde. Min. 2 filles par equipe.",
     "LOCATION:Complexe Sportif Stanislas Cannes",
     "END:VEVENT",
     "END:VCALENDAR",
@@ -126,13 +126,13 @@ function BentoDashboard() {
           <div className="reveal grid gap-10 lg:grid-cols-12 lg:items-end">
             <div className="lg:col-span-8">
               <p className="text-sm font-medium text-muted-foreground">
-                Samedi 21 novembre · 13h00 – 18h30
+                Samedi 21 novembre · 13h30 – 17h30 (Arrivée 13h30 avec pancartes)
               </p>
               <h1 className="mt-4 text-balance font-heading text-5xl font-semibold leading-[1.02] tracking-[-0.03em] text-foreground sm:text-7xl">
                 Olympiades 2e Année
               </h1>
               <p className="mt-6 max-w-xl text-pretty text-lg leading-relaxed text-muted-foreground">
-                Cinq filières, six épreuves, 500 points à gagner.{" "}
+                5 classes (MP, PSI, ECG2, BL2, STS2), 5 sports (Foot 5v5, Volley 4v4, Basket 4v4, Relais 4x100m, Tir à la corde), min. 2 filles par équipe.{" "}
                 <span className="inline-flex items-center gap-1 whitespace-nowrap">
                   <MapPin className="size-4" /> {OLYMPIADES_EVENT_META.venueLabel.split("(")[0]?.trim()}
                 </span>
@@ -141,7 +141,12 @@ function BentoDashboard() {
             <div className="flex flex-wrap gap-3 lg:col-span-4 lg:justify-end">
               <Button asChild size="lg" className="press rounded-full px-6">
                 <Link to="/evenements">
-                  Scores et formulaires <ArrowRight className="ml-1 size-4" />
+                  Scores et organisation <ArrowRight className="ml-1 size-4" />
+                </Link>
+              </Button>
+              <Button asChild variant="outline" size="lg" className="press rounded-full px-5">
+                <Link to="/formulaires/$slug" params={{ slug: "benevoles" }}>
+                  Formulaire bénévoles
                 </Link>
               </Button>
               <Button
@@ -150,7 +155,7 @@ function BentoDashboard() {
                 size="lg"
                 className="press rounded-full px-5 text-muted-foreground"
               >
-                <Calendar className="mr-1.5 size-4" /> Ajouter au calendrier
+                <Calendar className="mr-1.5 size-4" /> Calendrier (.ics)
               </Button>
             </div>
           </div>
@@ -225,9 +230,9 @@ function AgendaSection() {
   const milestones = [
     {
       date: "21 nov.",
-      day: "Samedi · 13h00",
+      day: "Samedi · 13h30",
       title: "Olympiades 2e Année",
-      desc: "MP, PSI, ECG2, BL2, STS2 (160 élèves). Foot 5v5, Basket 4v4, Volley 6v6, Ping-Pong, Relais 4x100m, Tir à la corde.",
+      desc: "MP, PSI, ECG2, BL2, STS2 (160 élèves). Foot 5v5, Volley 4v4, Basket 4v4, Relais 4x100m, Tir à la corde.",
       active: true,
       badge: "Scores & Formulaires",
       href: "/evenements",

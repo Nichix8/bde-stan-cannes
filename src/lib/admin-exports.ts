@@ -75,6 +75,19 @@ export function rowsToCsv(rows: ExportRow[]): string {
     .join("\r\n")}`;
 }
 
+export function downloadCsv(filename: string, rows: ExportRow[]): void {
+  const csvContent = rowsToCsv(rows.length > 0 ? rows : [{ Info: "Aucune donnee" }]);
+  if (typeof window !== "undefined" && typeof URL.createObjectURL === "function") {
+    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+}
+
 export function rowsToXlsx(rows: ExportRow[]): Uint8Array {
   const sheet = XLSX.utils.json_to_sheet(rows);
   const workbook = XLSX.utils.book_new();

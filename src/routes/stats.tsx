@@ -113,9 +113,9 @@ function StatsPage() {
 
 const SPORT_TABS: { code: OlympiadesSportCode; label: string }[] = [
   { code: "football", label: "Football" },
-  { code: "basketball", label: "Basket" },
   { code: "volleyball", label: "Volley" },
-  { code: "pingpong", label: "Ping-pong" },
+  { code: "basketball", label: "Basket" },
+  { code: "corde", label: "Tir à la corde" },
 ];
 
 function OlympiadesStats() {
@@ -135,7 +135,7 @@ function OlympiadesStats() {
   return (
     <section id="olympiades" className="scroll-mt-24">
       <SectionTitle title="Olympiades 2e année">
-        Cinq filières, six épreuves, 500 points. Le classement se met à jour à chaque match saisi par le BDE.
+        Cinq classes, cinq sports (Foot 5v5, Volley 4v4, Basket 4v4, Relais 4x100m, Tir à la corde), barème 2 / 1 / 0 pts.
       </SectionTitle>
 
       <div className="grid grid-cols-2 gap-x-6 gap-y-10 lg:grid-cols-4">
@@ -153,12 +153,10 @@ function OlympiadesStats() {
               <th className="py-3 pr-4 font-medium">Rang</th>
               <th className="py-3 pr-4 font-medium">Filière</th>
               <th className="py-3 pr-4 text-right font-medium">Foot</th>
-              <th className="py-3 pr-4 text-right font-medium">Basket</th>
               <th className="py-3 pr-4 text-right font-medium">Volley</th>
-              <th className="py-3 pr-4 text-right font-medium">Ping</th>
+              <th className="py-3 pr-4 text-right font-medium">Basket</th>
               <th className="py-3 pr-4 text-right font-medium">Relais</th>
               <th className="py-3 pr-4 text-right font-medium">Corde</th>
-              <th className="py-3 pr-4 text-right font-medium">Kop</th>
               <th className="py-3 text-right font-semibold text-foreground">Total</th>
             </tr>
           </thead>
@@ -170,7 +168,7 @@ function OlympiadesStats() {
                   <span className="font-semibold text-foreground">{r.team}</span>
                   <span className="ml-2 hidden text-muted-foreground md:inline">{r.meta.fullName}</span>
                 </td>
-                {[r.footballPts, r.basketballPts, r.volleyballPts, r.pingpongPts, r.relaisPts, r.cordePts, r.kopPts].map((v, i) => (
+                {[r.footballPts, r.volleyballPts, r.basketballPts, r.relaisPts, r.cordePts].map((v, i) => (
                   <td key={i} className="py-4 pr-4 text-right">{v}</td>
                 ))}
                 <td className="py-4 text-right font-heading text-xl font-semibold text-foreground">{r.totalPts}</td>

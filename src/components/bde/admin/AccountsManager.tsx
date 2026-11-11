@@ -1,21 +1,25 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { supabase } from "@/lib/supabase";
 import type { AccountStatus, Profile } from "@/lib/auth";
+import { verifyStudentInRoster } from "@/lib/student-roster";
 
 const labels: Record<AccountStatus, string> = { pending: "En attente", approved: "Validé", rejected: "Refusé" };
 
 export function AccountsManager() {
   const qc = useQueryClient();
+  const [syncing, setSyncing] = useState(false);
+
   const { data = [] } = useQuery<(Profile & { created_at?: string })[]>({
     queryKey: ["accounts"],
     queryFn: async () => {
       if (!supabase) return [];
       const { data, error } = await (supabase as any)
         .from("profiles")
-        .select("id,email,first_name,last_name,class_track,age,status,created_at")
+        .select("*")
         .order("created_at", { ascending: false });
       if (error) throw error;
       return data ?? [];
@@ -29,25 +33,108 @@ export function AccountsManager() {
     qc.invalidateQueries({ queryKey: ["accounts"] });
   }
 
+  async function toggleAdhesion(id: string, nextAdhesion: boolean) {
+    const { error } = await (supabase as any)
+      .from("profiles")
+      .update({ adhesion_status: nextAdhesion })
+      .eq("id", id);
+    if (error) return void toast.error(error.message);
+    toast.success(nextAdhesion ? "Statut Adhérent activé." : "Statut Adhérent retiré.");
+    qc.invalidateQueries({ queryKey: ["accounts"] });
+  }
+
+  async function syncWithOfficialRoster() {
+    if (!supabase) return;
+    setSyncing(true);
+    let updatedCount = 0;
+    for (const p of data) {
+      const m = verifyStudentInRoster(p.first_name, p.last_name);
+      if (!m.matched) continue;
+      const targetStatus: AccountStatus = p.status === "rejected" ? "rejected" : "approved";
+      const targetTrack = p.class_track || m.classTrack;
+      const targetAdh = Boolean(p.adhesion_status || m.adhesionStatus);
+      if (p.status !== targetStatus || p.class_track !== targetTrack || Boolean(p.adhesion_status) !== targetAdh) {
+        const { error } = await (supabase as any)
+          .from("profiles")
+          .update({
+            status: targetStatus,
+            class_track: targetTrack,
+            adhesion_status: targetAdh,
+          })
+          .eq("id", p.id);
+        if (!error) updatedCount++;
+      }
+    }
+    setSyncing(false);
+    qc.invalidateQueries({ queryKey: ["accounts"] });
+    toast.success(
+      updatedCount > 0
+        ? `${updatedCount} compte(s) synchronisé(s) avec la liste officielle (349 élèves).`
+        : "Tous les comptes inscrits sur la liste officielle sont déjà à jour."
+    );
+  }
+
   const pending = data.filter((p) => p.status === "pending").length;
+  const adherentsCount = data.filter((p) => p.adhesion_status || verifyStudentInRoster(p.first_name, p.last_name).adhesionStatus).length;
+
   return (
     <div className="overflow-hidden rounded-2xl border border-border/80 bg-card shadow-2xs">
-      <p className="border-b border-border/80 p-5 text-sm text-muted-foreground">{pending} demande(s) en attente</p>
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/80 p-5">
+        <p className="text-sm text-muted-foreground">
+          {pending} demande(s) en attente · {adherentsCount} adhérent(s) BDE · Liste officielle 349 élèves active (auto-acceptation)
+        </p>
+        <Button size="sm" variant="outline" disabled={syncing} onClick={syncWithOfficialRoster}>
+          {syncing ? "Synchronisation…" : "Synchroniser liste officielle"}
+        </Button>
+      </div>
       <Table>
-        <TableHeader><TableRow><TableHead>Nom</TableHead><TableHead>Email</TableHead><TableHead>Filière</TableHead><TableHead>Statut</TableHead><TableHead className="text-right">Actions</TableHead></TableRow></TableHeader>
+        <TableHeader>
+          <TableRow>
+            <TableHead>Nom</TableHead>
+            <TableHead>Email</TableHead>
+            <TableHead>Filière</TableHead>
+            <TableHead>Adhérent BDE</TableHead>
+            <TableHead>Statut</TableHead>
+            <TableHead className="text-right">Actions</TableHead>
+          </TableRow>
+        </TableHeader>
         <TableBody>
-          {data.map((p) => (
-            <TableRow key={p.id}>
-              <TableCell className="font-medium">{[p.first_name, p.last_name].filter(Boolean).join(" ") || "—"}</TableCell>
-              <TableCell>{p.email}</TableCell>
-              <TableCell>{p.class_track ?? "—"}{p.age ? ` · ${p.age} ans` : ""}</TableCell>
-              <TableCell>{labels[p.status]}</TableCell>
-              <TableCell className="space-x-2 text-right">
-                {p.status !== "approved" ? <Button size="sm" onClick={() => setStatus(p.id, "approved")}>Accepter</Button> : null}
-                {p.status !== "rejected" ? <Button size="sm" variant="outline" onClick={() => setStatus(p.id, "rejected")}>{p.status === "approved" ? "Révoquer" : "Refuser"}</Button> : null}
-              </TableCell>
-            </TableRow>
-          ))}
+          {data.map((p) => {
+            const roster = verifyStudentInRoster(p.first_name, p.last_name);
+            const isAdh = Boolean(p.adhesion_status || roster.adhesionStatus);
+            return (
+              <TableRow key={p.id}>
+                <TableCell className="font-medium">
+                  {[p.first_name, p.last_name].filter(Boolean).join(" ") || "—"}
+                  {roster.matched ? (
+                    <span className="ml-2 rounded border border-border px-1.5 py-0.5 text-[10px] text-muted-foreground">
+                      Liste officielle
+                    </span>
+                  ) : null}
+                </TableCell>
+                <TableCell>{p.email}</TableCell>
+                <TableCell>{p.class_track ?? roster.classTrack ?? "—"}{p.age ? ` · ${p.age} ans` : ""}</TableCell>
+                <TableCell>
+                  <button
+                    type="button"
+                    onClick={() => toggleAdhesion(p.id, !p.adhesion_status)}
+                    className={`rounded border px-2 py-0.5 text-xs font-medium transition-colors ${
+                      isAdh
+                        ? "border-primary/40 bg-primary/10 text-primary"
+                        : "border-border text-muted-foreground hover:text-foreground"
+                    }`}
+                  >
+                    {isAdh ? "Adhérent" : "Non-adhérent"}
+                  </button>
+                </TableCell>
+                <TableCell>{labels[p.status]}</TableCell>
+                <TableCell className="space-x-2 text-right">
+                  {p.status !== "approved" ? <Button size="sm" onClick={() => setStatus(p.id, "approved")}>Accepter</Button> : null}
+                  {p.status !== "rejected" ? <Button size="sm" variant="outline" onClick={() => setStatus(p.id, "rejected")}>{p.status === "approved" ? "Révoquer" : "Refuser"}</Button> : null}
+                </TableCell>
+              </TableRow>
+            );
+          })}
         </TableBody>
       </Table>
     </div>

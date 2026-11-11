@@ -205,17 +205,22 @@ drop policy if exists "approved share resource" on public.resources;
 create policy "approved share resource" on public.resources for insert to authenticated
   with check (public.is_approved(auth.uid()));
 
--- 8. Formulaires (commandes de pulls, etc.) : envoi par les connectés, lecture admin
-grant insert on public.form_submissions to authenticated;
+-- 8. Formulaires (bénévolat, capitaines, pulls, etc.) : envoi public (sans login requis) ou connecté, lecture admin
+alter table public.form_submissions alter column user_id drop not null;
+grant insert on public.form_submissions to anon, authenticated;
 grant select on public.form_submissions to authenticated;
 grant all on public.form_submissions to service_role;
 alter table public.form_submissions enable row level security;
 drop policy if exists "submit form" on public.form_submissions;
-create policy "submit form" on public.form_submissions for insert to authenticated
-  with check (user_id = auth.uid() and public.is_approved(auth.uid()));
+drop policy if exists "Public and users can submit forms" on public.form_submissions;
+create policy "Public and users can submit forms" on public.form_submissions for insert to anon, authenticated
+  with check (user_id is null or user_id = auth.uid());
 drop policy if exists "admin read submissions" on public.form_submissions;
 create policy "admin read submissions" on public.form_submissions for select to authenticated
   using (public.has_role(auth.uid(), 'admin'));
+
+-- 8b. Liste officielle des 349 étudiants (auto-approbation + statut adhérent privé) :
+-- Exécuter docs/sql/student-roster.sql dans le SQL Editor Supabase.
 
 -- 9. Premier admin : remplacez l'email, décommentez, puis exécutez (après vous être inscrit sur le site)
 -- insert into public.user_roles (user_id, role)

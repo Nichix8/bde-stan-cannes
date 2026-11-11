@@ -6,7 +6,7 @@ import {
   useOlympiadesState,
   useOlympiadesSubmissions,
 } from "@/hooks/use-bde-data";
-import { downloadWorkbook } from "@/lib/admin-exports";
+import { downloadCsv, downloadWorkbook } from "@/lib/admin-exports";
 import {
   computeGeneralStandings,
   computePoolStandings,
@@ -117,7 +117,7 @@ export function OlympiadesAdmin() {
       const saved = await saveOlympiadesState(draft, author);
       setDraft(saved);
       await queryClient.invalidateQueries({ queryKey: ["olympiades_state"] });
-      toast.success("Scores et classements Olympiades 2A publies en direct.");
+      toast.success("Scores et classements Olympiades 2A publiés en direct.");
     } catch (err: any) {
       toast.error(err?.message ?? "Erreur lors de la sauvegarde.");
     } finally {
@@ -131,25 +131,55 @@ export function OlympiadesAdmin() {
     const saved = await saveOlympiadesState(fresh, "Reset Admin");
     setDraft(saved);
     await queryClient.invalidateQueries({ queryKey: ["olympiades_state"] });
-    toast.success("Scores reinitialises a zero.");
+    toast.success("Scores réinitialisés à zéro.");
+  };
+
+  const handleExportVolunteersCsv = () => {
+    const rows = (submissions?.volunteers ?? []).map((v) => ({
+      Date: v.createdAt,
+      Prenom: v.firstName,
+      Nom: v.lastName,
+      Classe: v.classTrack,
+      Telephone: v.phone,
+      Poste_1: v.choice1,
+      Poste_2: v.choice2,
+      Creneau: v.shift,
+      Remarque: v.notes,
+    }));
+    downloadCsv("olympiades-2a-benevoles.csv", rows);
+    toast.success("CSV Bénévoles téléchargé.");
+  };
+
+  const handleExportCaptainsCsv = () => {
+    const rows = (submissions?.captains ?? []).map((c) => ({
+      Date: c.createdAt,
+      Classe: c.filiere,
+      Capitaine: c.captainName,
+      Telephone: c.captainPhone,
+      Football_5v5: c.footRef,
+      Volleyball_4v4: c.volleyRef,
+      Basketball_4v4: c.basketRef,
+      Relais_4x100m: c.relaisRunners,
+      Tir_a_la_corde: c.cordeSquad,
+    }));
+    downloadCsv("olympiades-2a-capitaines.csv", rows);
+    toast.success("CSV Capitaines téléchargé.");
   };
 
   const handleExportLiveXlsx = () => {
     downloadWorkbook("olympiades-2a-live-export.xlsx", [
       {
-        name: "Classement_500pts",
+        name: "Classement_General",
         rows: generalStandings.map((r) => ({
           Rang: r.rank,
-          Filiere: r.team,
+          Classe: r.team,
           Effectif: r.meta.studentsCount,
-          Football_100: r.footballPts,
-          Basketball_100: r.basketballPts,
-          Volleyball_100: r.volleyballPts,
-          PingPong_60: r.pingpongPts,
-          Relais_70: r.relaisPts,
-          TirCorde_50: r.cordePts,
-          BonusKop_20: r.kopPts,
-          Total_500: r.totalPts,
+          Pts_Football: r.footballPts,
+          Pts_Volleyball: r.volleyballPts,
+          Pts_Basketball: r.basketballPts,
+          Pts_Relais_4x100m: r.relaisPts,
+          Pts_Tir_Corde: r.cordePts,
+          Total_Points: r.totalPts,
         })),
       },
       {
@@ -157,28 +187,28 @@ export function OlympiadesAdmin() {
         rows: draft.matches.map((m) => ({
           ID: m.id,
           Sport: m.sport,
-          Serie: m.round,
+          Round: m.round,
           Horaire: m.slot,
           Equipe_A: m.teamA,
           Score_A: m.scoreA,
           Score_B: m.scoreB,
           Equipe_B: m.teamB,
-          Mixite_A: m.mixiteA ? "Oui" : "Non",
-          Mixite_B: m.mixiteB ? "Oui" : "Non",
+          Min2Filles_A: m.mixiteA ? "1" : "0",
+          Min2Filles_B: m.mixiteB ? "1" : "0",
           Statut: m.status,
         })),
       },
       {
-        name: "Benevoles_1A",
+        name: "Benevoles_Staff",
         rows: (submissions?.volunteers ?? []).map((v) => ({
           Date: v.createdAt,
           Prenom: v.firstName,
           Nom: v.lastName,
           Classe: v.classTrack,
           Telephone: v.phone,
-          Choix_1: v.choice1,
-          Choix_2: v.choice2,
-          Shift: v.shift,
+          Poste_1: v.choice1,
+          Poste_2: v.choice2,
+          Creneau: v.shift,
           Notes: v.notes,
         })),
       },
@@ -186,18 +216,28 @@ export function OlympiadesAdmin() {
         name: "Capitaines_2A",
         rows: (submissions?.captains ?? []).map((c) => ({
           Date: c.createdAt,
-          Filiere: c.filiere,
+          Classe: c.filiere,
           Capitaine: c.captainName,
           Telephone: c.captainPhone,
           Football: c.footRef,
-          Basketball: c.basketRef,
           Volleyball: c.volleyRef,
-          PingPong: c.pingRef,
+          Basketball: c.basketRef,
           Relais_4x100m: c.relaisRunners,
           Tir_Corde: c.cordeSquad,
         })),
       },
     ]);
+  };
+
+  const copyFormLink = (slug: string) => {
+    const url =
+      typeof window !== "undefined"
+        ? `${window.location.origin}/formulaires/${slug}`
+        : `/formulaires/${slug}`;
+    if (typeof navigator !== "undefined" && navigator.clipboard) {
+      void navigator.clipboard.writeText(url);
+    }
+    toast.success(`Lien copié : ${url}`);
   };
 
   return (
@@ -209,10 +249,24 @@ export function OlympiadesAdmin() {
             Gestion Live Olympiades 2A & Formulaires
           </h3>
           <p className="text-xs text-muted-foreground">
-            Samedi 21 novembre 2026 • Table de Marque
+            Départ 13h30 (Pancartes) · 5 Sports · Barème 2 / 1 / 0 pts · Min. 2 filles/équipe
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={handleExportVolunteersCsv}
+            className="rounded-md border border-border bg-secondary px-3 py-1.5 text-xs font-semibold text-foreground transition-colors hover:bg-muted active:scale-[0.98]"
+          >
+            Télécharger CSV Bénévoles
+          </button>
+          <button
+            type="button"
+            onClick={handleExportCaptainsCsv}
+            className="rounded-md border border-border bg-secondary px-3 py-1.5 text-xs font-semibold text-foreground transition-colors hover:bg-muted active:scale-[0.98]"
+          >
+            Télécharger CSV Capitaines
+          </button>
           <button
             type="button"
             onClick={handleExportLiveXlsx}
@@ -225,7 +279,7 @@ export function OlympiadesAdmin() {
             onClick={handleReset}
             className="rounded-md border border-border bg-background px-3 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground active:scale-[0.98]"
           >
-            Reinitialiser a 0
+            Réinitialiser à 0
           </button>
           <button
             type="button"
@@ -242,7 +296,7 @@ export function OlympiadesAdmin() {
       <div className="grid gap-3 sm:grid-cols-12 items-center">
         <div className="sm:col-span-9">
           <label className="mb-1 block text-xs font-medium text-muted-foreground">
-            Message / Annonce en direct (affiche sur l'accueil et la page Evenements)
+            Message / Annonce en direct (affiché sur l'accueil et Événements)
           </label>
           <input
             type="text"
@@ -281,14 +335,8 @@ export function OlympiadesAdmin() {
             className="flex items-center justify-between rounded border border-border bg-muted/20 px-3 py-2 text-xs tabular-nums"
           >
             <div className="flex items-center gap-1.5">
-              <span className="font-bold text-muted-foreground">
-                #{r.rank}
-              </span>
-              <span
-                className="text-sm font-semibold"
-              >
-                {r.team}
-              </span>
+              <span className="font-bold text-muted-foreground">#{r.rank}</span>
+              <span className="text-sm font-semibold">{r.team}</span>
             </div>
             <span className="text-sm font-bold text-primary">
               {r.totalPts} pts
@@ -308,7 +356,7 @@ export function OlympiadesAdmin() {
               : "bg-secondary text-muted-foreground hover:text-foreground"
           }`}
         >
-          1. Saisie des 40 Matchs de Poule
+          1. Saisie des Matchs (Foot / Volley / Basket / Corde)
         </button>
         <button
           type="button"
@@ -319,7 +367,7 @@ export function OlympiadesAdmin() {
               : "bg-secondary text-muted-foreground hover:text-foreground"
           }`}
         >
-          2. Relais 4x100m, Tir a la Corde & Bonus Kop
+          2. Relais 4x100m & Ajustements Points
         </button>
         <button
           type="button"
@@ -333,7 +381,10 @@ export function OlympiadesAdmin() {
               : "bg-secondary text-muted-foreground hover:text-foreground"
           }`}
         >
-          3. Inscriptions Formulaires ({(submissions?.volunteers.length ?? 0) + (submissions?.captains.length ?? 0)})
+          3. Réponses Formulaires & CSV (
+          {(submissions?.volunteers.length ?? 0) +
+            (submissions?.captains.length ?? 0)}
+          )
         </button>
       </div>
 
@@ -344,10 +395,10 @@ export function OlympiadesAdmin() {
             <div className="flex flex-wrap gap-1.5">
               {(
                 [
-                  { code: "football", label: "Football 5v5" },
-                  { code: "basketball", label: "Basketball 4v4" },
-                  { code: "volleyball", label: "Volleyball 6v6" },
-                  { code: "pingpong", label: "Ping-Pong Coupe Davis" },
+                  { code: "football", label: "Football (5v5 · 10 min)" },
+                  { code: "volleyball", label: "Volleyball (4v4 · 21 pts)" },
+                  { code: "basketball", label: "Basketball (4v4 · 10 min)" },
+                  { code: "corde", label: "Tir à la corde (5 équipes)" },
                 ] as const
               ).map((sp) => (
                 <button
@@ -379,11 +430,11 @@ export function OlympiadesAdmin() {
                 <tr>
                   <th className="px-2.5 py-2">Match</th>
                   <th className="px-2.5 py-2">Horaire</th>
-                  <th className="px-2.5 py-2 text-right">Equipe A</th>
+                  <th className="px-2.5 py-2 text-right">Équipe A</th>
                   <th className="px-2 py-2 text-center">Score A</th>
                   <th className="px-2 py-2 text-center">Score B</th>
-                  <th className="px-2.5 py-2">Equipe B</th>
-                  <th className="px-2 py-2 text-center">Mixite A/B</th>
+                  <th className="px-2.5 py-2">Équipe B</th>
+                  <th className="px-2 py-2 text-center">Min. 2 filles A/B</th>
                   <th className="px-2.5 py-2">Statut</th>
                 </tr>
               </thead>
@@ -459,9 +510,9 @@ export function OlympiadesAdmin() {
                         }
                         className="rounded border border-border bg-background px-2 py-1 text-xs"
                       >
-                        <option value="upcoming">A jouer</option>
+                        <option value="upcoming">À jouer</option>
                         <option value="live">En cours</option>
-                        <option value="completed">Termine</option>
+                        <option value="completed">Terminé</option>
                       </select>
                     </td>
                   </tr>
@@ -476,20 +527,18 @@ export function OlympiadesAdmin() {
       {activeSection === "piste" && (
         <div className="space-y-4">
           <p className="text-xs text-muted-foreground">
-            Saisissez les points de placement pour le Relais 4x100m (70/52/38/26/15), le Tir a la Corde (50/38/28/18/10) et le Bonus Kop & Fair-Play (20/15/10/5/0). Vous pouvez aussi forcer manuellement les points d'un sport collectif.
+            Saisissez les points du Relais 4x100m (8 / 6 / 4 / 2 / 0 pts, équivalent à 4, 3, 2, 1, 0 victoires à 2 pts) ou ajustez manuellement les points d'un sport.
           </p>
           <div className="overflow-x-auto rounded border border-border">
             <table className="w-full text-left text-xs tabular-nums">
               <thead className="border-b border-border bg-muted/30 text-[11px] font-medium text-muted-foreground">
                 <tr>
-                  <th className="px-3 py-2">Filiere</th>
-                  <th className="px-2.5 py-2">Relais 4x100m (/70)</th>
-                  <th className="px-2.5 py-2">Tir a la Corde (/50)</th>
-                  <th className="px-2.5 py-2">Bonus Kop (/20)</th>
-                  <th className="px-2.5 py-2">Foot Manuel (/100)</th>
-                  <th className="px-2.5 py-2">Basket Manuel (/100)</th>
-                  <th className="px-2.5 py-2">Volley Manuel (/100)</th>
-                  <th className="px-2.5 py-2">Ping Manuel (/60)</th>
+                  <th className="px-3 py-2">Classe</th>
+                  <th className="px-2.5 py-2">Relais 4x100m</th>
+                  <th className="px-2.5 py-2">Tir à la corde (Manuel)</th>
+                  <th className="px-2.5 py-2">Foot Manuel</th>
+                  <th className="px-2.5 py-2">Volley Manuel</th>
+                  <th className="px-2.5 py-2">Basket Manuel</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
@@ -504,56 +553,41 @@ export function OlympiadesAdmin() {
                           aria-label={`Relais ${f.code}`}
                           value={tb.relais}
                           onChange={(e) =>
-                            updateTrackBonus(f.code, "relais", Number(e.target.value))
+                            updateTrackBonus(
+                              f.code,
+                              "relais",
+                              Number(e.target.value),
+                            )
                           }
                           className="rounded border border-border bg-background px-2 py-1 text-xs"
                         >
-                          <option value={0}>0 pt (Non couru)</option>
-                          <option value={70}>1er : 70 pts</option>
-                          <option value={52}>2e : 52 pts</option>
-                          <option value={38}>3e : 38 pts</option>
-                          <option value={26}>4e : 26 pts</option>
-                          <option value={15}>5e : 15 pts</option>
-                        </select>
-                      </td>
-                      <td className="px-2.5 py-1.5">
-                        <select
-                          aria-label={`Corde ${f.code}`}
-                          value={tb.corde}
-                          onChange={(e) =>
-                            updateTrackBonus(f.code, "corde", Number(e.target.value))
-                          }
-                          className="rounded border border-border bg-background px-2 py-1 text-xs"
-                        >
-                          <option value={0}>0 pt (Non joue)</option>
-                          <option value={50}>1er : 50 pts</option>
-                          <option value={38}>2e : 38 pts</option>
-                          <option value={28}>3e : 28 pts</option>
-                          <option value={18}>4e : 18 pts</option>
-                          <option value={10}>5e : 10 pts</option>
-                        </select>
-                      </td>
-                      <td className="px-2.5 py-1.5">
-                        <select
-                          aria-label={`Kop ${f.code}`}
-                          value={tb.kop}
-                          onChange={(e) =>
-                            updateTrackBonus(f.code, "kop", Number(e.target.value))
-                          }
-                          className="rounded border border-border bg-background px-2 py-1 text-xs"
-                        >
-                          <option value={0}>0 pt</option>
-                          <option value={20}>1er : 20 pts</option>
-                          <option value={15}>2e : 15 pts</option>
-                          <option value={10}>3e : 10 pts</option>
-                          <option value={5}>4e : 5 pts</option>
+                          <option value={0}>0 pt (Non couru / 5e)</option>
+                          <option value={8}>1er : 8 pts</option>
+                          <option value={6}>2e : 6 pts</option>
+                          <option value={4}>3e : 4 pts</option>
+                          <option value={2}>4e : 2 pts</option>
                         </select>
                       </td>
                       <td className="px-2.5 py-1.5">
                         <input
                           type="number"
                           min={0}
-                          max={100}
+                          aria-label={`Corde ${f.code}`}
+                          value={tb.corde}
+                          onChange={(e) =>
+                            updateTrackBonus(
+                              f.code,
+                              "corde",
+                              Number(e.target.value) || 0,
+                            )
+                          }
+                          className="w-16 rounded border border-border bg-background px-2 py-1 text-xs tabular-nums"
+                        />
+                      </td>
+                      <td className="px-2.5 py-1.5">
+                        <input
+                          type="number"
+                          min={0}
                           value={mp.football}
                           onChange={(e) =>
                             updateManualSport(
@@ -569,23 +603,6 @@ export function OlympiadesAdmin() {
                         <input
                           type="number"
                           min={0}
-                          max={100}
-                          value={mp.basketball}
-                          onChange={(e) =>
-                            updateManualSport(
-                              f.code,
-                              "basketball",
-                              Number(e.target.value) || 0,
-                            )
-                          }
-                          className="w-16 rounded border border-border bg-background px-2 py-1 text-xs tabular-nums"
-                        />
-                      </td>
-                      <td className="px-2.5 py-1.5">
-                        <input
-                          type="number"
-                          min={0}
-                          max={100}
                           value={mp.volleyball}
                           onChange={(e) =>
                             updateManualSport(
@@ -601,12 +618,11 @@ export function OlympiadesAdmin() {
                         <input
                           type="number"
                           min={0}
-                          max={60}
-                          value={mp.pingpong}
+                          value={mp.basketball}
                           onChange={(e) =>
                             updateManualSport(
                               f.code,
-                              "pingpong",
+                              "basketball",
                               Number(e.target.value) || 0,
                             )
                           }
@@ -622,16 +638,47 @@ export function OlympiadesAdmin() {
         </div>
       )}
 
-      {/* SECTION 3: FORM SUBMISSIONS */}
+      {/* SECTION 3: FORM SUBMISSIONS & DIRECT LINKS */}
       {activeSection === "submissions" && (
         <div className="space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border bg-muted/20 p-3 text-xs">
+            <span className="font-medium text-foreground">
+              Liens directs à partager (sans connexion requise) :
+            </span>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => copyFormLink("benevoles")}
+                className="rounded border border-border bg-background px-2.5 py-1 font-semibold hover:bg-muted"
+              >
+                Copier /formulaires/benevoles
+              </button>
+              <button
+                type="button"
+                onClick={() => copyFormLink("capitaines")}
+                className="rounded border border-border bg-background px-2.5 py-1 font-semibold hover:bg-muted"
+              >
+                Copier /formulaires/capitaines
+              </button>
+            </div>
+          </div>
+
           <div>
-            <h4 className="mb-2 text-xs font-semibold text-foreground">
-              Benevoles & Arbitres 1A Inscrits ({submissions?.volunteers.length ?? 0})
-            </h4>
+            <div className="mb-2 flex items-center justify-between">
+              <h4 className="text-xs font-semibold text-foreground">
+                Bénévoles & Arbitres inscrits ({submissions?.volunteers.length ?? 0})
+              </h4>
+              <button
+                type="button"
+                onClick={handleExportVolunteersCsv}
+                className="rounded border border-border bg-background px-2.5 py-1 text-xs font-semibold hover:bg-muted"
+              >
+                Exporter CSV
+              </button>
+            </div>
             {(submissions?.volunteers.length ?? 0) === 0 ? (
               <p className="rounded border border-border bg-muted/20 p-3 text-xs text-muted-foreground">
-                Aucune inscription benevole pour le moment.
+                Aucune réponse bénévole pour le moment. Partagez /formulaires/benevoles !
               </p>
             ) : (
               <div className="overflow-x-auto rounded border border-border">
@@ -640,10 +687,10 @@ export function OlympiadesAdmin() {
                     <tr>
                       <th className="px-3 py-2">Nom</th>
                       <th className="px-3 py-2">Classe</th>
-                      <th className="px-3 py-2">Tel</th>
-                      <th className="px-3 py-2">Choix 1</th>
-                      <th className="px-3 py-2">Choix 2</th>
-                      <th className="px-3 py-2">Shift</th>
+                      <th className="px-3 py-2">Tél</th>
+                      <th className="px-3 py-2">Poste 1</th>
+                      <th className="px-3 py-2">Poste 2</th>
+                      <th className="px-3 py-2">Créneau</th>
                       <th className="px-3 py-2">Notes</th>
                     </tr>
                   </thead>
@@ -656,9 +703,13 @@ export function OlympiadesAdmin() {
                         <td className="px-3 py-2">{v.classTrack}</td>
                         <td className="px-3 py-2">{v.phone}</td>
                         <td className="px-3 py-2">{v.choice1}</td>
-                        <td className="px-3 py-2 text-muted-foreground">{v.choice2}</td>
+                        <td className="px-3 py-2 text-muted-foreground">
+                          {v.choice2}
+                        </td>
                         <td className="px-3 py-2">{v.shift}</td>
-                        <td className="px-3 py-2 text-muted-foreground">{v.notes || "-"}</td>
+                        <td className="px-3 py-2 text-muted-foreground">
+                          {v.notes || "-"}
+                        </td>
                       </tr>
                     ))}
                   </tbody>
@@ -668,36 +719,47 @@ export function OlympiadesAdmin() {
           </div>
 
           <div>
-            <h4 className="mb-2 text-xs font-semibold text-foreground">
-              Delegations Capitaines 2A ({submissions?.captains.length ?? 0})
-            </h4>
+            <div className="mb-2 flex items-center justify-between">
+              <h4 className="text-xs font-semibold text-foreground">
+                Délégations Capitaines 2A ({submissions?.captains.length ?? 0})
+              </h4>
+              <button
+                type="button"
+                onClick={handleExportCaptainsCsv}
+                className="rounded border border-border bg-background px-2.5 py-1 text-xs font-semibold hover:bg-muted"
+              >
+                Exporter CSV
+              </button>
+            </div>
             {(submissions?.captains.length ?? 0) === 0 ? (
               <p className="rounded border border-border bg-muted/20 p-3 text-xs text-muted-foreground">
-                Aucune feuille de delegation capitaine 2A soumise pour le moment.
+                Aucune feuille capitaine 2A soumise pour le moment. Partagez /formulaires/capitaines !
               </p>
             ) : (
               <div className="overflow-x-auto rounded border border-border">
                 <table className="w-full text-left text-xs tabular-nums">
                   <thead className="border-b border-border bg-muted/30 text-[11px] font-medium text-muted-foreground">
                     <tr>
-                      <th className="px-3 py-2">Filiere</th>
+                      <th className="px-3 py-2">Classe</th>
                       <th className="px-3 py-2">Capitaine</th>
-                      <th className="px-3 py-2">Tel</th>
-                      <th className="px-3 py-2">Foot / Basket / Volley</th>
-                      <th className="px-3 py-2">Ping / Relais / Corde</th>
+                      <th className="px-3 py-2">Tél</th>
+                      <th className="px-3 py-2">Foot / Volley / Basket</th>
+                      <th className="px-3 py-2">Relais / Corde</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border">
                     {submissions?.captains.map((c, i) => (
                       <tr key={c.id ?? i}>
                         <td className="px-3 py-2 font-bold">{c.filiere}</td>
-                        <td className="px-3 py-2 font-semibold">{c.captainName}</td>
+                        <td className="px-3 py-2 font-semibold">
+                          {c.captainName}
+                        </td>
                         <td className="px-3 py-2">{c.captainPhone}</td>
                         <td className="px-3 py-2 text-[11px] text-muted-foreground">
-                          Foot: {c.footRef || "-"} | Basket: {c.basketRef || "-"} | Volley: {c.volleyRef || "-"}
+                          Foot: {c.footRef || "-"} | Volley: {c.volleyRef || "-"} | Basket: {c.basketRef || "-"}
                         </td>
                         <td className="px-3 py-2 text-[11px] text-muted-foreground">
-                          Ping: {c.pingRef || "-"} | Relais: {c.relaisRunners || "-"} | Corde: {c.cordeSquad || "-"}
+                          Relais: {c.relaisRunners || "-"} | Corde: {c.cordeSquad || "-"}
                         </td>
                       </tr>
                     ))}

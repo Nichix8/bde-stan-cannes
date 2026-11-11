@@ -11,7 +11,7 @@ export function OnboardingGate() {
   const navigate = useNavigate();
   useEffect(() => {
     if (loading || !session || !profile || profile.onboarded) return;
-    if (FREE_PATHS.includes(pathname)) return;
+    if (FREE_PATHS.includes(pathname) || pathname.startsWith("/formulaires")) return;
     void navigate({ to: "/bienvenue", replace: true });
   }, [loading, session, profile, pathname, navigate]);
   return null;

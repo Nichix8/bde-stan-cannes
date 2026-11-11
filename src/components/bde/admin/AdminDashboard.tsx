@@ -103,13 +103,25 @@ export function ExportManager({ orders = mockHoodieOrders }: { orders?: HoodieOr
   };
 
   const handleExportSubmissions = (format: "csv" | "xlsx") => {
-    const rows = formSubs.map((s: any) => ({
-      ID: s.id,
-      Formulaire: s.form_id,
-      Utilisateur: s.user_id,
-      Réponses: typeof s.answers === "object" ? JSON.stringify(s.answers) : String(s.answers),
-      Date: s.created_at ? new Date(s.created_at).toLocaleString("fr-FR") : "",
-    }));
+    const rows: ExportRow[] = formSubs.map((s: any) => {
+      const ans = s.answers && typeof s.answers === "object" ? s.answers : {};
+      return {
+        ID: s.id ?? "",
+        Formulaire: s.form_id ?? "",
+        Date: s.created_at ? new Date(s.created_at).toLocaleString("fr-FR") : "",
+        Prénom: ans.firstName ?? ans.prenom ?? "",
+        Nom: ans.lastName ?? ans.nom ?? ans.captainName ?? "",
+        Classe: ans.classTrack ?? ans.filiere ?? ans.classe ?? "",
+        Téléphone: ans.phone ?? ans.captainPhone ?? "",
+        "Choix 1 / Football": ans.choice1 ?? ans.footRef ?? "",
+        "Choix 2 / Volley": ans.choice2 ?? ans.volleyRef ?? "",
+        "Créneau / Basket": ans.shift ?? ans.basketRef ?? "",
+        "Relais / Corde / Notes":
+          ans.notes ??
+          ([ans.relaisRunners, ans.cordeSquad].filter(Boolean).join(" | ") ||
+            (typeof s.answers === "object" ? JSON.stringify(s.answers) : String(s.answers ?? ""))),
+      };
+    });
     if (format === "csv") {
       download(rowsToCsv(rows), "text/csv;charset=utf-8", "reponses-formulaires.csv");
     } else {

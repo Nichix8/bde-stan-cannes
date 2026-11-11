@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabase";
+import { verifyStudentInRoster } from "@/lib/student-roster";
 
 export type AccountStatus = "pending" | "approved" | "rejected";
 export type Profile = {
@@ -12,6 +13,7 @@ export type Profile = {
   age: number | null;
   onboarded: boolean;
   status: AccountStatus;
+  adhesion_status?: boolean;
 };
 export type VoteAccess = "anonymous" | "pending" | "rejected" | "approved";
 
@@ -28,6 +30,7 @@ type AuthState = {
   session: Session | null;
   profile: Profile | null;
   isAdmin: boolean;
+  isAdherent: boolean;
   access: VoteAccess;
   refresh: () => Promise<void>;
 };
@@ -37,19 +40,55 @@ const AuthContext = createContext<AuthState>({
   session: null,
   profile: null,
   isAdmin: false,
+  isAdherent: false,
   access: "anonymous",
   refresh: async () => {},
 });
 
 async function loadAccount(userId: string) {
   const db = supabase as any;
-  const [{ data: profile, error: profileError }, { data: admin, error: roleError }] = await Promise.all([
-    db.from("profiles").select("id,email,first_name,last_name,class_track,age,onboarded,status").eq("id", userId).maybeSingle(),
+  const [{ data: rawProfile, error: profileError }, { data: admin, error: roleError }] = await Promise.all([
+    db.from("profiles").select("*").eq("id", userId).maybeSingle(),
     db.rpc("has_role", { _user_id: userId, _role: "admin" }),
   ]);
   if (profileError) throw profileError;
   if (roleError) throw roleError;
-  return { profile: (profile as Profile | null) ?? null, isAdmin: admin === true };
+
+  let profile = (rawProfile as Profile | null) ?? null;
+  if (profile) {
+    const rosterMatch = verifyStudentInRoster(profile.first_name, profile.last_name);
+    if (rosterMatch.matched) {
+      const shouldApprove = profile.status === "pending";
+      const nextStatus: AccountStatus = shouldApprove ? "approved" : profile.status;
+      const nextAdhesion = Boolean(profile.adhesion_status || rosterMatch.adhesionStatus);
+      const nextTrack = profile.class_track || rosterMatch.classTrack;
+
+      if (shouldApprove || profile.adhesion_status !== nextAdhesion || profile.class_track !== nextTrack) {
+        try {
+          await db.rpc("claim_student_roster_status", {
+            _first_name: profile.first_name,
+            _last_name: profile.last_name,
+          });
+        } catch {
+          // RPC is optional if migration has not been run yet
+        }
+      }
+
+      profile = {
+        ...profile,
+        status: nextStatus,
+        adhesion_status: nextAdhesion,
+        class_track: nextTrack,
+      };
+    } else {
+      profile = {
+        ...profile,
+        adhesion_status: Boolean(profile.adhesion_status),
+      };
+    }
+  }
+
+  return { profile, isAdmin: admin === true };
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -91,6 +130,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     session,
     profile,
     isAdmin,
+    isAdherent: Boolean(profile?.adhesion_status),
     access: voteAccess(!!session, profile?.status),
     refresh: () => sync(session),
   };

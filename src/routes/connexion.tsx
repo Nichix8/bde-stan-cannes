@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ModuleShell } from "@/components/bde/ModuleShell";
 import { useAuth } from "@/lib/auth";
+import { verifyStudentInRoster } from "@/lib/student-roster";
 import { getSupabase } from "@/lib/supabase";
 import { tracks } from "@/lib/bde-modules-mock";
 
@@ -76,13 +77,23 @@ function LoginPage() {
     if (error) toast.error(error.message);
   }
 
-  const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
-    setF({ ...f, [k]: e.target.value });
+  const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
+    const next = { ...f, [k]: e.target.value };
+    if (k === "first_name" || k === "last_name") {
+      const m = verifyStudentInRoster(next.first_name, next.last_name);
+      if (m.matched && m.classTrack) {
+        next.class_track = m.classTrack;
+      }
+    }
+    setF(next);
+  };
+
+  const rosterMatch = mode === "up" ? verifyStudentInRoster(f.first_name, f.last_name) : null;
 
   return (
     <ModuleShell
       title={mode === "up" ? "Créer un compte" : mode === "reset" ? "Mot de passe oublié" : "Connexion"}
-      intro="Réservé aux élèves de Stanislas Cannes. Chaque nouveau compte est validé par le BDE."
+      intro="Réservé aux élèves de Stanislas Cannes. Les élèves inscrits sur la liste officielle sont acceptés automatiquement."
     >
       <div className="max-w-md rounded-lg border border-border bg-card p-7">
         {mode !== "reset" ? (
@@ -104,6 +115,12 @@ function LoginPage() {
                   {tracks.map((t) => <option key={t}>{t}</option>)}
                 </select>
               </div>
+              {rosterMatch?.matched && (
+                <p className="col-span-2 rounded-sm border border-primary/25 bg-primary/5 px-3 py-1.5 text-xs text-foreground">
+                  Élève reconnu ({rosterMatch.classTrack}
+                  {rosterMatch.adhesionStatus ? " · Adhérent BDE" : ""}) — acceptation automatique dès connexion.
+                </p>
+              )}
             </div>
           ) : null}
           <div><Label htmlFor="em">Email</Label><Input id="em" type="email" required value={f.email} onChange={set("email")} /></div>
