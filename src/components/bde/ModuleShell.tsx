@@ -29,12 +29,12 @@ export function ModuleShell({
   return (
     <main className="workspace-shell min-h-screen">
       <header className="sticky top-0 z-40 border-b border-border bg-card">
-        <div className="mx-auto flex min-h-14 max-w-7xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-2.5 sm:px-6">
+        <div className="mx-auto grid min-h-14 max-w-7xl grid-cols-[auto_1fr_auto] items-center gap-x-4 gap-y-2 px-4 py-2.5 sm:px-6">
           <Link to="/" className="flex shrink-0 items-center gap-2">
             <BdeLogo className="h-7 w-auto max-w-[140px] sm:max-w-[155px]" />
           </Link>
           <nav
-            className="flex max-w-full flex-1 flex-wrap gap-x-3 gap-y-1.5 text-sm"
+            className="col-span-3 row-start-2 -mx-4 flex gap-1 overflow-x-auto px-4 text-sm [scrollbar-width:none] md:col-span-1 md:row-start-1 md:mx-0 md:px-0"
             aria-label="Modules"
           >
             {links.map((l) => (
@@ -59,21 +59,21 @@ export function ModuleShell({
               </Link>
             ) : null}
           </nav>
-          <AuthButton />
+          <div className="col-start-3 row-start-1 justify-self-end"><AuthButton /></div>
         </div>
       </header>
-      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
-        <div className="border-b border-border pb-4">
-          <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
+      <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16">
+        <div className="max-w-2xl">
+          <h1 className="text-3xl font-semibold tracking-tight text-foreground text-balance sm:text-4xl">
             {title}
           </h1>
           {intro ? (
-            <p className="mt-1.5 max-w-2xl text-xs leading-relaxed text-muted-foreground">
+            <p className="mt-3 max-w-xl text-base leading-relaxed text-pretty text-muted-foreground">
               {intro}
             </p>
           ) : null}
         </div>
-        <div className="mt-6 space-y-6">{children}</div>
+        <div className="mt-10 space-y-12 sm:mt-14 sm:space-y-16">{children}</div>
       </div>
     </main>
   );

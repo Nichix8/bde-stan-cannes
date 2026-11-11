@@ -596,7 +596,7 @@ function BentoDashboard() {
   ]);
 
   return (
-    <section className="border-b border-border bg-background py-6 sm:py-8">
+    <section className="border-b border-border bg-background py-10 sm:py-14">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="mb-5 flex flex-col gap-1 border-b border-border pb-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
@@ -670,7 +670,7 @@ function AgendaSection() {
   ];
 
   return (
-    <section id="agenda" className="border-b border-border bg-card py-8 sm:py-12">
+    <section id="agenda" className="border-b border-border bg-card py-14 sm:py-20">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="flex flex-col gap-1 border-b border-border pb-3 sm:flex-row sm:items-end sm:justify-between">
           <div>
@@ -737,7 +737,7 @@ function ResourceSection() {
   );
 
   return (
-    <section className="border-b border-border bg-background py-8 sm:py-12">
+    <section className="border-b border-border bg-background py-14 sm:py-20">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="flex flex-col gap-3 border-b border-border pb-3 sm:flex-row sm:items-end sm:justify-between">
           <div>
@@ -861,7 +861,7 @@ function ForumShowcaseSection() {
   const posts = dbPosts.length > 0 ? dbPosts : mockPosts;
 
   return (
-    <section className="border-b border-border bg-card py-8 sm:py-12">
+    <section className="border-b border-border bg-card py-14 sm:py-20">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="flex flex-col gap-2 border-b border-border pb-3 sm:flex-row sm:items-end sm:justify-between">
           <div>
@@ -934,7 +934,7 @@ function ForumShowcaseSection() {
 
 function GallerySection() {
   return (
-    <section className="bg-background py-8 sm:py-12 content-deferred">
+    <section className="bg-background py-14 sm:py-20 content-deferred">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="flex flex-col gap-2 border-b border-border pb-3 sm:flex-row sm:items-end sm:justify-between">
           <div>
@@ -1009,10 +1009,43 @@ export function BdeHome() {
       <Header />
       <BentoDashboard />
       <AgendaSection />
-      <ResourceSection />
-      <ForumShowcaseSection />
-      <GallerySection />
+      <QuickAccess />
       <Footer />
     </main>
+  );
+}
+
+const quickLinks = [
+  { to: "/evenements", label: "Événements", text: "Agenda, billets et Olympiades." },
+  { to: "/votes", label: "Votes", text: "Sondages et décisions du BDE." },
+  { to: "/boutique", label: "Boutique", text: "Le pull BDE et tes commandes." },
+  { to: "/ressources", label: "Ressources", text: "Cours et fiches par filière." },
+  { to: "/forum", label: "Forum", text: "Questions, idées, entraide." },
+  { to: "/galerie", label: "Galerie", text: "Les photos des soirées." },
+] as const;
+
+function QuickAccess() {
+  return (
+    <section className="border-b border-border bg-background py-16 sm:py-24">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">Tout le BDE</h2>
+        <ul className="mt-8 divide-y divide-border border-y border-border">
+          {quickLinks.map((l) => (
+            <li key={l.to}>
+              <Link
+                to={l.to}
+                className="group flex items-center justify-between gap-6 py-5 transition-colors hover:text-primary"
+              >
+                <span className="text-lg font-medium">{l.label}</span>
+                <span className="flex items-center gap-4 text-sm text-muted-foreground">
+                  <span className="hidden sm:inline">{l.text}</span>
+                  <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" />
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
   );
 }
