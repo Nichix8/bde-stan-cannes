@@ -54,6 +54,15 @@ const sections: LegalSection[] = [
     ],
   },
   {
+    title: "Données utilisateur Google",
+    body: [
+      "Avec « Continuer avec Google », l'application demande uniquement les autorisations de base openid, email et profile. Elle reçoit ton adresse email, ton nom, ton identifiant de compte Google et, si disponible, ta photo de profil. Aucun accès à Gmail, Drive, Agenda, Contacts ou autre donnée Google n'est demandé.",
+      "Ces données servent uniquement à créer et identifier ton compte, à vérifier que tu es élève de Stanislas Cannes et à afficher ton nom aux administrateurs du BDE chargés de valider les comptes.",
+      "Les données Google ne sont jamais vendues, transmises à des tiers à des fins publicitaires, ni utilisées pour entraîner des modèles d'intelligence artificielle. Elles sont stockées chez notre prestataire d'authentification et de base de données (Supabase) avec un accès réservé aux administrateurs autorisés.",
+      "L'utilisation et le transfert des informations reçues des API Google respectent la Google API Services User Data Policy, y compris les exigences de Limited Use. Tu peux supprimer ton compte et tes données en écrivant à ignacio@juanignacioramos.com, et révoquer l'accès sur myaccount.google.com/permissions.",
+    ],
+  },
+  {
     title: "Votes, forum et confidentialité",
     body: [
       "Un vote est rattaché à ton compte afin d'empêcher plusieurs votes pour un même sondage. Les résultats publiés affichent uniquement des totaux par option.",

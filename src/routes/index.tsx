@@ -121,6 +121,19 @@ function BentoDashboard() {
 
   return (
     <>
+      <section aria-label="À propos" className="border-b border-border bg-muted/40">
+        <div className="mx-auto flex max-w-7xl flex-col gap-2 px-4 py-4 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
+          <p className="max-w-[75ch]">
+            <span className="font-medium text-foreground">BDE Stan Cannes</span> est l'espace en ligne du Bureau des Élèves de Stanislas Cannes : événements, billets, votes, boutique et ressources pour les élèves. Consultable sans compte ; la connexion (email ou Google) sert seulement à voter et réserver.
+          </p>
+          <p className="shrink-0">
+            <Link to="/confidentialite" className="underline underline-offset-4 hover:text-foreground">Politique de confidentialité</Link>
+            {" · "}
+            <Link to="/conditions" className="underline underline-offset-4 hover:text-foreground">Conditions</Link>
+          </p>
+        </div>
+      </section>
+
       <section className="border-b border-border bg-background">
         <div className="mx-auto max-w-7xl px-4 pb-16 pt-16 sm:px-6 sm:pb-24 sm:pt-24 lg:px-8">
           <div className="reveal grid gap-10 lg:grid-cols-12 lg:items-end">
