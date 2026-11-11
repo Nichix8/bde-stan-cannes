@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
-import { CalendarDays, MapPin, Users } from "lucide-react";
+import { MapPin, Users } from "lucide-react";
 import { ModuleShell } from "@/components/bde/ModuleShell";
 import { OlympiadesHub } from "@/components/bde/olympiades/OlympiadesHub";
 import { Button } from "@/components/ui/button";
@@ -99,45 +99,35 @@ function EventsPage() {
 
   return (
     <ModuleShell
-      title="Événements & Olympiades 2A"
-      intro="Scores en direct sur 500 points, inscriptions bénévoles 1A / capitaines 2A et billetterie QR."
+      title="Événements"
+      intro="Les Olympiades en direct, les soirées et ta place en un clic. Ton billet QR t'attend dans Mes billets."
+      aside={session ? <Button asChild variant="outline" className="press rounded-full"><Link to="/billets">Mes billets</Link></Button> : null}
     >
       {/* Olympiades 2A Live Hub & Native Forms */}
       <OlympiadesHub />
 
       {/* Billetterie Événements */}
-      <section className="space-y-4 border-t border-border pt-6">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 className="font-display text-lg font-semibold text-foreground">
-              Billetterie QR : Soirées & Sorties
-            </h2>
-            <p className="text-xs text-muted-foreground">
-              Réservations nominatives avec billet QR dans « Mes billets ».
-            </p>
-          </div>
-          {session ? (
-            <Button asChild variant="outline" size="sm">
-              <Link to="/billets">Mes billets</Link>
-            </Button>
-          ) : null}
+      <section>
+        <div className="mb-8">
+          <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">Soirées et sorties</h2>
+          <p className="mt-2 text-muted-foreground">Réservation nominative, billet QR personnel.</p>
         </div>
 
         {isLoading ? (
-          <p className="text-xs text-muted-foreground">Chargement…</p>
+          <div className="h-40 animate-pulse rounded-xl bg-muted" />
         ) : null}
         {error ? (
-          <p className="text-xs text-destructive">
+          <p className="text-sm text-destructive">
             Impossible de charger les événements.
           </p>
         ) : null}
         {data && !upcoming.length ? (
-          <p className="rounded-lg border border-dashed border-border p-5 text-xs text-muted-foreground">
-            Aucune billetterie externe ouverte en ce moment. Les inscriptions Olympiades 2A sont disponibles dans les onglets ci-dessus.
+          <p className="rounded-xl bg-muted/60 px-6 py-8 text-muted-foreground">
+            Aucune soirée en vente pour l'instant. Les prochaines dates seront annoncées par le bureau.
           </p>
         ) : null}
 
-        <div className="space-y-4">
+        <div className="divide-y divide-border border-y border-border">
           {upcoming.map((ev) => {
             const tiers = data!.tiers.filter((t) => t.event_id === ev.id);
             const eventTaken = data!.counts
@@ -149,23 +139,20 @@ function EventsPage() {
             return (
               <article
                 key={ev.id}
-                className="rounded-lg border border-border bg-card p-5"
+                className="grid gap-8 py-10 lg:grid-cols-12"
               >
-                <div className="flex flex-wrap items-start justify-between gap-4">
+                <div className="lg:col-span-5">
                   <div>
-                    <h3 className="font-display text-xl font-semibold">
+                    <p className="font-heading text-lg font-medium tabular-nums text-muted-foreground">{formatEventDate(ev.starts_at)}</p>
+                    <h3 className="mt-2 text-balance text-3xl font-semibold tracking-tight">
                       {ev.title}
                     </h3>
                     {ev.description ? (
-                      <p className="mt-1 text-xs text-muted-foreground">
+                      <p className="mt-3 max-w-[50ch] text-muted-foreground">
                         {ev.description}
                       </p>
                     ) : null}
-                    <div className="mt-2.5 flex flex-wrap gap-x-5 gap-y-1 text-xs text-muted-foreground">
-                      <span className="inline-flex items-center gap-1.5">
-                        <CalendarDays className="size-3.5" />
-                        {formatEventDate(ev.starts_at)}
-                      </span>
+                    <div className="mt-4 flex flex-wrap gap-x-5 gap-y-1 text-sm text-muted-foreground">
                       {ev.location ? (
                         <span className="inline-flex items-center gap-1.5">
                           <MapPin className="size-3.5" />
@@ -183,15 +170,15 @@ function EventsPage() {
                   {myTicket ? (
                     <Link
                       to="/billets"
-                      className="rounded-full border border-primary/30 bg-primary/10 px-3 py-1 text-xs font-semibold text-primary"
+                      className="mt-5 inline-flex rounded-md bg-primary/10 px-3 py-1.5 text-sm font-medium text-primary"
                     >
                       Billet : {TICKET_STATUS_LABEL[myTicket.status]}
                     </Link>
                   ) : null}
                 </div>
-
+                <div className="lg:col-span-7">
                 {tiers.length ? (
-                  <ul className="mt-4 divide-y divide-border/70 border-t border-border/70">
+                  <ul className="space-y-3">
                     {tiers.map((t) => {
                       const taken = Number(
                         data!.counts.find((c) => c.tier_id === t.id)?.taken ?? 0,
@@ -200,13 +187,13 @@ function EventsPage() {
                       return (
                         <li
                           key={t.id}
-                          className="flex flex-wrap items-center justify-between gap-3 py-2.5"
+                          className="flex flex-wrap items-center justify-between gap-4 rounded-xl bg-muted/60 px-5 py-4"
                         >
                           <div>
-                            <p className="text-sm font-medium">
-                              {t.name} · {formatPrice(t.price_cents)}
+                            <p className="text-base font-medium">
+                              {t.name} <span className="ml-2 font-heading text-xl font-semibold tabular-nums">{formatPrice(t.price_cents)}</span>
                             </p>
-                            <p className="text-xs text-muted-foreground">
+                            <p className="mt-1 text-sm text-muted-foreground">
                               {av.open
                                 ? av.left != null
                                   ? `${av.left} place(s) restante(s)`
@@ -222,7 +209,7 @@ function EventsPage() {
                               <Link to="/connexion">Se connecter</Link>
                             </Button>
                           ) : access !== "approved" ? (
-                            <span className="text-xs text-muted-foreground">
+                            <span className="text-sm text-muted-foreground">
                               Compte à valider par le BDE
                             </span>
                           ) : (
@@ -239,10 +226,11 @@ function EventsPage() {
                     })}
                   </ul>
                 ) : (
-                  <p className="mt-4 border-t border-border/70 pt-3 text-xs text-muted-foreground">
+                  <p className="rounded-xl bg-muted/60 px-5 py-6 text-muted-foreground">
                     Billetterie bientôt ouverte.
                   </p>
                 )}
+                </div>
               </article>
             );
           })}

@@ -13,3 +13,5 @@
 - Model the BDE interface on Foro Agora's compact academic workspace rather than a promotional landing page, so information stays immediately useful.
 - Render supplied logo variants through a shared BdeLogo component backed by asset pointers so branding stays consistent across pages.
 - Use the connected external Supabase project as the single persistent backend; account approval lives in profiles.status, admin rights live in user_roles and are checked via has_role(), and voting/posting enforcement remains in RLS rather than the UI.
+- Every page renders the shared SiteHeader/SiteFooter (via ModuleShell or directly on the home page); add new nav entries only in NAV_LINKS so menus stay identical everywhere.
+- Public statistics come only from the `public_stats()` security-definer SQL function (docs/sql/stats.sql), which returns aggregates and suppresses groups under 5; never query personal rows for the public /stats page.

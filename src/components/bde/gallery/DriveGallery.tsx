@@ -68,7 +68,7 @@ export function DriveGallery({ images = [] }: { images?: GalleryImage[] }) {
         <div className="flex items-center justify-between border-b border-border/80 bg-muted/40 px-5 py-3 text-sm">
           <div className="flex items-center gap-2">
             <span className="size-2 rounded-full bg-emerald-500" />
-            <span className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+            <span className="text-sm text-muted-foreground">
               Dossier Google Drive officiel du BDE
             </span>
           </div>

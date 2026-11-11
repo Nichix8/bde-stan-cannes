@@ -28,15 +28,16 @@ export function PollList({ limit }: { limit?: number }) {
   if (isLoading) return <Skeleton className="h-48 w-full" />;
   const polls = (data ?? []).slice(0, limit);
   if (!polls.length)
-    return <p className="border border-border bg-card p-5 text-sm text-muted-foreground">Aucun sondage pour l'instant.</p>;
+    return <p className="rounded-xl bg-muted/60 px-6 py-8 text-muted-foreground">Aucun sondage pour l'instant. Les prochains votes du BDE apparaîtront ici.</p>;
   return (
-    <div className={limit === 1 ? "grid gap-4" : "grid gap-4 md:grid-cols-2"}>
+    <div className={limit === 1 ? "" : "divide-y divide-border border-y border-border [&>article]:py-10"}>
       {polls.map((poll) => (
         <PollCard
           key={`${poll.id}-${myVotes.find((v) => v.poll_id === poll.id)?.option_id ?? "none"}`}
           poll={poll}
           access={access}
           isAdmin={isAdmin}
+          compact={limit === 1}
           hasVoted={votedIds.includes(poll.id)}
           myOptionId={myVotes.find((v) => v.poll_id === poll.id)?.option_id}
           votedAt={myVotes.find((v) => v.poll_id === poll.id)?.created_at}

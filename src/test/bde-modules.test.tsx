@@ -13,7 +13,7 @@ describe("modules BDE", () => {
 
   it("les statistiques sont visibles même sans compte validé", () => {
     render(<PollCard poll={openPoll} access="pending" />);
-    expect(screen.getByText("75%")).toBeTruthy();
+    expect(screen.getByText("75 %")).toBeTruthy();
     expect(screen.getByText("4 votes au total")).toBeTruthy();
   });
 
@@ -35,7 +35,7 @@ describe("modules BDE", () => {
   it("un scrutin clôturé bloque le vote et affiche les résultats définitifs", () => {
     const closedPoll = { ...openPoll, isClosed: true };
     render(<PollCard poll={closedPoll} />);
-    expect(screen.getByText(/Ce scrutin est désormais clos/i)).toBeTruthy();
+    expect(screen.getByText(/Vote clos/i)).toBeTruthy();
     expect(screen.getAllByText(/Scrutin clôturé/i).length).toBeGreaterThan(0);
     expect(screen.queryByRole("button", { name: "Voter" })).toBeNull();
   });

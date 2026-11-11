@@ -16,7 +16,7 @@ function Pill({ active, onClick, children }: { active: boolean; onClick: () => v
       type="button"
       onClick={onClick}
       aria-pressed={active}
-      className={`rounded-full border px-3 py-1 text-xs font-medium transition-all ${
+      className={`press rounded-full border px-3.5 py-1.5 text-sm transition-colors ${
         active
           ? "border-primary bg-primary text-primary-foreground shadow-2xs"
           : "border-border/80 bg-background/50 text-foreground hover:border-border hover:bg-muted"
@@ -41,14 +41,14 @@ export function ResourceFilters({
   return (
     <div className="space-y-4">
       <div>
-        <p className="workspace-kicker mb-2 text-muted-foreground">Filière</p>
+        <p className="mb-2 text-sm text-muted-foreground">Filière</p>
         <div className="flex flex-wrap gap-1.5">
           <Pill active={!track} onClick={() => onTrack(null)}>Toutes</Pill>
           {tracks.map((t) => <Pill key={t} active={track === t} onClick={() => onTrack(t)}>{t}</Pill>)}
         </div>
       </div>
       <div>
-        <p className="workspace-kicker mb-2 text-muted-foreground">Matière</p>
+        <p className="mb-2 text-sm text-muted-foreground">Matière</p>
         <div className="flex flex-wrap gap-1.5">
           <Pill active={!subject} onClick={() => onSubject(null)}>Toutes</Pill>
           {subjects.map((s) => <Pill key={s} active={subject === s} onClick={() => onSubject(s)}>{s}</Pill>)}
@@ -63,7 +63,7 @@ function ShareDialog() {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button className="action-highlight bg-accent text-accent-foreground hover:bg-accent/90"><Upload /> Partager un document</Button>
+        <Button variant="outline" className="press rounded-full"><Upload /> Partager un document</Button>
       </DialogTrigger>
       <DialogContent>
         <DialogHeader><DialogTitle>Partager un document</DialogTitle></DialogHeader>
@@ -95,7 +95,7 @@ function ShareDialog() {
 
 export function ResourceList({ resources }: { resources: Resource[] }) {
   return (
-    <div className="overflow-hidden rounded-2xl border border-border/80 bg-card shadow-2xs">
+    <div className="border-y border-border">
       <Table>
         <TableHeader><TableRow><TableHead>Fichier</TableHead><TableHead>Partagé par</TableHead><TableHead>Date</TableHead><TableHead className="w-12" /></TableRow></TableHeader>
         <TableBody>
@@ -121,7 +121,7 @@ export function ResourceHub() {
   const [subject, setSubject] = useState<Subject | null>(null);
   const filtered = data.filter((r) => (!track || r.track === track) && (!subject || r.subject === subject));
   return (
-    <div className="space-y-6">
+    <div className="space-y-12">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <ResourceFilters track={track} subject={subject} onTrack={setTrack} onSubject={setSubject} />
         <ShareDialog />
@@ -131,14 +131,14 @@ export function ResourceHub() {
           href="https://foroagora.org/maths"
           target="_blank"
           rel="noreferrer"
-          className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-border bg-card p-6 transition-colors hover:border-foreground"
+          className="press group flex flex-wrap items-end justify-between gap-6 rounded-xl bg-foreground px-8 py-10 text-background"
         >
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">MPSI · Mathématiques</p>
-            <p className="mt-2 text-lg font-bold text-foreground">Foro Agora Maths</p>
-            <p className="mt-1 text-sm text-muted-foreground">Exercices, cours et entraide en mathématiques pour la MPSI.</p>
+            <p className="text-sm opacity-70">MPSI · Mathématiques</p>
+            <p className="mt-2 text-3xl font-semibold tracking-tight">Foro Agora Maths</p>
+            <p className="mt-2 max-w-[50ch] opacity-80">Exercices, cours et entraide en mathématiques pour la MPSI.</p>
           </div>
-          <span className="text-sm font-semibold text-foreground underline underline-offset-4">foroagora.org/maths ↗</span>
+          <span className="text-sm font-medium underline underline-offset-4 transition-transform group-hover:translate-x-0.5">foroagora.org/maths ↗</span>
         </a>
       ) : null}
       <ResourceList resources={filtered} />

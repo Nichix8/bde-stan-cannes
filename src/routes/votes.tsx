@@ -1,3 +1,4 @@
+import { Link } from "@tanstack/react-router";
 import { createFileRoute } from "@tanstack/react-router";
 import { ModuleShell } from "@/components/bde/ModuleShell";
 import { PollList } from "@/components/bde/polls/PollList";
@@ -42,9 +43,15 @@ function VotesPage() {
     return true;
   };
   return (
-    <ModuleShell title="Consultations & Votes" intro="Scrutins officiels du BDE, votes des promotions et archives des décisions.">
-      <div className="flex justify-end"><RadarModal onSubmit={submitRadar} /></div>
+    <ModuleShell
+      title="Votes"
+      intro="Les décisions du BDE se prennent ici. Ton vote est secret, et tu peux le changer pendant une heure."
+      aside={<RadarModal onSubmit={submitRadar} />}
+    >
       <PollList />
+      <p className="text-sm text-muted-foreground">
+        Participation et résultats de tous les votes sur la page <Link to="/stats" hash="votes" className="underline underline-offset-4 hover:text-foreground">Stats</Link>.
+      </p>
     </ModuleShell>
   );
 }

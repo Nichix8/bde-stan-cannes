@@ -107,7 +107,7 @@ describe("BDE home & Olympiades 2A live system", () => {
 
     // Switch to Volunteer 1A form tab
     fireEvent.click(
-      screen.getByRole("button", { name: /Formulaire Benevoles 1A/i }),
+      screen.getByRole("tab", { name: /Bénévoles 1A/i }),
     );
     expect(
       screen.getByText(/Inscription Benevoles & Arbitres/i),
@@ -115,7 +115,7 @@ describe("BDE home & Olympiades 2A live system", () => {
 
     // Switch to Captain 2A form tab
     fireEvent.click(
-      screen.getByRole("button", { name: /Formulaire Capitaines 2A/i }),
+      screen.getByRole("tab", { name: /Capitaines 2A/i }),
     );
     expect(
       screen.getByText(/Feuille de Delegation 2A/i),

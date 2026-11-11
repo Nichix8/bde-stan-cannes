@@ -14,7 +14,7 @@ export const Route = createFileRoute("/ressources")({
     ],
   }),
   component: () => (
-    <ModuleShell title="Banque de ressources">
+    <ModuleShell title="Ressources" intro="Cours, fiches et annales partagés par les élèves, rangés par filière et par matière.">
       <ResourceHub />
     </ModuleShell>
   ),

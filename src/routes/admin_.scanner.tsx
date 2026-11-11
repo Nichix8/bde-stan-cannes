@@ -102,7 +102,7 @@ function ScannerPage() {
               {result?.used_at ? <p className="mt-2 opacity-90">Scanné à {new Date(result.used_at).toLocaleTimeString("fr-FR")}</p> : null}
             </div>
           ) : (
-            <p className="rounded-2xl border border-dashed border-border p-8 text-sm text-muted-foreground">Vise le QR du billet avec la caméra.</p>
+            <p className="rounded-xl bg-muted/60 px-6 py-10 text-muted-foreground">Vise le QR du billet avec la caméra.</p>
           )}
         </div>
       </div>

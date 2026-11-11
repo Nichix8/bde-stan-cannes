@@ -23,6 +23,7 @@ import { Route as ForumRouteImport } from './routes/forum'
 import { Route as GalerieRouteImport } from './routes/galerie'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as RessourcesRouteImport } from './routes/ressources'
+import { Route as StatsRouteImport } from './routes/stats'
 import { Route as VotesRouteImport } from './routes/votes'
 import { Route as AdminScannerRouteImport } from './routes/admin_.scanner'
 
@@ -96,6 +97,11 @@ const RessourcesRoute = RessourcesRouteImport.update({
   path: '/ressources',
   getParentRoute: () => rootRouteImport,
 } as any)
+const StatsRoute = StatsRouteImport.update({
+  id: '/stats',
+  path: '/stats',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const VotesRoute = VotesRouteImport.update({
   id: '/votes',
   path: '/votes',
@@ -122,6 +128,7 @@ export interface FileRoutesByFullPath {
   '/galerie': typeof GalerieRoute
   '/reset-password': typeof ResetPasswordRoute
   '/ressources': typeof RessourcesRoute
+  '/stats': typeof StatsRoute
   '/votes': typeof VotesRoute
   '/admin/scanner': typeof AdminScannerRoute
 }
@@ -140,6 +147,7 @@ export interface FileRoutesByTo {
   '/galerie': typeof GalerieRoute
   '/reset-password': typeof ResetPasswordRoute
   '/ressources': typeof RessourcesRoute
+  '/stats': typeof StatsRoute
   '/votes': typeof VotesRoute
   '/admin/scanner': typeof AdminScannerRoute
 }
@@ -159,6 +167,7 @@ export interface FileRoutesById {
   '/galerie': typeof GalerieRoute
   '/reset-password': typeof ResetPasswordRoute
   '/ressources': typeof RessourcesRoute
+  '/stats': typeof StatsRoute
   '/votes': typeof VotesRoute
   '/admin_/scanner': typeof AdminScannerRoute
 }
@@ -179,6 +188,7 @@ export interface FileRouteTypes {
     | '/galerie'
     | '/reset-password'
     | '/ressources'
+    | '/stats'
     | '/votes'
     | '/admin/scanner'
   fileRoutesByTo: FileRoutesByTo
@@ -197,6 +207,7 @@ export interface FileRouteTypes {
     | '/galerie'
     | '/reset-password'
     | '/ressources'
+    | '/stats'
     | '/votes'
     | '/admin/scanner'
   id:
@@ -215,6 +226,7 @@ export interface FileRouteTypes {
     | '/galerie'
     | '/reset-password'
     | '/ressources'
+    | '/stats'
     | '/votes'
     | '/admin_/scanner'
   fileRoutesById: FileRoutesById
@@ -234,6 +246,7 @@ export interface RootRouteChildren {
   GalerieRoute: typeof GalerieRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   RessourcesRoute: typeof RessourcesRoute
+  StatsRoute: typeof StatsRoute
   VotesRoute: typeof VotesRoute
   AdminScannerRoute: typeof AdminScannerRoute
 }
@@ -338,6 +351,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof RessourcesRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/stats': {
+      id: '/stats'
+      path: '/stats'
+      fullPath: '/stats'
+      preLoaderRoute: typeof StatsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/votes': {
       id: '/votes'
       path: '/votes'
@@ -370,6 +390,7 @@ const rootRouteChildren: RootRouteChildren = {
   GalerieRoute: GalerieRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   RessourcesRoute: RessourcesRoute,
+  StatsRoute: StatsRoute,
   VotesRoute: VotesRoute,
   AdminScannerRoute: AdminScannerRoute,
 }

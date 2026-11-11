@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { CheckCircle2, Lock } from "lucide-react";
+import { Lock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
@@ -29,7 +29,9 @@ export function PollCard({
   votedAt,
   onVote,
   onChange,
+  compact = false,
 }: {
+  compact?: boolean;
   poll: PollData;
   hasVoted?: boolean;
   access?: VoteAccess;
@@ -61,72 +63,67 @@ export function PollCard({
   const showResults = canSeeResults(poll, isVoted, isAdmin);
 
   return (
-    <article className="rounded-2xl border border-border/80 bg-card p-6 shadow-2xs transition-all hover:border-border hover:shadow-xs">
-      <div className="flex items-start justify-between gap-3">
+    <article className={compact ? "space-y-6" : "grid gap-8 lg:grid-cols-12"}>
+      <div className={compact ? "" : "lg:col-span-5"}>
+      <div>
         <div>
-          <h3 className="text-xl font-semibold text-foreground">{poll.title}</h3>
-          {poll.description ? <p className="mt-1 text-sm text-muted-foreground">{poll.description}</p> : null}
+          <h3 className="text-balance text-2xl font-semibold tracking-tight text-foreground">{poll.title}</h3>
+          {poll.description ? <p className="mt-2 text-muted-foreground">{poll.description}</p> : null}
         </div>
         {isClosed ? (
-          <span className="flex shrink-0 items-center gap-1.5 rounded-full border border-border/80 bg-muted/60 px-2.5 py-1 text-xs font-semibold text-muted-foreground">
-            <Lock className="size-3.5 text-muted-foreground" aria-hidden /> Scrutin clôturé
-          </span>
+          <p className="mt-4 flex items-center gap-1.5 text-sm text-muted-foreground">
+            <Lock className="size-3.5" aria-hidden /> Vote clos · {totalVotes} vote{totalVotes > 1 ? "s" : ""}
+          </p>
         ) : isVoted ? (
-          <span className="flex shrink-0 items-center gap-1.5 rounded-full border border-border/70 bg-muted/50 px-2.5 py-1 text-xs text-muted-foreground">
+          <p className="mt-4 flex items-center gap-1.5 text-sm text-muted-foreground">
             <Lock className="size-3.5" aria-hidden /> Vote secret enregistré
-          </span>
+          </p>
+        ) : null}
+        {showResults && !isClosed ? (
+          <p className="mt-2 text-sm text-muted-foreground">{totalVotes} vote{totalVotes > 1 ? "s" : ""} au total</p>
         ) : null}
       </div>
-
+      </div>
+      <div className={compact ? "" : "lg:col-span-7"}>
       {showResults ? (
-        <ul className="mt-5 space-y-3.5" aria-label="Résultats">
+        <ul className="space-y-5" aria-label="Résultats">
           {poll.options.map((o) => {
             const pct = totalVotes ? Math.round((o.votes / totalVotes) * 100) : 0;
             return (
               <li key={o.id}>
-                <div className="mb-1.5 flex justify-between text-sm">
+                <div className="mb-2 flex items-baseline justify-between">
                   <span className={myOptionId === o.id ? "font-semibold text-foreground" : "text-muted-foreground"}>{o.label}{myOptionId === o.id ? " · ton choix" : ""}</span>
-                  <span className="font-mono-meta"><span>{pct}%</span> <span className="text-muted-foreground">· {o.votes}</span></span>
+                  <span className="tabular-nums"><span className="text-lg font-semibold">{pct} %</span> <span className="text-sm text-muted-foreground">· {o.votes}</span></span>
                 </div>
                 <Progress value={pct} />
               </li>
             );
           })}
-          <li className="text-xs text-muted-foreground font-mono-meta">
-            {totalVotes} vote{totalVotes > 1 ? "s" : ""} au total
-          </li>
+
         </ul>
       ) : (
-        <p className="mt-5 text-sm text-muted-foreground">Résultats visibles après ton vote.</p>
+        <p className="rounded-xl bg-muted/60 px-5 py-4 text-sm text-muted-foreground">Résultats visibles après ton vote.</p>
       )}
 
       {isClosed ? (
-        <div className="mt-5 rounded-xl border border-border/70 bg-muted/30 p-3.5 text-xs text-muted-foreground">
-          <p className="flex items-center gap-1.5 font-semibold text-foreground">
-            <CheckCircle2 className="size-3.5 text-emerald-600 dark:text-emerald-400" />
-            Ce scrutin est désormais clos
-          </p>
-          <p className="mt-1 leading-relaxed">
-            Les votes sont fermés. Les pourcentages ci-dessus constituent les résultats définitifs archivés par le BDE.
-          </p>
-        </div>
+        <p className="mt-5 text-sm text-muted-foreground">Résultats définitifs.</p>
       ) : isVoted && changeable ? (
-        <div className="mt-4 flex items-center justify-end gap-3 border-t border-border/70 pt-4">
+        <div className="mt-6 flex items-center gap-3">
           <span className="text-xs text-muted-foreground">Modifiable encore {minutesLeft} min</span>
           <Button variant="outline" size="sm" onClick={() => { setChoice(myOptionId ?? ""); setEditing(true); }}>
             Changer mon vote
           </Button>
         </div>
       ) : !isVoted ? (
-        <div className="mt-5 border-t border-border/70 pt-4">
+        <div className={showResults ? "mt-8" : "mt-4"}>
           <RadioGroup value={choice} onValueChange={setChoice} className="space-y-2" disabled={!!blocked}>
             {poll.options.map((o) => (
               <div
                 key={o.id}
-                className="flex items-center gap-3 rounded-xl border border-border/70 bg-card/60 px-4 py-3 transition-colors hover:border-border hover:bg-muted/30"
+                className="press flex items-center gap-3 rounded-xl bg-muted/60 px-4 py-3.5 transition-colors hover:bg-muted"
               >
                 <RadioGroupItem value={o.id} id={`${poll.id}-${o.id}`} />
-                <Label htmlFor={`${poll.id}-${o.id}`} className="flex-1 cursor-pointer text-sm font-medium">
+                <Label htmlFor={`${poll.id}-${o.id}`} className="flex-1 cursor-pointer text-base font-medium">
                   {o.label}
                 </Label>
               </div>
@@ -156,6 +153,7 @@ export function PollCard({
           </div>
         </div>
       ) : null}
+      </div>
     </article>
   );
 }

@@ -1,92 +1,72 @@
-import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
-import { BdeLogo } from "@/components/bde/BdeLogo";
-import { AuthButton } from "@/components/bde/AuthButton";
-import { useAuth } from "@/lib/auth";
-
-const links = [
-  { to: "/", label: "Accueil" },
-  { to: "/evenements", label: "Olympiades & Événements" },
-  { to: "/votes", label: "Votes" },
-  { to: "/forum", label: "Forum" },
-  { to: "/boutique", label: "Boutique" },
-  { to: "/galerie", label: "Galerie" },
-  { to: "/ressources", label: "Ressources" },
-] as const;
+import { SiteFooter, SiteHeader } from "@/components/bde/SiteHeader";
 
 export function ModuleShell({
   title,
   intro,
+  aside,
   children,
 }: {
   index?: string;
   eyebrow?: string;
   title: string;
   intro?: string;
+  /** Optional action or summary shown at the right of the title on desktop. */
+  aside?: ReactNode;
   children: ReactNode;
 }) {
-  const { isAdmin } = useAuth();
   return (
     <main className="workspace-shell min-h-screen">
-      <header className="sticky top-0 z-40 border-b border-border bg-card">
-        <div className="mx-auto grid min-h-14 max-w-7xl grid-cols-[auto_1fr_auto] items-center gap-x-4 gap-y-2 px-4 py-2.5 sm:px-6">
-          <Link to="/" className="flex shrink-0 items-center gap-2">
-            <BdeLogo className="h-7 w-auto max-w-[140px] sm:max-w-[155px]" />
-          </Link>
-          <nav
-            className="col-span-3 row-start-2 -mx-4 flex gap-1 overflow-x-auto px-4 text-sm [scrollbar-width:none] md:col-span-1 md:row-start-1 md:mx-0 md:px-0"
-            aria-label="Modules"
-          >
-            {links.map((l) => (
-              <Link
-                key={l.to}
-                to={l.to}
-                className="shrink-0 rounded-md px-2.5 py-1 text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground"
-                activeProps={{ className: "font-semibold text-foreground bg-muted" }}
-                activeOptions={{ exact: true }}
-              >
-                {l.label}
-              </Link>
-            ))}
-            {isAdmin ? (
-              <Link
-                to="/admin"
-                className="shrink-0 rounded-md px-2.5 py-1 text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground"
-                activeProps={{ className: "font-semibold text-foreground bg-muted" }}
-                activeOptions={{ exact: true }}
-              >
-                Admin
-              </Link>
+      <SiteHeader />
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className="reveal grid gap-8 pb-12 pt-14 sm:pb-16 sm:pt-20 lg:grid-cols-12 lg:items-end">
+          <div className="lg:col-span-8">
+            <h1 className="text-balance font-heading text-4xl font-semibold leading-[1.04] tracking-[-0.03em] text-foreground sm:text-6xl">
+              {title}
+            </h1>
+            {intro ? (
+              <p className="mt-5 max-w-[60ch] text-pretty text-lg leading-relaxed text-muted-foreground">{intro}</p>
             ) : null}
-          </nav>
-          <div className="col-start-3 row-start-1 justify-self-end"><AuthButton /></div>
+          </div>
+          {aside ? <div className="lg:col-span-4 lg:justify-self-end">{aside}</div> : null}
         </div>
-      </header>
-      <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16">
-        <div className="max-w-2xl">
-          <h1 className="text-3xl font-semibold tracking-tight text-foreground text-balance sm:text-4xl">
-            {title}
-          </h1>
-          {intro ? (
-            <p className="mt-3 max-w-xl text-base leading-relaxed text-pretty text-muted-foreground">
-              {intro}
-            </p>
-          ) : null}
+        <div className="reveal space-y-20 pb-24 sm:space-y-28 sm:pb-32" style={{ animationDelay: "80ms" }}>
+          {children}
         </div>
-        <div className="mt-10 space-y-12 sm:mt-14 sm:space-y-16">{children}</div>
       </div>
+      <SiteFooter />
     </main>
+  );
+}
+
+/** Section heading used inside pages: one size, optional link on the right. */
+export function SectionTitle({ title, children, action }: { title: string; children?: ReactNode; action?: ReactNode }) {
+  return (
+    <div className="mb-8 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+      <div>
+        <h2 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">{title}</h2>
+        {children ? <p className="mt-2 max-w-[60ch] text-muted-foreground">{children}</p> : null}
+      </div>
+      {action ? <div className="shrink-0">{action}</div> : null}
+    </div>
+  );
+}
+
+/** Calm empty state with at most one action. */
+export function EmptyState({ title, children, action }: { title: string; children?: ReactNode; action?: ReactNode }) {
+  return (
+    <div className="rounded-xl bg-muted/60 px-6 py-10 sm:px-10">
+      <p className="text-lg font-medium text-foreground">{title}</p>
+      {children ? <p className="mt-2 max-w-[55ch] text-muted-foreground">{children}</p> : null}
+      {action ? <div className="mt-6">{action}</div> : null}
+    </div>
   );
 }
 
 export function MemberBadge({ member }: { member: boolean }) {
   return member ? (
-    <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/20 bg-primary/10 px-2.5 py-0.5 text-xs font-semibold text-primary">
-      Adhérent
-    </span>
+    <span className="inline-flex items-center rounded-md bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">Adhérent</span>
   ) : (
-    <span className="inline-flex items-center rounded-full border border-border/80 bg-muted/40 px-2.5 py-0.5 text-xs text-muted-foreground">
-      Non adhérent
-    </span>
+    <span className="inline-flex items-center rounded-md bg-muted px-2 py-0.5 text-xs text-muted-foreground">Non adhérent</span>
   );
 }

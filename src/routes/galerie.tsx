@@ -15,7 +15,7 @@ export const Route = createFileRoute("/galerie")({
     ],
   }),
   component: () => (
-    <ModuleShell title="Galerie">
+    <ModuleShell title="Galerie" intro="Les photos des soirées et des Olympiades, directement depuis le Drive du BDE.">
       <DriveGallery images={mockGallery} />
     </ModuleShell>
   ),

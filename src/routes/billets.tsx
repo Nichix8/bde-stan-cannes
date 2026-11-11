@@ -63,7 +63,7 @@ function TicketsPage() {
     <ModuleShell title="Mes billets" intro="Présente le QR à l'entrée. Il change toutes les 30 secondes : une capture d'écran ne fonctionne pas.">
       {isLoading ? <p className="text-sm text-muted-foreground">Chargement…</p> : null}
       {!isLoading && !data.length ? (
-        <p className="rounded-lg border border-dashed border-border p-8 text-sm text-muted-foreground">
+        <p className="rounded-xl bg-muted/60 px-6 py-10 text-muted-foreground">
           Aucun billet. <Link to="/evenements" className="underline">Voir les événements</Link>
         </p>
       ) : null}

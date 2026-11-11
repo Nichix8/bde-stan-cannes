@@ -14,7 +14,7 @@ export const Route = createFileRoute("/forum")({
     ],
   }),
   component: () => (
-    <ModuleShell title="Forum">
+    <ModuleShell title="Forum" intro="Questions de cours, idées pour le BDE, entraide entre filières. En mode anonyme, ton nom reste caché aux autres élèves.">
       <ForumLayout />
     </ModuleShell>
   ),

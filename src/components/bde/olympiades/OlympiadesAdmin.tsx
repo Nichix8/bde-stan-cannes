@@ -285,7 +285,7 @@ export function OlympiadesAdmin() {
                 #{r.rank}
               </span>
               <span
-                className={`rounded border px-1.5 py-0.5 text-xs font-bold ${r.meta.badgeClass}`}
+                className="text-sm font-semibold"
               >
                 {r.team}
               </span>

@@ -234,7 +234,7 @@ export function ForumLayout() {
               ))}
             </div>
           ) : (
-            <div className="rounded-2xl border border-dashed border-border/80 bg-card/60 p-8 text-center text-sm text-muted-foreground">
+            <div className="rounded-xl bg-muted/60 px-6 py-10 text-muted-foreground">
               Aucun message dans le forum pour l'instant.
             </div>
           )}
