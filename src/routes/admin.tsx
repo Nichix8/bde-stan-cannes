@@ -8,6 +8,7 @@ import { AdminPollManager } from "@/components/bde/polls/AdminPollManager";
 import { RadarChartWidget } from "@/components/bde/radar/RadarChartWidget";
 import { OlympiadesAdmin } from "@/components/bde/olympiades/OlympiadesAdmin";
 import { supabase } from "@/lib/supabase";
+import { FormsAdmin } from "@/components/bde/admin/FormsAdmin";
 
 export const Route = createFileRoute("/admin")({
   staticData: { sitemap: false },
@@ -50,6 +51,7 @@ const TABS = [
   ["apercu", "Aperçu"],
   ["comptes", "Comptes"],
   ["olympiades", "Olympiades"],
+  ["formulaires", "Formulaires"],
   ["sondages", "Sondages"],
   ["billetterie", "Billetterie"],
   ["boutique", "Boutique"],
@@ -92,6 +94,7 @@ function AdminPage() {
           </TabsContent>
           <TabsContent value="comptes"><AccountsManager /></TabsContent>
           <TabsContent value="olympiades"><OlympiadesAdmin /></TabsContent>
+          <TabsContent value="formulaires"><FormsAdmin /></TabsContent>
           <TabsContent value="sondages"><AdminPollManager /></TabsContent>
           <TabsContent value="billetterie"><EventsAdmin /></TabsContent>
           <TabsContent value="boutique"><ShopAdmin /></TabsContent>
