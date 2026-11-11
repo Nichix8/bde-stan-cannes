@@ -6,7 +6,7 @@ import { useAuth } from "@/lib/auth";
 import { supabase } from "@/lib/supabase";
 import { PollCard } from "./PollCard";
 
-export function PollList({ limit }: { limit?: number }) {
+export function PollList({ limit, openOnly = false, emptyText }: { limit?: number; openOnly?: boolean; emptyText?: string }) {
   const { data, isLoading } = usePolls();
   const { access, session, isAdmin } = useAuth();
   const qc = useQueryClient();
@@ -26,9 +26,9 @@ export function PollList({ limit }: { limit?: number }) {
     qc.invalidateQueries({ queryKey: ["admin_votes"] });
   };
   if (isLoading) return <Skeleton className="h-48 w-full" />;
-  const polls = (data ?? []).slice(0, limit);
+  const polls = (data ?? []).filter((p) => !openOnly || !p.isClosed).slice(0, limit);
   if (!polls.length)
-    return <p className="rounded-xl bg-muted/60 px-6 py-8 text-muted-foreground">Aucun sondage pour l'instant. Les prochains votes du BDE apparaîtront ici.</p>;
+    return <p className="rounded-xl bg-muted/60 px-6 py-8 text-muted-foreground">{emptyText ?? "Aucun sondage pour l'instant. Les prochains votes du BDE apparaîtront ici."}</p>;
   return (
     <div className={limit === 1 ? "" : "divide-y divide-border border-y border-border [&>article]:py-10"}>
       {polls.map((poll) => (

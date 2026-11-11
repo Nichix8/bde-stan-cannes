@@ -192,7 +192,7 @@ function BentoDashboard() {
               </Link>
             </div>
             <div className="mt-8">
-              <PollList limit={1} />
+              <PollList limit={1} openOnly emptyText="Aucun vote en cours. Les anciens résultats sont dans les archives." />
             </div>
           </div>
 
