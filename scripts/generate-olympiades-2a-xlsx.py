@@ -2,13 +2,18 @@
 """
 Generator for resources/bde-mandate-26-27/olympiades-2a-organisation.xlsx
 Clean, functional, formula-driven workbook modeled on LISTA LA NUIT 28/02 & LISTA LA NUIT 2.
-No pre-filled fake scores or bloated prose — ready for live operational use.
+Updated with the official Multi-Sports & Football documents:
+- Hours: 13h00 - 19h00 (Briefing 13h00, Matchs dès 13h30, Remise des prix 19h00)
+- Sequence: Volley (13h30 - 15h40) -> Foot & Basket simultanés (15h45 - 17h45) -> Tir à la corde (18h00 - 18h40) -> Grand Relais (18h40 - 19h00, 3 tracks)
+- SEPARATE disciplines: Tir à la corde (duels 1v1 + finale) and Grand Relais (3 couloirs) are distinct events!
+- Official point scale: Victoire = 3 pts | Égalité = 1 pt | Défaite = 0 pt
+- Official match pairings from Document 2 (BTS, ECG, PCSI, MPSI, BL)
 
 Sheets:
 1. Resultados        (Live dashboard & KPIs across all sheets)
-2. Partidos_y_Puntos (30 matches Foot/Volley/Basket + Relais 4x100m + Tir à la corde + Auto standings)
+2. Partidos_y_Puntos (30 matches Volley/Foot/Basket + Tir à la corde + Grand Relais + Standings)
 3. Control_Asistencia(160 official 2A students from bde-26-27.xlsx with blank 1/0 check-in)
-4. Benevoles_Staff   (Volunteer & referee roster with live station coverage COUNTIFs)
+4. Benevoles_Staff   (Volunteer & referee roster with station coverage)
 5. Presupuesto       (Clean expense & end-of-day food table with 1/0 payment status & SUMIFs)
 6. Calculos          (Cross-sheet formula engine: class, gender, adherent, and sport aggregations)
 """
@@ -21,18 +26,25 @@ from xml.sax.saxutils import escape
 SOURCE_BDE_XLSX = "resources/bde-mandate-26-27/bde-26-27.xlsx"
 OUTPUT_XLSX = "resources/bde-mandate-26-27/olympiades-2a-organisation.xlsx"
 
-CLASSES_2A = ["MP", "PSI", "ECG2", "BL2", "STS2"]
+CLASSES_2A = ["STS2", "ECG2", "PSI", "MP", "BL2"]
 TEAM_BADGE_STYLE = {
-    "MP": 18,
-    "PSI": 19,
-    "ECG2": 20,
-    "BL2": 21,
     "STS2": 22,
+    "ECG2": 20,
+    "PSI": 19,
+    "MP": 18,
+    "BL2": 21,
+}
+CLASS_LABELS = {
+    "STS2": "BTS",
+    "ECG2": "ECG",
+    "PSI": "PCSI",
+    "MP": "MPSI",
+    "BL2": "BL",
 }
 
 
 def load_students_2a():
-    """Extract the 160 official 2A students (MP, PSI, ECG2, BL2, STS2) from bde-26-27.xlsx."""
+    """Extract the 160 official 2A students (STS2, ECG2, PSI, MP, BL2) from bde-26-27.xlsx."""
     with zipfile.ZipFile(SOURCE_BDE_XLSX, "r") as z:
         wb_xml = ET.fromstring(z.read("xl/workbook.xml"))
         ns = {"ns": "http://schemas.openxmlformats.org/spreadsheetml/2006/main"}
@@ -55,7 +67,7 @@ def load_students_2a():
 
         all_2a = []
         for name, rid in sheets:
-            if name not in CLASSES_2A:
+            if name not in ["MP", "PSI", "ECG2", "BL2", "STS2"]:
                 continue
             target = "xl/" + rel_map[rid].lstrip("/")
             if target.startswith("xl/xl/"):
@@ -118,33 +130,6 @@ class WorkbookBuilder:
         )
 
     def build_styles_xml(self):
-        """
-        Styles:
-        0: Default
-        1: Title Banner (Dark Navy #0F172A, White Bold 13pt)
-        2: Subtitle Banner (Slate #1E3A8A, Light #E2E8F0 10pt)
-        3: Section Header (Royal Blue #1D4ED8, White Bold 10pt)
-        4: Table Header (Navy #1E293B, White Bold 10pt, center, wrap, border)
-        5: Data Left (White, thin border)
-        6: Data Center (White, thin border)
-        7: Data Bold Integer (White, Bold, center, #,##0)
-        8: Input Cell (Soft Amber #FEF3C7, Bold #92400E, center, thin border)
-        9: Total Center (Soft Indigo #E0E7FF, Bold #1E3A8A, center, double bottom border)
-        10: Total Left (Soft Indigo #E0E7FF, Bold #1E3A8A, left, double bottom border)
-        11: Positive Badge (Soft Emerald #D1FAE5, Bold #065F46, center)
-        12: Alert Badge (Soft Rose #FFE4E6, Bold #9F1239, center)
-        13: Currency € (White, right, #,##0.00 €)
-        14: Currency Total € (Soft Indigo #E0E7FF, Bold #1E3A8A, right, #,##0.00 €)
-        15: Percent 0.0% (White, Bold, center)
-        16: Zebra Left (#F8FAFC, thin border)
-        17: Zebra Center (#F8FAFC, thin border)
-        18: MP Badge (Blue)
-        19: PSI Badge (Green)
-        20: ECG2 Badge (Amber)
-        21: BL2 Badge (Rose)
-        22: STS2 Badge (Slate)
-        23: Currency Input € (Soft Amber #FEF3C7, Bold #92400E, right, #,##0.00 €)
-        """
         return """<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
   <numFmts count="3">
@@ -435,7 +420,7 @@ def build_sheet_resultados():
     rows.append(
         {
             "height": 28,
-            "cells": [("OLYMPIADES 2A — RESULTADOS & STATS EN DIRECT", 1)] + [("", 1)] * 11,
+            "cells": [("OLYMPIADES 2A — RESULTADOS & STATS EN DIRECT (13h00 – 19h00)", 1)] + [("", 1)] * 11,
         }
     )
     rows.append(
@@ -443,7 +428,7 @@ def build_sheet_resultados():
             "height": 20,
             "cells": [
                 (
-                    "Départ 13h30 (Pancartes) • 5 Sports (Foot 5v5, Volley 4v4 21pts, Basket 4v4, Relais 4x100m, Tir à la corde) • Min. 2 filles/équipe • Barème : 2 pts Gagné / 1 pt Égalité / 0 pt Perdu",
+                    "Accueil 13h00 • Volley 13h30 (21pts sec) • Foot & Basket simultanés 15h45 • Tir à la corde 18h00 (Duels 1v1 + Finale) • Grand Relais 18h40 (3 couloirs) • Barème officiel : Victoire = 3 pts / Nul = 1 pt / Défaite = 0 pt",
                     2,
                 )
             ]
@@ -456,7 +441,7 @@ def build_sheet_resultados():
     rows.append(
         {
             "height": 22,
-            "cells": [("1. CLASSEMENT GÉNÉRAL & POINTS PAR SPORT (AUTO-CALCULÉ DEPUIS CALCULOS)", 3)]
+            "cells": [("1. CLASSEMENT GÉNÉRAL & POINTS PAR ÉPREUVE (AUTO-CALCULÉ DEPUIS CALCULOS)", 3)]
             + [("", 3)] * 11,
         }
     )
@@ -464,43 +449,42 @@ def build_sheet_resultados():
         {
             "height": 26,
             "cells": [
-                ("Classe", 4),
+                ("Équipe / Classe", 4),
                 ("Effectif 2A", 4),
-                ("Présents 13h30", 4),
+                ("Présents 13h00", 4),
                 ("% Présence", 4),
-                ("Pts Football (5v5)", 4),
-                ("Pts Volley (4v4)", 4),
-                ("Pts Basket (4v4)", 4),
-                ("Pts Relais (4x100m)", 4),
-                ("Pts Tir à la corde", 4),
-                ("Victoires Totales", 4),
+                ("Pts Volley (13h30)", 4),
+                ("Pts Foot (15h45)", 4),
+                ("Pts Basket (15h45)", 4),
+                ("Pts Corde (18h00)", 4),
+                ("Pts Relais (18h40)", 4),
+                ("Victoires Matchs", 4),
                 ("TOTAL POINTS", 4),
                 ("RANG", 4),
             ],
         }
     )
 
-    # Calculos rows 5..9 hold MP, PSI, ECG2, BL2, STS2
     for idx, cls in enumerate(CLASSES_2A):
         calc_r = 5 + idx
-        r_num = 6 + idx
         b_style = TEAM_BADGE_STYLE[cls]
+        lbl = f"{CLASS_LABELS[cls]} ({cls})"
         rows.append(
             {
                 "height": 22,
                 "cells": [
-                    (cls, b_style),
+                    (lbl, b_style),
                     (0, 7, f"Calculos!B{calc_r}"),
                     (0, 7, f"Calculos!F{calc_r}"),
                     (0.0, 15, f"Calculos!G{calc_r}"),
-                    (0, 7, f"Calculos!K{calc_r}"),
-                    (0, 7, f"Calculos!L{calc_r}"),
-                    (0, 7, f"Calculos!M{calc_r}"),
-                    (0, 7, f"Calculos!N{calc_r}"),
-                    (0, 7, f"Calculos!O{calc_r}"),
-                    (0, 7, f"Calculos!P{calc_r}"),
-                    (0, 9, f"Calculos!Q{calc_r}"),
-                    (1, 11, f"Calculos!R{calc_r}"),
+                    (0, 7, f"Calculos!K{calc_r}"),  # Volley
+                    (0, 7, f"Calculos!L{calc_r}"),  # Foot
+                    (0, 7, f"Calculos!M{calc_r}"),  # Basket
+                    (0, 7, f"Calculos!N{calc_r}"),  # Corde
+                    (0, 7, f"Calculos!O{calc_r}"),  # Relais
+                    (0, 7, f"Calculos!P{calc_r}"),  # Victoires
+                    (0, 9, f"Calculos!Q{calc_r}"),  # TOTAL
+                    (1, 11, f"Calculos!R{calc_r}"), # RANG
                 ],
             }
         )
@@ -528,7 +512,7 @@ def build_sheet_resultados():
 
     rows.append([])
 
-    # Row 13: Left = Control de Asistencia & Adhérents | Right = Avancement des Matchs par Sport
+    # Row 13: Left = Control de Asistencia & Adhérents | Right = Suivi des Matchs & Épreuves
     rows.append(
         {
             "height": 22,
@@ -540,7 +524,7 @@ def build_sheet_resultados():
                 ("", 3),
                 ("", 3),
                 None,
-                ("3. SUIVI DES MATCHS & ÉPREUVES", 3),
+                ("3. SUIVI DES MATCHS & ÉPREUVES DISTINCTES", 3),
                 ("", 3),
                 ("", 3),
                 ("", 3),
@@ -561,7 +545,7 @@ def build_sheet_resultados():
                 ("% du Présent", 4),
                 None,
                 ("Discipline", 4),
-                ("Format", 4),
+                ("Format & Horaire", 4),
                 ("Matchs Prévus", 4),
                 ("Matchs Joués", 4),
                 ("Restants", 4),
@@ -569,7 +553,6 @@ def build_sheet_resultados():
         }
     )
 
-    # Rows 15-19: 5 attendance rows on left, 5 sports on right
     left_stats = [
         (
             "Total Élèves 2A",
@@ -614,11 +597,11 @@ def build_sheet_resultados():
     ]
 
     right_sports = [
-        ("Football", "5v5 • 10 min", 10, "SUM(Partidos_y_Puntos!K6:K15)", "J15-K15"),
-        ("Volleyball", "4v4 • 21 pts sec", 10, "SUM(Partidos_y_Puntos!K20:K29)", "J16-K16"),
-        ("Basketball", "4v4 • 10 min", 10, "SUM(Partidos_y_Puntos!K34:K43)", "J17-K17"),
-        ("Tir à la corde", "5 équipes • Duels", 10, "SUM(Partidos_y_Puntos!K48:K57)", "J18-K18"),
-        ("Relais 4x100m", "Piste 400m • 5x4", 5, "COUNT(Partidos_y_Puntos!H62:H66)", "J19-K19"),
+        ("Volleyball", "4v4 • 21 pts sec • 13h30", 11, "SUM(Partidos_y_Puntos!K6:K16)", "J15-K15"),
+        ("Football", "5v5 • 10 min • 15h45", 11, "SUM(Partidos_y_Puntos!K21:K31)", "J16-K16"),
+        ("Basketball", "4v4 • 10 min • 15h45", 11, "SUM(Partidos_y_Puntos!K36:K46)", "J17-K17"),
+        ("Tir à la corde", "Duels 1v1 • 18h00", 11, "SUM(Partidos_y_Puntos!K51:K61)", "J18-K18"),
+        ("Grand Relais", "3 couloirs • 18h40", 5, "COUNT(Partidos_y_Puntos!H66:H70)", "J19-K19"),
     ]
 
     for i in range(5):
@@ -652,15 +635,15 @@ def build_sheet_resultados():
                 ("Règle parité terrain", 10),
                 ("Min. 2 filles", 9),
                 ("Conformité :", 10),
-                (0, 9, "SUM(Partidos_y_Puntos!G6:H15,Partidos_y_Puntos!G20:H29,Partidos_y_Puntos!G34:H43,Partidos_y_Puntos!G48:H57,Partidos_y_Puntos!G62:G66)"),
+                (0, 9, "SUM(Partidos_y_Puntos!G6:H16,Partidos_y_Puntos!G21:H31,Partidos_y_Puntos!G36:H46,Partidos_y_Puntos!G51:H61,Partidos_y_Puntos!G66:G70)"),
                 ("équipes validées", 10),
                 ("", 9),
                 None,
                 ("TOTAL ÉPREUVES", 10),
                 ("-", 9),
-                (45, 9, "SUM(J15:J19)"),
+                (49, 9, "SUM(J15:J19)"),
                 (0, 9, "SUM(K15:K19)"),
-                (45, 9, "SUM(L15:L19)"),
+                (49, 9, "SUM(L15:L19)"),
             ],
         }
     )
@@ -673,14 +656,14 @@ def build_sheet_resultados():
         {
             "height": 22,
             "cells": [
-                ("4. SYNTHÈSE PRESUPUESTO & RAVITAILLEMENT FIN DE JOURNÉE", 3),
+                ("4. SYNTHÈSE PRESUPUESTO & GOÛTER DE CLÔTURE (19h00)", 3),
                 ("", 3),
                 ("", 3),
                 ("", 3),
                 ("", 3),
                 ("", 3),
                 None,
-                ("5. STAFF & BÉNÉVOLES (ARBITRAGE & LOGISTIQUE)", 3),
+                ("5. STAFF & BÉNÉVOLES (ARBITRAGE, CHRONO & SÉCURITÉ)", 3),
                 ("", 3),
                 ("", 3),
                 ("", 3),
@@ -709,17 +692,17 @@ def build_sheet_resultados():
     )
 
     budget_cats = [
-        "Nourriture Fin de Journée",
+        "Goûter Clôture 19h & Ravitaillement",
         "Boissons & Eau",
         "Pancartes & Signalétique",
         "Matériel Sportif & Secours",
     ]
     staff_stations = [
-        ("Football", 6),
-        ("Volleyball", 7),
-        ("Basketball", 8),
-        ("Relais & Tir à la corde", 9),
-        ("Check-in & Ravitaillement", 10),
+        ("Volleyball (13h15 - 15h40)", 6),
+        ("Football (15h30 - 17h45)", 7),
+        ("Basketball (15h30 - 17h45)", 8),
+        ("Tir à la corde (17h45 - 18h40)", 9),
+        ("Grand Relais (18h30 - 19h15)", 10),
     ]
 
     for i in range(5):
@@ -783,7 +766,7 @@ def build_sheet_resultados():
         5: 16,
         6: 16,
         7: 4,
-        8: 22,
+        8: 26,
         9: 15,
         10: 15,
         11: 15,
@@ -793,22 +776,22 @@ def build_sheet_resultados():
 
 
 # ==============================================================================
-# SHEET 2: PARTIDOS_Y_PUNTOS (Schedule, Blank Score Inputs, Auto Standings)
+# SHEET 2: PARTIDOS_Y_PUNTOS (Official Sequence & 3/1/0 Scale from Document 2)
 # ==============================================================================
 def build_sheet_partidos():
     rows = []
     merges = [
-        "A1:V1",
-        "A2:V2",
-        "A4:K4",
-        "M4:V4",
-        "A18:K18",
-        "M18:V18",
-        "A32:K32",
-        "M32:V32",
-        "A46:K46",
-        "M46:V46",
-        "A60:J60",
+        "A1:W1",
+        "A2:W2",
+        "A4:L4",
+        "N4:W4",
+        "A19:L19",
+        "N19:W19",
+        "A34:L34",
+        "N34:W34",
+        "A49:L49",
+        "N49:W49",
+        "A64:K64",
     ]
 
     rows.append(
@@ -820,7 +803,7 @@ def build_sheet_partidos():
                     1,
                 )
             ]
-            + [("", 1)] * 21,
+            + [("", 1)] * 22,
         }
     )
     rows.append(
@@ -828,95 +811,91 @@ def build_sheet_partidos():
             "height": 20,
             "cells": [
                 (
-                    "Barème officiel : Victoire = 2 pts | Égalité = 1 pt | Défaite = 0 pt • Règle : Minimum 2 filles par équipe sur le terrain (1 = Oui, 0 = Non)",
+                    "Barème officiel : Victoire = 3 pts | Égalité = 1 pt | Défaite = 0 pt • Règle parité : Minimum 2 filles par équipe (1 = Oui, 0 = Non)",
                     2,
                 )
             ]
-            + [("", 2)] * 21,
+            + [("", 2)] * 22,
         }
     )
     rows.append([])
 
-    # 10 round-robin pairings for 5 teams, permuted across the 3 sports so no slot repeats pairings
-    base_pairings = [
-        ("MP", "PSI"),
-        ("ECG2", "BL2"),
-        ("MP", "ECG2"),
-        ("PSI", "STS2"),
-        ("BL2", "STS2"),
-        ("MP", "BL2"),
-        ("ECG2", "STS2"),
-        ("PSI", "BL2"),
-        ("MP", "STS2"),
-        ("PSI", "ECG2"),
+    # Official pairings sequence from Document 2:
+    # M1: BTS vs ECG (Repos: BL)
+    # M2: PCSI vs MPSI (Repos: BL)
+    # M3: BL vs BTS (Repos: MPSI)
+    # M4: ECG vs PCSI (Repos: MPSI)
+    # M5: MPSI vs BL (Repos: ECG)
+    # M6: BTS vs PCSI (Repos: ECG)
+    # M7: ECG vs MPSI (Repos: BTS)
+    # M8: PCSI vs BL (Repos: BTS)
+    # M9: MPSI vs BTS (Repos: PCSI)
+    # M10: BL vs ECG (Repos: PCSI)
+    official_pairings = [
+        ("STS2", "ECG2", "BL2"),
+        ("PSI", "MP", "BL2"),
+        ("BL2", "STS2", "MP"),
+        ("ECG2", "PSI", "MP"),
+        ("MP", "BL2", "ECG2"),
+        ("STS2", "PSI", "ECG2"),
+        ("ECG2", "MP", "STS2"),
+        ("PSI", "BL2", "STS2"),
+        ("MP", "STS2", "PSI"),
+        ("BL2", "ECG2", "PSI"),
     ]
-    slots_10 = [
-        "14h00",
-        "14h13",
-        "14h26",
-        "14h39",
-        "14h52",
-        "15h05",
-        "15h18",
-        "15h31",
-        "15h44",
-        "15h57",
+
+    volley_slots = [
+        "13h35", "13h45", "13h55", "14h05", "14h15", "14h25", "14h45", "14h55", "15h05", "15h15"
+    ]
+    foot_basket_slots = [
+        "15h45", "15h54", "16h03", "16h12", "16h21", "16h30", "16h49", "16h58", "17h07", "17h15"
     ]
     corde_slots = [
-        "16h35",
-        "16h37",
-        "16h39",
-        "16h41",
-        "16h43",
-        "16h45",
-        "16h47",
-        "16h49",
-        "16h51",
-        "16h53",
+        "18h00", "18h03", "18h06", "18h09", "18h12", "18h15", "18h18", "18h21", "18h24", "18h27"
     ]
 
     blocks = [
         (
-            "1. FOOTBALL — 5 ÉQUIPES DE 5 (5v5) • 10 MIN / MATCH • 10 MATCHS",
-            "CLASSEMENT POULE FOOTBALL (AUTO)",
-            "FOOT",
-            0,
-            slots_10,
-            6,
-        ),
-        (
-            "2. VOLLEYBALL — 5 ÉQUIPES DE 4 (4v4) • 21 POINTS EN SEC • 10 MATCHS",
+            "1. VOLLEYBALL — 5 ÉQUIPES DE 4 (4v4) • 21 POINTS EN SEC • 13h30 – 15h40",
             "CLASSEMENT POULE VOLLEYBALL (AUTO)",
             "VOL",
-            3,
-            slots_10,
-            20,
+            volley_slots,
+            "15h25 (Finale)",
+            6,
         ),
         (
-            "3. BASKETBALL — 5 ÉQUIPES DE 4 (4v4) • 10 MIN / MATCH • 10 MATCHS",
+            "2. FOOTBALL — 5 ÉQUIPES DE 5 (5v5) • 10 MIN / MATCH • 15h45 – 17h45",
+            "CLASSEMENT POULE FOOTBALL (AUTO)",
+            "FOOT",
+            foot_basket_slots,
+            "17h25 (Finale 20m)",
+            21,
+        ),
+        (
+            "3. BASKETBALL — 5 ÉQUIPES DE 4 (4v4) • 10 MIN / MATCH • 15h45 – 17h45",
             "CLASSEMENT POULE BASKETBALL (AUTO)",
             "BSK",
-            6,
-            slots_10,
-            34,
+            foot_basket_slots,
+            "17h25 (Finale)",
+            36,
         ),
         (
-            "4. TIR À LA CORDE — 5 ÉQUIPES • POULE DE 10 DUELS",
+            "4. TIR À LA CORDE — ÉPREUVE SÉPARÉE • DUELS 1v1 • 18h00 – 18h40",
             "CLASSEMENT TIR À LA CORDE (AUTO)",
             "CRD",
-            1,
             corde_slots,
-            48,
+            "18h35 (Grande Finale)",
+            51,
         ),
     ]
 
-    for title_left, title_right, prefix, shift, times, start_r in blocks:
+    for title_left, title_right, prefix, times, fin_time, start_r in blocks:
         # Section Banner row (start_r - 2)
         rows.append(
             {
                 "height": 22,
                 "cells": [(title_left, 3)]
-                + [("", 3)] * 10
+                + [("", 3)] * 11
                 + [None]
                 + [(title_right, 3)]
                 + [("", 3)] * 9,
@@ -931,17 +910,18 @@ def build_sheet_partidos():
                     ("Horaire", 4),
                     ("Équipe A", 4),
                     ("Équipe B", 4),
+                    ("Repos", 4),
                     ("Score A", 4),
                     ("Score B", 4),
-                    ("2 Filles A (1/0)", 4),
-                    ("2 Filles B (1/0)", 4),
-                    ("Pts A (2/1/0)", 4),
-                    ("Pts B (2/1/0)", 4),
+                    ("2 Filles A", 4),
+                    ("2 Filles B", 4),
+                    ("Pts A (3/1/0)", 4),
+                    ("Pts B (3/1/0)", 4),
                     ("Joué (1/0)", 4),
                     None,
                     ("Classe", 4),
                     ("MJ", 4),
-                    ("G (2pts)", 4),
+                    ("G (3pts)", 4),
                     ("N (1pt)", 4),
                     ("P (0pt)", 4),
                     ("Pour", 4),
@@ -956,86 +936,86 @@ def build_sheet_partidos():
         end_r = start_r + 9
         for m_idx in range(10):
             r = start_r + m_idx
-            pair = base_pairings[(m_idx + shift) % 10]
-            eq_a, eq_b = pair[0], pair[1]
+            eq_a, eq_b, resting = official_pairings[m_idx]
 
-            # Left: Match row (Score A, Score B, 2 Filles A, 2 Filles B are blank yellow input cells s=8)
             left_match = [
                 (f"{prefix}-{m_idx + 1:02d}", 6),
                 (times[m_idx], 6),
-                (eq_a, TEAM_BADGE_STYLE[eq_a]),
-                (eq_b, TEAM_BADGE_STYLE[eq_b]),
-                (None, 8),  # Score A (blank input!)
-                (None, 8),  # Score B (blank input!)
-                (None, 8),  # Min 2 Filles A (blank input!)
-                (None, 8),  # Min 2 Filles B (blank input!)
-                (0, 7, f"IF(K{r}=1,IF(E{r}>F{r},2,IF(E{r}=F{r},1,0)),0)"),
-                (0, 7, f"IF(K{r}=1,IF(F{r}>E{r},2,IF(E{r}=F{r},1,0)),0)"),
-                (0, 6, f"IF(AND(ISNUMBER(E{r}),ISNUMBER(F{r})),1,0)"),
+                (f"{CLASS_LABELS[eq_a]}", TEAM_BADGE_STYLE[eq_a]),
+                (f"{CLASS_LABELS[eq_b]}", TEAM_BADGE_STYLE[eq_b]),
+                (f"{CLASS_LABELS[resting]}", 6),
+                (None, 8),  # Score A (blank yellow input)
+                (None, 8),  # Score B (blank yellow input)
+                (None, 8),  # Min 2 Filles A (blank input)
+                (None, 8),  # Min 2 Filles B (blank input)
+                (0, 7, f"IF(L{r}=1,IF(F{r}>G{r},3,IF(F{r}=G{r},1,0)),0)"),
+                (0, 7, f"IF(L{r}=1,IF(G{r}>F{r},3,IF(F{r}=G{r},1,0)),0)"),
+                (0, 6, f"IF(AND(ISNUMBER(F{r}),ISNUMBER(G{r})),1,0)"),
             ]
 
-            # Right: League table rows for the first 5 rows (m_idx 0..4), Total row on m_idx==5
+            # Right: Standings for 5 classes
             if m_idx < 5:
                 cls = CLASSES_2A[m_idx]
-                c_ref = f"M{r}"
+                c_lbl = CLASS_LABELS[cls]
+                c_ref = f'"{c_lbl}"'
                 s_end = start_r + 4
                 right_standings = [
-                    (cls, TEAM_BADGE_STYLE[cls]),
+                    (f"{c_lbl} ({cls})", TEAM_BADGE_STYLE[cls]),
                     # MJ
                     (
                         0,
                         7,
-                        f"COUNTIFS($C${start_r}:$C${end_r},{c_ref},$K${start_r}:$K${end_r},1)+COUNTIFS($D${start_r}:$D${end_r},{c_ref},$K${start_r}:$K${end_r},1)",
+                        f"COUNTIFS($C${start_r}:$C${end_r},{c_ref},$L${start_r}:$L${end_r},1)+COUNTIFS($D${start_r}:$D${end_r},{c_ref},$L${start_r}:$L${end_r},1)",
                     ),
-                    # G (Wins = 2 pts)
+                    # G (Wins = 3 pts)
                     (
                         0,
                         7,
-                        f"COUNTIFS($C${start_r}:$C${end_r},{c_ref},$I${start_r}:$I${end_r},2,$K${start_r}:$K${end_r},1)+COUNTIFS($D${start_r}:$D${end_r},{c_ref},$J${start_r}:$J${end_r},2,$K${start_r}:$K${end_r},1)",
+                        f"COUNTIFS($C${start_r}:$C${end_r},{c_ref},$J${start_r}:$J${end_r},3,$L${start_r}:$L${end_r},1)+COUNTIFS($D${start_r}:$D${end_r},{c_ref},$K${start_r}:$K${end_r},3,$L${start_r}:$L${end_r},1)",
                     ),
                     # N (Draws = 1 pt)
                     (
                         0,
                         7,
-                        f"COUNTIFS($C${start_r}:$C${end_r},{c_ref},$I${start_r}:$I${end_r},1,$K${start_r}:$K${end_r},1)+COUNTIFS($D${start_r}:$D${end_r},{c_ref},$J${start_r}:$J${end_r},1,$K${start_r}:$K${end_r},1)",
+                        f"COUNTIFS($C${start_r}:$C${end_r},{c_ref},$J${start_r}:$J${end_r},1,$L${start_r}:$L${end_r},1)+COUNTIFS($D${start_r}:$D${end_r},{c_ref},$K${start_r}:$K${end_r},1,$L${start_r}:$L${end_r},1)",
                     ),
-                    # P (Losses = 0 pt when played)
+                    # P (Losses = 0 pt)
                     (
                         0,
                         7,
-                        f"COUNTIFS($C${start_r}:$C${end_r},{c_ref},$I${start_r}:$I${end_r},0,$K${start_r}:$K${end_r},1)+COUNTIFS($D${start_r}:$D${end_r},{c_ref},$J${start_r}:$J${end_r},0,$K${start_r}:$K${end_r},1)",
+                        f"COUNTIFS($C${start_r}:$C${end_r},{c_ref},$J${start_r}:$J${end_r},0,$L${start_r}:$L${end_r},1)+COUNTIFS($D${start_r}:$D${end_r},{c_ref},$K${start_r}:$K${end_r},0,$L${start_r}:$L${end_r},1)",
                     ),
                     # Pour
                     (
                         0,
                         7,
-                        f"SUMIF($C${start_r}:$C${end_r},{c_ref},$E${start_r}:$E${end_r})+SUMIF($D${start_r}:$D${end_r},{c_ref},$F${start_r}:$F${end_r})",
+                        f"SUMIF($C${start_r}:$C${end_r},{c_ref},$F${start_r}:$F${end_r})+SUMIF($D${start_r}:$D${end_r},{c_ref},$G${start_r}:$G${end_r})",
                     ),
                     # Contre
                     (
                         0,
                         7,
-                        f"SUMIF($C${start_r}:$C${end_r},{c_ref},$F${start_r}:$F${end_r})+SUMIF($D${start_r}:$D${end_r},{c_ref},$E${start_r}:$E${end_r})",
+                        f"SUMIF($C${start_r}:$C${end_r},{c_ref},$G${start_r}:$G${end_r})+SUMIF($D${start_r}:$D${end_r},{c_ref},$F${start_r}:$F${end_r})",
                     ),
                     # Diff
-                    (0, 7, f"R{r}-S{r}"),
-                    # POINTS (G*2 + N*1)
-                    (0, 9, f"O{r}*2+P{r}*1"),
+                    (0, 7, f"S{r}-T{r}"),
+                    # POINTS (G*3 + N*1)
+                    (0, 9, f"P{r}*3+Q{r}*1"),
                     # RANG
-                    (1, 11, f"RANK(U{r},$U${start_r}:$U${s_end})"),
+                    (1, 11, f"RANK(V{r},$V${start_r}:$V${s_end})"),
                 ]
             elif m_idx == 5:
                 s_end = start_r + 4
                 right_standings = [
                     ("TOTAL POULE", 10),
-                    (0, 9, f"SUM(N{start_r}:N{s_end})/2"),
-                    (0, 9, f"SUM(O{start_r}:O{s_end})"),
+                    (0, 9, f"SUM(O{start_r}:O{s_end})/2"),
                     (0, 9, f"SUM(P{start_r}:P{s_end})"),
                     (0, 9, f"SUM(Q{start_r}:Q{s_end})"),
                     (0, 9, f"SUM(R{start_r}:R{s_end})"),
                     (0, 9, f"SUM(S{start_r}:S{s_end})"),
                     (0, 9, f"SUM(T{start_r}:T{s_end})"),
                     (0, 9, f"SUM(U{start_r}:U{s_end})"),
+                    (0, 9, f"SUM(V{start_r}:V{s_end})"),
                     ("-", 9),
                 ]
             else:
@@ -1043,76 +1023,105 @@ def build_sheet_partidos():
 
             rows.append({"height": 20, "cells": left_match + [None] + right_standings})
 
-        # Total row for left match table (start_r + 10)
-        tot_r = start_r + 10
+        # Row for Finale match (start_r + 10)
+        fin_r = start_r + 10
+        left_final = [
+            (f"{prefix}-FINAL", 6),
+            (fin_time, 6),
+            ("1er Poule", 6),
+            ("2ème Poule", 6),
+            ("-", 6),
+            (None, 8),
+            (None, 8),
+            (None, 8),
+            (None, 8),
+            (0, 7, f"IF(L{fin_r}=1,IF(F{fin_r}>G{fin_r},3,0),0)"),
+            (0, 7, f"IF(L{fin_r}=1,IF(G{fin_r}>F{fin_r},3,0),0)"),
+            (0, 6, f"IF(AND(ISNUMBER(F{fin_r}),ISNUMBER(G{fin_r})),1,0)"),
+        ]
+        rows.append({"height": 22, "cells": left_final + [None] + [None] * 10})
+
+        # Total row for match table (start_r + 11)
+        tot_r = start_r + 11
         rows.append(
             {
                 "height": 22,
                 "cells": [
                     ("TOTAL", 10),
-                    ("10 matchs", 9),
+                    ("10 + Finale", 9),
                     ("-", 9),
                     ("-", 9),
-                    (0, 9, f"SUM(E{start_r}:E{end_r})"),
-                    (0, 9, f"SUM(F{start_r}:F{end_r})"),
-                    (0, 9, f"SUM(G{start_r}:G{end_r})"),
-                    (0, 9, f"SUM(H{start_r}:H{end_r})"),
-                    (0, 9, f"SUM(I{start_r}:I{end_r})"),
-                    (0, 9, f"SUM(J{start_r}:J{end_r})"),
-                    (0, 9, f"SUM(K{start_r}:K{end_r})"),
+                    ("-", 9),
+                    (0, 9, f"SUM(F{start_r}:F{fin_r})"),
+                    (0, 9, f"SUM(G{start_r}:G{fin_r})"),
+                    (0, 9, f"SUM(H{start_r}:H{fin_r})"),
+                    (0, 9, f"SUM(I{start_r}:I{fin_r})"),
+                    (0, 9, f"SUM(J{start_r}:J{fin_r})"),
+                    (0, 9, f"SUM(K{start_r}:K{fin_r})"),
+                    (0, 9, f"SUM(L{start_r}:L{fin_r})"),
                 ],
             }
         )
         rows.append([])
 
-    # Block 5: RELAIS 4x100m (Row 60 header, Row 61 table cols, Rows 62..66 5 teams, Row 67 Total)
+    # Block 5: GRAND RELAIS (3 Couloirs de course · 2 Séries : 3 équipes puis 2 équipes · 18h40)
     rows.append(
         {
             "height": 22,
             "cells": [
                 (
-                    "5. RELAIS 4x100m — PISTE DE 400m • 5 ÉQUIPES DE 4 (MIN. 2 FILLES PAR ÉQUIPE) • 16h15",
+                    "5. GRAND RELAIS — ÉPREUVE SÉPARÉE (3 COULOIRS) • SÉRIE 1 (3 ÉQUIPES) PUIS SÉRIE 2 (2 ÉQUIPES) • 18h40",
                     3,
                 )
             ]
-            + [("", 3)] * 9,
+            + [("", 3)] * 10,
         }
     )
     rows.append(
         {
             "height": 25,
             "cells": [
-                ("Couloir", 4),
-                ("Classe", 4),
+                ("Série", 4),
+                ("Couloir Track", 4),
+                ("Équipe / Classe", 4),
                 ("Relayeur 1 (0-100m)", 4),
                 ("Relayeur 2 (100-200m)", 4),
                 ("Relayeur 3 (200-300m)", 4),
                 ("Relayeur 4 (300-400m)", 4),
                 ("Min. 2 Filles (1/0)", 4),
-                ("Temps (sec)", 4),
-                ("Rang Relais", 4),
+                ("Temps au Chrono (sec)", 4),
+                ("Rang Final Relais", 4),
                 ("Points Relais (Auto)", 4),
             ],
         }
     )
 
-    for idx, cls in enumerate(CLASSES_2A):
-        r = 62 + idx
+    relais_series = [
+        ("Série 1", 1, "STS2"),
+        ("Série 1", 2, "ECG2"),
+        ("Série 1", 3, "PSI"),
+        ("Série 2", 1, "MP"),
+        ("Série 2", 2, "BL2"),
+    ]
+
+    for idx, (serie, track_num, cls) in enumerate(relais_series):
+        r = 66 + idx
         rows.append(
             {
                 "height": 21,
                 "cells": [
-                    (idx + 1, 6),
-                    (cls, TEAM_BADGE_STYLE[cls]),
-                    (None, 8),  # Relayeur 1 (blank input)
-                    (None, 8),  # Relayeur 2 (blank input)
-                    (None, 8),  # Relayeur 3 (blank input)
-                    (None, 8),  # Relayeur 4 (blank input)
-                    (None, 8),  # Min 2 Filles (1/0)
-                    (None, 8),  # Temps en secondes (blank input)
-                    (0, 7, f'IF(ISNUMBER(H{r}),RANK(H{r},$H$62:$H$66,1),0)'),
-                    # Points Relais: 1er=8pts (equiv 4 wins), 2e=6pts, 3e=4pts, 4e=2pts, 5e=0pt
-                    (0, 9, f"IF(I{r}>0,(5-I{r})*2,0)"),
+                    (serie, 6),
+                    (f"Track {track_num}", 6),
+                    (f"{CLASS_LABELS[cls]} ({cls})", TEAM_BADGE_STYLE[cls]),
+                    (None, 8),  # Relayeur 1
+                    (None, 8),  # Relayeur 2
+                    (None, 8),  # Relayeur 3
+                    (None, 8),  # Relayeur 4
+                    (None, 8),  # Min 2 Filles
+                    (None, 8),  # Temps en sec
+                    (0, 7, f"IF(ISNUMBER(I{r}),RANK(I{r},$I$66:$I$70,1),0)"),
+                    # Points Relais sur barème 3 pts : 1er=12pts (4x3), 2e=9pts, 3e=6pts, 4e=3pts, 5e=0pt
+                    (0, 9, f"IF(J{r}>0,(5-J{r})*3,0)"),
                 ],
             }
         )
@@ -1122,42 +1131,44 @@ def build_sheet_partidos():
             "height": 22,
             "cells": [
                 ("TOTAL", 10),
+                ("2 séries", 9),
                 ("5 équipes", 9),
                 ("-", 9),
                 ("-", 9),
                 ("-", 9),
                 ("-", 9),
-                (0, 9, "SUM(G62:G66)"),
-                (0, 9, "MIN(H62:H66)"),
+                (0, 9, "SUM(H66:H70)"),
+                (0, 9, "MIN(I66:I70)"),
                 ("-", 9),
-                (0, 9, "SUM(J62:J66)"),
+                (0, 9, "SUM(K66:K70)"),
             ],
         }
     )
 
     col_widths = {
-        1: 11,
+        1: 12,
         2: 10,
         3: 11,
         4: 11,
-        5: 10,
-        6: 10,
-        7: 14,
-        8: 14,
+        5: 9,
+        6: 9,
+        7: 9,
+        8: 12,
         9: 12,
         10: 12,
-        11: 11,
-        12: 3,
-        13: 10,
-        14: 7,
-        15: 9,
+        11: 12,
+        12: 10,
+        13: 3,
+        14: 12,
+        15: 7,
         16: 9,
         17: 9,
-        18: 8,
+        18: 9,
         19: 8,
         20: 8,
-        21: 10,
-        22: 8,
+        21: 8,
+        22: 10,
+        23: 8,
     }
     return rows, col_widths, merges
 
@@ -1174,7 +1185,7 @@ def build_sheet_asistencia(students_2a):
             "height": 28,
             "cells": [
                 (
-                    "CONTROL DE ASISTENCIA 2A — CHECK-IN 13h30 & AFFECTATION SPORTS (160 ÉLÈVES)",
+                    "CONTROL DE ASISTENCIA 2A — CHECK-IN 13h00 & AFFECTATION ÉPREUVES (160 ÉLÈVES)",
                     1,
                 )
             ]
@@ -1186,7 +1197,7 @@ def build_sheet_asistencia(students_2a):
             "height": 20,
             "cells": [
                 (
-                    "Colonne G : Mettre 1 si présent à 13h30 (laisser vide ou 0 si absent). Les statistiques se mettent à jour automatiquement dans Calculos et Resultados.",
+                    "Colonne G : Mettre 1 si présent à l'accueil à 13h00 (laisser vide ou 0 si absent). Calculos et Resultados se mettent à jour automatiquement.",
                     2,
                 )
             ]
@@ -1220,9 +1231,9 @@ def build_sheet_asistencia(students_2a):
                 ("Prénom", 4),
                 ("Genre (F/M)", 4),
                 ("Adhérent BDE (1/0)", 4),
-                ("Asistencia 13h30 (1/0)", 4),
-                ("Sport Principal", 4),
-                ("Sport 2 / Relais / Corde", 4),
+                ("Asistencia 13h00 (1/0)", 4),
+                ("Sport 1 (Volley / Foot / Basket)", 4),
+                ("Épreuve 2 (Tir Corde / Grand Relais)", 4),
                 ("Pancarte / Note", 4),
             ],
         }
@@ -1258,8 +1269,8 @@ def build_sheet_asistencia(students_2a):
         5: 12,
         6: 16,
         7: 20,
-        8: 18,
-        9: 20,
+        8: 24,
+        9: 24,
         10: 22,
     }
     return rows, col_widths, merges
@@ -1276,7 +1287,7 @@ def build_sheet_benevoles():
         {
             "height": 28,
             "cells": [
-                ("STAFF & BÉNÉVOLES — ARBITRAGE, TABLE DE MARQUE & LOGISTIQUE", 1)
+                ("STAFF & BÉNÉVOLES — ARBITRAGE, CHRONOMÉTRAGE & LOGISTIQUE", 1)
             ]
             + [("", 1)] * 13,
         }
@@ -1286,7 +1297,7 @@ def build_sheet_benevoles():
             "height": 20,
             "cells": [
                 (
-                    "Remplir ou importer depuis le CSV Admin (/formulaires/benevoles). Postes exacts : Football | Volleyball | Basketball | Relais & Tir à la corde | Check-in & Ravitaillement",
+                    "Postes officiels distincts : Volleyball | Football | Basketball | Tir à la corde (séparé) | Grand Relais (séparé) | Accueil & Ravitaillement",
                     2,
                 )
             ]
@@ -1318,11 +1329,12 @@ def build_sheet_benevoles():
     )
 
     stations = [
-        ("Football", 3),
-        ("Volleyball", 3),
-        ("Basketball", 3),
-        ("Relais & Tir à la corde", 2),
-        ("Check-in & Ravitaillement", 3),
+        ("Volleyball (13h15 - 15h40)", 3),
+        ("Football (15h30 - 17h45)", 3),
+        ("Basketball (15h30 - 17h45)", 3),
+        ("Tir à la corde (17h45 - 18h40)", 2),
+        ("Grand Relais (18h30 - 19h15)", 3),
+        ("Accueil & Ravitaillement", 3),
     ]
 
     for i in range(1, 31):
@@ -1346,7 +1358,7 @@ def build_sheet_benevoles():
                 ("Présents", 4),
                 ("Manquants", 4),
             ]
-        elif 2 <= i <= 6:
+        elif 2 <= i <= 7:
             st_name, target = stations[i - 2]
             right_cells = [
                 (st_name, 5),
@@ -1355,13 +1367,13 @@ def build_sheet_benevoles():
                 (0, 7, f"COUNTIFS($F$5:$F$34,J{r},$H$5:$H$34,1)"),
                 (target, 6, f"MAX(0,K{r}-L{r})"),
             ]
-        elif i == 7:
+        elif i == 8:
             right_cells = [
                 ("TOTAL STAFF", 10),
-                (14, 9, "SUM(K6:K10)"),
-                (0, 9, "SUM(L6:L10)"),
-                (0, 9, "SUM(M6:M10)"),
-                (14, 9, "SUM(N6:N10)"),
+                (17, 9, "SUM(K6:K11)"),
+                (0, 9, "SUM(L6:L11)"),
+                (0, 9, "SUM(M6:M11)"),
+                (17, 9, "SUM(N6:N11)"),
             ]
         else:
             right_cells = [None] * 5
@@ -1374,11 +1386,11 @@ def build_sheet_benevoles():
         3: 18,
         4: 14,
         5: 16,
-        6: 24,
+        6: 28,
         7: 18,
         8: 14,
         9: 3,
-        10: 24,
+        10: 28,
         11: 10,
         12: 10,
         13: 10,
@@ -1399,7 +1411,7 @@ def build_sheet_presupuesto():
             "height": 28,
             "cells": [
                 (
-                    "PRESUPUESTO Y COMPRAS — RAVITAILLEMENT FIN DE JOURNÉE & MATÉRIEL",
+                    "PRESUPUESTO Y COMPRAS — GOÛTER DE CLÔTURE & MATÉRIEL DES ÉPREUVES",
                     1,
                 )
             ]
@@ -1411,7 +1423,7 @@ def build_sheet_presupuesto():
             "height": 20,
             "cells": [
                 (
-                    "Comme dans LISTA LA NUIT 2 : saisir Quantité, Prix Unitaire Estimé, Prix Réel et État de paiement (1 = Payé, 0 = En attente).",
+                    "Saisir Quantité, Prix Unitaire Estimé, Prix Réel et État de paiement (1 = Payé, 0 = En attente). Ravitaillement de fin de journée prévu à 19h00.",
                     2,
                 )
             ]
@@ -1438,19 +1450,19 @@ def build_sheet_presupuesto():
     )
 
     items = [
-        ("Nourriture fin de journée — Lot 1 (Snacks / Pizzas / Sandwichs)", "Nourriture Fin de Journée", "Goûter de clôture (~160 élèves 2A + staff)"),
-        ("Nourriture fin de journée — Lot 2 (Viennoiseries / Crêpes / Fruits)", "Nourriture Fin de Journée", "Complément sucré fin d'après-midi"),
-        ("Nourriture fin de journée — Lot 3 (Snacks salés / Chips / Barres)", "Nourriture Fin de Journée", "Ravitaillement rapide après le Tir à la corde"),
-        ("Packs d'eau (bouteilles 1,5L / 50cl)", "Boissons & Eau", "Points d'eau sur les 3 terrains + piste 400m"),
-        ("Boissons / Jus / Sodas de clôture", "Boissons & Eau", "Pour le goûter de fin de journée (17h00)"),
-        ("Gobelets, serviettes & sacs poubelle grand volume", "Boissons & Eau", "Propreté obligatoire du stade avant 17h45"),
-        ("Cartons & marqueurs pour pancartes des 5 classes (13h30)", "Pancartes & Signalétique", "Atelier pancartes à l'arrivée à 13h30 (MP, PSI, ECG2, BL2, STS2)"),
-        ("Impression feuilles de match & fiches arbitres", "Pancartes & Signalétique", "10 matchs Foot + 10 Volley + 10 Basket + Relais + Corde"),
-        ("Rubalise / Craie / Cônes (ligne Tir à la corde & couloirs 4x100m)", "Matériel Sportif & Secours", "Délimitation ligne centrale corde & zones de passage témoin"),
-        ("Sifflets, chasubles & témoins de relais (complément EPS)", "Matériel Sportif & Secours", "Vérifier stock EPS d'abord (0 € si prêté)"),
+        ("Goûter clôture 19h — Lot 1 (Snacks salés / Pizzas / Sandwichs)", "Goûter Clôture 19h & Ravitaillement", "Goûter de remise des prix (~160 élèves 2A + staff)"),
+        ("Goûter clôture 19h — Lot 2 (Viennoiseries / Crêpes / Fruits)", "Goûter Clôture 19h & Ravitaillement", "Complément sucré fin de journée"),
+        ("Ravitaillement intermédiaire 15h15 & 17h15 (Barres / Fruits secs)", "Goûter Clôture 19h & Ravitaillement", "Aux pauses Volley et Foot/Basket"),
+        ("Packs d'eau (bouteilles 1,5L / 50cl)", "Boissons & Eau", "Points d'eau sur les 3 terrains + piste"),
+        ("Boissons fraîches / Jus / Sodas clôture", "Boissons & Eau", "Pour la remise des prix à 19h00"),
+        ("Gobelets compostables, serviettes & grands sacs poubelle", "Boissons & Eau", "Nettoyage obligatoire du stade avant 19h45"),
+        ("Cartons & marqueurs pour pancartes de classe (13h00)", "Pancartes & Signalétique", "Atelier pancartes à l'accueil à 13h00 (BTS, ECG, PCSI, MPSI, BL)"),
+        ("Impression feuilles de match & fiches arbitres", "Pancartes & Signalétique", "10 Volley + 10 Foot + 10 Basket + 10 Corde + Relais"),
+        ("Grosse corde de traction & rubalise centrale pour Tir à la corde", "Matériel Sportif & Secours", "Corde officielle pour les duels 1v1 à 18h00"),
+        ("Témoins de relais (x3 couloirs) & chronomètres officiels", "Matériel Sportif & Secours", "Pour le Grand Relais à 18h40 sur les 3 pistes"),
         ("Trousse de secours (bombes de froid, pansements, désinfectant)", "Matériel Sportif & Secours", "Poste secours central"),
-        ("Trophée / Récompense classe gagnante Olympiades 2A", "Matériel Sportif & Secours", "Remise à 17h00"),
-        ("Ligne libre 1", "Nourriture Fin de Journée", ""),
+        ("Trophée des Olympiades 2A Stanislas", "Matériel Sportif & Secours", "Remise à 19h00 à la classe gagnante"),
+        ("Ligne libre 1", "Goûter Clôture 19h & Ravitaillement", ""),
         ("Ligne libre 2", "Boissons & Eau", ""),
         ("Ligne libre 3", "Matériel Sportif & Secours", ""),
     ]
@@ -1536,7 +1548,7 @@ def build_sheet_presupuesto():
 
     col_widths = {
         1: 42,
-        2: 26,
+        2: 30,
         3: 11,
         4: 20,
         5: 16,
@@ -1589,16 +1601,16 @@ def build_sheet_calculos():
                 ("Adhérents BDE", 4),
                 ("Filles (F)", 4),
                 ("Garçons (M)", 4),
-                ("Présents 13h30", 4),
+                ("Présents 13h00", 4),
                 ("% Présence", 4),
                 ("Présentes (F)", 4),
                 ("Présents (M)", 4),
                 ("Présents Adhérents", 4),
-                ("Pts Football", 4),
                 ("Pts Volley", 4),
+                ("Pts Football", 4),
                 ("Pts Basket", 4),
-                ("Pts Relais", 4),
                 ("Pts Corde", 4),
+                ("Pts Relais", 4),
                 ("Victoires Matchs", 4),
                 ("TOTAL POINTS", 4),
                 ("RANG GÉNÉRAL", 4),
@@ -1608,11 +1620,11 @@ def build_sheet_calculos():
 
     for idx, cls in enumerate(CLASSES_2A):
         r = 5 + idx
-        foot_r = 6 + idx
-        vol_r = 20 + idx
-        bsk_r = 34 + idx
-        crd_r = 48 + idx
-        rel_r = 62 + idx
+        vol_r = 6 + idx
+        foot_r = 21 + idx
+        bsk_r = 36 + idx
+        crd_r = 51 + idx
+        rel_r = 66 + idx
 
         rows.append(
             {
@@ -1627,7 +1639,7 @@ def build_sheet_calculos():
                     (0, 7, f'COUNTIFS(Control_Asistencia!$B$5:$B$164,A{r},Control_Asistencia!$E$5:$E$164,"F")'),
                     # E: Garçons (M)
                     (0, 7, f'COUNTIFS(Control_Asistencia!$B$5:$B$164,A{r},Control_Asistencia!$E$5:$E$164,"M")'),
-                    # F: Présents 13h30
+                    # F: Présents 13h00
                     (0, 7, f"COUNTIFS(Control_Asistencia!$B$5:$B$164,A{r},Control_Asistencia!$G$5:$G$164,1)"),
                     # G: % Présence
                     (0.0, 15, f"IF(B{r}>0,F{r}/B{r},0)"),
@@ -1637,18 +1649,18 @@ def build_sheet_calculos():
                     (0, 7, f'COUNTIFS(Control_Asistencia!$B$5:$B$164,A{r},Control_Asistencia!$E$5:$E$164,"M",Control_Asistencia!$G$5:$G$164,1)'),
                     # J: Présents Adhérents
                     (0, 7, f"COUNTIFS(Control_Asistencia!$B$5:$B$164,A{r},Control_Asistencia!$F$5:$F$164,1,Control_Asistencia!$G$5:$G$164,1)"),
-                    # K: Pts Football
-                    (0, 7, f"Partidos_y_Puntos!U{foot_r}"),
-                    # L: Pts Volley
-                    (0, 7, f"Partidos_y_Puntos!U{vol_r}"),
+                    # K: Pts Volley
+                    (0, 7, f"Partidos_y_Puntos!V{vol_r}"),
+                    # L: Pts Football
+                    (0, 7, f"Partidos_y_Puntos!V{foot_r}"),
                     # M: Pts Basket
-                    (0, 7, f"Partidos_y_Puntos!U{bsk_r}"),
-                    # N: Pts Relais
-                    (0, 7, f"Partidos_y_Puntos!J{rel_r}"),
-                    # O: Pts Tir à la corde
-                    (0, 7, f"Partidos_y_Puntos!U{crd_r}"),
-                    # P: Total Victoires Matchs (Foot + Volley + Basket + Corde)
-                    (0, 7, f"Partidos_y_Puntos!O{foot_r}+Partidos_y_Puntos!O{vol_r}+Partidos_y_Puntos!O{bsk_r}+Partidos_y_Puntos!O{crd_r}"),
+                    (0, 7, f"Partidos_y_Puntos!V{bsk_r}"),
+                    # N: Pts Tir à la corde
+                    (0, 7, f"Partidos_y_Puntos!V{crd_r}"),
+                    # O: Pts Grand Relais
+                    (0, 7, f"Partidos_y_Puntos!K{rel_r}"),
+                    # P: Total Victoires Matchs (Volley + Foot + Basket + Corde)
+                    (0, 7, f"Partidos_y_Puntos!P{vol_r}+Partidos_y_Puntos!P{foot_r}+Partidos_y_Puntos!P{bsk_r}+Partidos_y_Puntos!P{crd_r}"),
                     # Q: TOTAL POINTS
                     (0, 9, f"SUM(K{r}:O{r})"),
                     # R: RANG GÉNÉRAL

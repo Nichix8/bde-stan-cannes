@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from "
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabase";
 import { verifyStudentInRoster } from "@/lib/student-roster";
+import { isBdeAdminMember } from "@/lib/bde-team";
 
 export type AccountStatus = "pending" | "approved" | "rejected";
 export type Profile = {
@@ -55,22 +56,29 @@ async function loadAccount(userId: string) {
   if (roleError) throw roleError;
 
   let profile = (rawProfile as Profile | null) ?? null;
+  let isAdmin = admin === true;
+
   if (profile) {
+    const isBureau = isBdeAdminMember(profile.first_name, profile.last_name);
+    if (isBureau) {
+      isAdmin = true;
+    }
+
     const rosterMatch = verifyStudentInRoster(profile.first_name, profile.last_name);
-    if (rosterMatch.matched) {
-      const shouldApprove = profile.status === "pending";
+    if (rosterMatch.matched || isBureau) {
+      const shouldApprove = profile.status === "pending" || (isBureau && profile.status !== "approved");
       const nextStatus: AccountStatus = shouldApprove ? "approved" : profile.status;
-      const nextAdhesion = Boolean(profile.adhesion_status || rosterMatch.adhesionStatus);
+      const nextAdhesion = Boolean(profile.adhesion_status || rosterMatch.adhesionStatus || isBureau);
       const nextTrack = profile.class_track || rosterMatch.classTrack;
 
-      if (shouldApprove || profile.adhesion_status !== nextAdhesion || profile.class_track !== nextTrack) {
+      if (shouldApprove || profile.adhesion_status !== nextAdhesion || profile.class_track !== nextTrack || (isBureau && !admin)) {
         try {
           await db.rpc("claim_student_roster_status", {
             _first_name: profile.first_name,
             _last_name: profile.last_name,
           });
         } catch {
-          // RPC is optional if migration has not been run yet
+          // RPC is optional if offline
         }
       }
 
@@ -88,7 +96,7 @@ async function loadAccount(userId: string) {
     }
   }
 
-  return { profile, isAdmin: admin === true };
+  return { profile, isAdmin };
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {

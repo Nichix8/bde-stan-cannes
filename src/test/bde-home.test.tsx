@@ -53,11 +53,12 @@ describe("BDE home & Olympiades 2A live system", () => {
     expect(screen.queryByText(/command center/i)).toBeNull();
   });
 
-  it("computes pool standings with the official 2/1/0 point scale and general standings", () => {
+  it("computes pool standings with the official 3/1/0 point scale and general standings", () => {
     const state = createInitialOlympiadesState();
-    // Simulate FT-01: MP 3 - 1 PSI (completed)
-    state.matches[0] = {
-      ...state.matches[0]!,
+    // Simulate FT-01: STS2 (BTS) 3 - 1 ECG2 (ECG) (completed)
+    const ft01Index = state.matches.findIndex((m) => m.id === "FT-01");
+    state.matches[ft01Index] = {
+      ...state.matches[ft01Index]!,
       scoreA: 3,
       scoreB: 1,
       mixiteA: true,
@@ -66,32 +67,32 @@ describe("BDE home & Olympiades 2A live system", () => {
     };
 
     const footPool = computePoolStandings(state.matches, "football");
-    const mpRow = footPool.find((r) => r.team === "MP")!;
-    const psiRow = footPool.find((r) => r.team === "PSI")!;
+    const stsRow = footPool.find((r) => r.team === "STS2")!;
+    const ecgRow = footPool.find((r) => r.team === "ECG2")!;
 
-    // MP: 1 win = 2 pts, diff +2
-    expect(mpRow.played).toBe(1);
-    expect(mpRow.won).toBe(1);
-    expect(mpRow.poolPoints).toBe(2);
-    expect(mpRow.diff).toBe(2);
-    expect(mpRow.rank).toBe(1);
+    // STS2 (BTS): 1 win = 3 pts (official scale), diff +2
+    expect(stsRow.played).toBe(1);
+    expect(stsRow.won).toBe(1);
+    expect(stsRow.poolPoints).toBe(3);
+    expect(stsRow.diff).toBe(2);
+    expect(stsRow.rank).toBe(1);
 
-    // PSI: 1 loss = 0 pt, diff -2
-    expect(psiRow.played).toBe(1);
-    expect(psiRow.lost).toBe(1);
-    expect(psiRow.poolPoints).toBe(0);
-    expect(psiRow.diff).toBe(-2);
+    // ECG2 (ECG): 1 loss = 0 pt, diff -2
+    expect(ecgRow.played).toBe(1);
+    expect(ecgRow.lost).toBe(1);
+    expect(ecgRow.poolPoints).toBe(0);
+    expect(ecgRow.diff).toBe(-2);
 
-    // Add Relay 1st place (8 pts) to MP
-    state.trackAndBonusPoints.MP.relais = 8;
+    // Add Relay points (8 pts) to STS2
+    state.trackAndBonusPoints.STS2.relais = 8;
 
     const general = computeGeneralStandings(state);
-    const mpGeneral = general.find((g) => g.team === "MP")!;
-    // 2 (Foot win) + 8 (Relais) = 10 pts
-    expect(mpGeneral.footballPts).toBe(2);
-    expect(mpGeneral.relaisPts).toBe(8);
-    expect(mpGeneral.totalPts).toBe(10);
-    expect(mpGeneral.rank).toBe(1);
+    const stsGeneral = general.find((g) => g.team === "STS2")!;
+    // 3 (Foot win) + 8 (Relais) = 11 pts
+    expect(stsGeneral.footballPts).toBe(3);
+    expect(stsGeneral.relaisPts).toBe(8);
+    expect(stsGeneral.totalPts).toBe(11);
+    expect(stsGeneral.rank).toBe(1);
   });
 
   it("verifies student roster names via privacy-preserving hashes without exposing plain text names", () => {
@@ -144,8 +145,34 @@ describe("BDE home & Olympiades 2A live system", () => {
       screen.getByText(/Télécharger CSV Bénévoles/i),
     ).toBeDefined();
 
-    const scoreInput = screen.getByLabelText("Score MP FT-01") as HTMLInputElement;
+    const scoreInput = screen.getByLabelText("Score STS2 VB-01") as HTMLInputElement;
     fireEvent.change(scoreInput, { target: { value: "4" } });
     expect(scoreInput.value).toBe("4");
+  });
+
+  it("recognizes all 8 BDE 2026-2027 Bureau members as admins", async () => {
+    const { isBdeAdminMember, BDE_MEMBERS_26_27 } = await import("@/lib/bde-team");
+    expect(BDE_MEMBERS_26_27.length).toBe(8);
+
+    // Juan Ignacio (me) - MPSI
+    expect(isBdeAdminMember("Juan Ignacio", "Ramos")).toBe(true);
+    // Lily-Rose - MPSI
+    expect(isBdeAdminMember("Lily-Rose", "Agaësse")).toBe(true);
+    // Clem - ECG
+    expect(isBdeAdminMember("Clémence", "Betron")).toBe(true);
+    expect(isBdeAdminMember("Clem", "Betron")).toBe(true);
+    // Ambre - ECG
+    expect(isBdeAdminMember("Ambre", "Riccini Clerc")).toBe(true);
+    // Martin - BL1
+    expect(isBdeAdminMember("Martin", "Besse")).toBe(true);
+    // Ilana - BL1
+    expect(isBdeAdminMember("Ilana", "Interligator")).toBe(true);
+    // George - STS-1-MCO
+    expect(isBdeAdminMember("George", "Malynovskyy")).toBe(true);
+    // Sacha - STS-1-MCO
+    expect(isBdeAdminMember("Sacha", "Naquet")).toBe(true);
+
+    // Non-member
+    expect(isBdeAdminMember("Jean", "Dupont")).toBe(false);
   });
 });

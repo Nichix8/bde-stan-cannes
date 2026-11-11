@@ -48,10 +48,10 @@ function downloadOlympiadesIcs() {
     "BEGIN:VEVENT",
     "UID:olympiades-2a-20261121@bdestancannes.com",
     "DTSTAMP:20261109T120000Z",
-    "DTSTART:20261121T123000Z",
-    "DTEND:20261121T163000Z",
+    "DTSTART:20261121T120000Z",
+    "DTEND:20261121T183000Z",
     "SUMMARY:Olympiades 2e Annee BDE Stanislas",
-    "DESCRIPTION:Tournoi inter-filieres 2A (MP, PSI, ECG2, BL2, STS2) - Arrivee 13h30 avec pancartes : Football 5v5, Volleyball 4v4, Basketball 4v4, Relais 4x100m, Tir a la corde. Min. 2 filles par equipe.",
+    "DESCRIPTION:Tournoi multi-sports 2A (BTS, ECG, PCSI, MPSI, BL) - Accueil 13h00 avec pancartes : Volley (13h30), Foot & Basket simultanes (15h45), Tir a la corde (18h00), Grand Relais (18h40, 3 couloirs) et remise des prix a 19h00. Bareme 3/1/0 pts, min. 2 filles par equipe.",
     "LOCATION:Complexe Sportif Stanislas Cannes",
     "END:VEVENT",
     "END:VCALENDAR",
@@ -126,13 +126,13 @@ function BentoDashboard() {
           <div className="reveal grid gap-10 lg:grid-cols-12 lg:items-end">
             <div className="lg:col-span-8">
               <p className="text-sm font-medium text-muted-foreground">
-                Samedi 21 novembre · 13h30 – 17h30 (Arrivée 13h30 avec pancartes)
+                Samedi 21 novembre · 13h00 – 19h00 (Accueil dès 13h00 avec pancartes, matchs à 13h30)
               </p>
               <h1 className="mt-4 text-balance font-heading text-5xl font-semibold leading-[1.02] tracking-[-0.03em] text-foreground sm:text-7xl">
                 Olympiades 2e Année
               </h1>
               <p className="mt-6 max-w-xl text-pretty text-lg leading-relaxed text-muted-foreground">
-                5 classes (MP, PSI, ECG2, BL2, STS2), 5 sports (Foot 5v5, Volley 4v4, Basket 4v4, Relais 4x100m, Tir à la corde), min. 2 filles par équipe.{" "}
+                5 classes (BTS, ECG, PCSI, MPSI, BL), 5 épreuves (Volley 4v4 21 pts, Foot 5v5, Basket 4v4, Tir à la corde, Grand Relais), min. 2 filles par équipe, barème 3 / 1 / 0 pts.{" "}
                 <span className="inline-flex items-center gap-1 whitespace-nowrap">
                   <MapPin className="size-4" /> {OLYMPIADES_EVENT_META.venueLabel.split("(")[0]?.trim()}
                 </span>
@@ -230,9 +230,9 @@ function AgendaSection() {
   const milestones = [
     {
       date: "21 nov.",
-      day: "Samedi · 13h30",
+      day: "Samedi · 13h00 – 19h00",
       title: "Olympiades 2e Année",
-      desc: "MP, PSI, ECG2, BL2, STS2 (160 élèves). Foot 5v5, Volley 4v4, Basket 4v4, Relais 4x100m, Tir à la corde.",
+      desc: "BTS, ECG, PCSI, MPSI, BL (160 élèves). Volley 4v4 21 pts, Foot 5v5, Basket 4v4, Tir à la corde, Grand Relais.",
       active: true,
       badge: "Scores & Formulaires",
       href: "/evenements",

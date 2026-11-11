@@ -33,7 +33,7 @@ export function OlympiadesAdmin() {
   );
   const [activeSection, setActiveSection] = useState<AdminSection>("scores");
   const [selectedSport, setSelectedSport] =
-    useState<OlympiadesSportCode>("football");
+    useState<OlympiadesSportCode>("volleyball");
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -174,11 +174,11 @@ export function OlympiadesAdmin() {
           Rang: r.rank,
           Classe: r.team,
           Effectif: r.meta.studentsCount,
-          Pts_Football: r.footballPts,
           Pts_Volleyball: r.volleyballPts,
+          Pts_Football: r.footballPts,
           Pts_Basketball: r.basketballPts,
-          Pts_Relais_4x100m: r.relaisPts,
           Pts_Tir_Corde: r.cordePts,
+          Pts_Grand_Relais: r.relaisPts,
           Total_Points: r.totalPts,
         })),
       },
@@ -249,7 +249,7 @@ export function OlympiadesAdmin() {
             Gestion Live Olympiades 2A & Formulaires
           </h3>
           <p className="text-xs text-muted-foreground">
-            Départ 13h30 (Pancartes) · 5 Sports · Barème 2 / 1 / 0 pts · Min. 2 filles/équipe
+            Accueil dès 13h00 (Pancartes) · Matchs dès 13h30 · 5 Épreuves · Barème officiel : 3 / 1 / 0 pts · Min. 2 filles/équipe
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -395,10 +395,10 @@ export function OlympiadesAdmin() {
             <div className="flex flex-wrap gap-1.5">
               {(
                 [
-                  { code: "football", label: "Football (5v5 · 10 min)" },
-                  { code: "volleyball", label: "Volleyball (4v4 · 21 pts)" },
-                  { code: "basketball", label: "Basketball (4v4 · 10 min)" },
-                  { code: "corde", label: "Tir à la corde (5 équipes)" },
+                  { code: "volleyball", label: "Volleyball (13h30 · 21 pts sec)" },
+                  { code: "football", label: "Football (15h45 · 5v5)" },
+                  { code: "basketball", label: "Basketball (15h45 · 4v4)" },
+                  { code: "corde", label: "Tir à la corde (18h00 · Duels 1v1)" },
                 ] as const
               ).map((sp) => (
                 <button
@@ -527,7 +527,7 @@ export function OlympiadesAdmin() {
       {activeSection === "piste" && (
         <div className="space-y-4">
           <p className="text-xs text-muted-foreground">
-            Saisissez les points du Relais 4x100m (8 / 6 / 4 / 2 / 0 pts, équivalent à 4, 3, 2, 1, 0 victoires à 2 pts) ou ajustez manuellement les points d'un sport.
+            Attention : le <strong>Tir à la corde (18h00)</strong> et le <strong>Grand Relais (18h40)</strong> sont deux épreuves séparées et distinctes ! Saisissez les points du Grand Relais (12 / 9 / 6 / 3 / 0 pts selon le temps au chrono) ou ajustez manuellement les points.
           </p>
           <div className="overflow-x-auto rounded border border-border">
             <table className="w-full text-left text-xs tabular-nums">

@@ -159,7 +159,7 @@ export const mandateCalendar: MandateCalendarEntry[] = [
     title: "Olympiades 2e Année",
     category: "Sport",
     status: "À venir",
-    detail: "MP, PSI, ECG2, BL2, STS2 • 6 sports sur 500 pts",
+    detail: "BTS, ECG, PCSI, MPSI, BL • 5 épreuves (Volley, Foot, Basket, Corde, Relais) · 13h00 – 19h00",
   },
   {
     id: "cal-pulls",
@@ -236,7 +236,7 @@ export const serviceDirectory: ServiceEntry[] = [
     category: "Événements",
     status: "En ligne",
     summary:
-      "Classement en direct sur 500 pts, planning des 40 matchs et inscriptions Bénévoles 1A / Capitaines 2A.",
+      "Classement en direct, calendrier des matchs (Volley 13h30, Foot & Basket 15h45, Corde 18h00, Relais 18h40) et formulaires.",
     ctaLabel: "Accéder aux Olympiades",
     href: "/evenements",
   },

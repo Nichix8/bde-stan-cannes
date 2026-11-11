@@ -450,6 +450,7 @@ declare
   nf text;
   nl text;
   matched record;
+  is_bde_admin boolean := false;
 begin
   if uid is null then
     return jsonb_build_object('matched', false);
@@ -477,17 +478,46 @@ begin
     return jsonb_build_object('matched', false);
   end if;
 
+  -- Check if user is one of the 8 BDE Bureau members:
+  -- 1. Juan Ignacio Ramos (MPSI)
+  -- 2. Lily-Rose Agaësse (MPSI)
+  -- 3. Clémence Betron (ECG1)
+  -- 4. Ambre Riccini Clerc (ECG1)
+  -- 5. Martin Besse (BL1)
+  -- 6. Ilana Interligator / Ilana Idoménée (BL1)
+  -- 7. George Malynovskyy (STS1 / STS-1-MCO)
+  -- 8. Sacha Naquet (STS1 / STS-1-MCO)
+  if (
+    (nf in ('juan', 'juanignacio', 'ignacio') and nl = 'ramos') or (nl in ('juan', 'juanignacio', 'ignacio') and nf = 'ramos') or
+    (nf in ('lily', 'lilyrose') and nl like 'agaesse%') or (nl in ('lily', 'lilyrose') and nf like 'agaesse%') or
+    (nf in ('clem', 'clemence') and nl = 'betron') or (nl in ('clem', 'clemence') and nf = 'betron') or
+    (nf = 'ambre' and (nl like 'riccini%' or nl = 'clerc')) or ((nf like 'riccini%' or nf = 'clerc') and nl = 'ambre') or
+    (nf = 'martin' and nl = 'besse') or (nl = 'martin' and nf = 'besse') or
+    (nf = 'ilana' and nl in ('interligator', 'idomenee')) or (nl = 'ilana' and nf in ('interligator', 'idomenee')) or
+    (nf = 'george' and nl = 'malynovskyy') or (nl = 'george' and nf = 'malynovskyy') or
+    (nf = 'sacha' and nl = 'naquet') or (nl = 'sacha' and nf = 'naquet')
+  ) then
+    is_bde_admin := true;
+  end if;
+
   update public.profiles
-     set status = case when status = 'rejected' then status else 'approved' end,
+     set status = 'approved',
          adhesion_status = matched.adhesion_status,
          class_track = coalesce(nullif(btrim(class_track), ''), matched.class_track),
          updated_at = now()
    where id = uid;
 
+  if is_bde_admin then
+    insert into public.user_roles (user_id, role)
+    values (uid, 'admin')
+    on conflict (user_id, role) do nothing;
+  end if;
+
   return jsonb_build_object(
     'matched', true,
     'class_track', matched.class_track,
-    'adhesion_status', matched.adhesion_status
+    'adhesion_status', matched.adhesion_status,
+    'is_admin', is_bde_admin
   );
 end;
 $$;

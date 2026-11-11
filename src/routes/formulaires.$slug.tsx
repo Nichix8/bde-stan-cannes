@@ -139,9 +139,9 @@ function DirectFormPage() {
       : `Formulaire BDE · ${slug}`;
 
   const intro = isVolunteerForm
-    ? "Aucune connexion requise. Choisis ton poste (Foot 5v5, Volley 4v4, Basket 4v4, Relais 4x100m, Tir à la corde ou Ravitaillement)."
+    ? "Aucune connexion requise. Choisis ton poste (Volley 13h30, Foot 15h45, Basket 15h45, Tir à la corde 18h00, Grand Relais 18h40 ou Accueil & Ravitaillement)."
     : isCaptainForm
-      ? "Aucune connexion requise. Renseigne le capitaine et les équipes de ta classe 2A (minimum 2 filles par équipe)."
+      ? "Aucune connexion requise. Renseigne le capitaine et les équipes de ta classe 2A (minimum 2 filles par équipe sur chaque discipline)."
       : "Formulaire rapide du BDE Stanislas Cannes — aucune connexion requise.";
 
   return (
@@ -204,7 +204,7 @@ function DirectFormPage() {
                   >
                     {FILIERES_2A.map((f) => (
                       <option key={f.code} value={f.code}>
-                        {f.code} ({f.studentsCount} él.)
+                        {f.label} ({f.code}) — {f.studentsCount} él.
                       </option>
                     ))}
                   </select>
@@ -284,14 +284,14 @@ function DirectFormPage() {
                 </div>
                 <div>
                   <label htmlFor="cap-relais" className="mb-1.5 block font-medium">
-                    Relais 4x100m (4 coureurs · min 2 filles)
+                    Grand Relais (4 coureurs · min 2 filles · 3 couloirs)
                   </label>
                   <input
                     id="cap-relais"
                     type="text"
                     value={relaisRunners}
                     onChange={(e) => setRelaisRunners(e.target.value)}
-                    placeholder="4 sprinteurs (piste 400m)"
+                    placeholder="4 relayeurs (100m, 200m, 300m, 400m)"
                     className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm"
                   />
                 </div>
@@ -299,14 +299,14 @@ function DirectFormPage() {
 
               <div>
                 <label htmlFor="cap-corde" className="mb-1.5 block font-medium">
-                  Tir à la corde (min 2 filles)
+                  Tir à la corde (min 2 filles · duels 1v1 + finale)
                 </label>
                 <input
                   id="cap-corde"
                   type="text"
                   value={cordeSquad}
                   onChange={(e) => setCordeSquad(e.target.value)}
-                  placeholder="Équipe Tir à la corde"
+                  placeholder="Tireurs pour les duels 1v1"
                   className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm"
                 />
               </div>
@@ -400,20 +400,23 @@ function DirectFormPage() {
                         onChange={(e) => setChoice1(e.target.value)}
                         className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm"
                       >
-                        <option value="Football (Arbitrage / Score)">
-                          Football 5v5 (Arbitrage / Score)
+                        <option value="Volleyball (Arbitrage / Table de marque · 13h30)">
+                          Volleyball (Arbitrage / Table de marque · 13h30)
                         </option>
-                        <option value="Volleyball (Arbitrage / Score)">
-                          Volleyball 4v4 (Arbitrage / Score)
+                        <option value="Football (Arbitrage central / Lignes · 15h45)">
+                          Football (Arbitrage central / Lignes · 15h45)
                         </option>
-                        <option value="Basketball (Arbitrage / Score)">
-                          Basketball 4v4 (Arbitrage / Score)
+                        <option value="Basketball (Arbitrage / Table de score · 15h45)">
+                          Basketball (Arbitrage / Table de score · 15h45)
                         </option>
-                        <option value="Relais 4x100m & Tir à la corde">
-                          Relais 4x100m & Tir à la corde
+                        <option value="Tir à la corde (Arbitrage & Sécurité corde · 18h00)">
+                          Tir à la corde (Arbitrage & Sécurité corde · 18h00)
                         </option>
-                        <option value="Check-in & Ravitaillement">
-                          Check-in 13h30 & Ravitaillement fin de journée
+                        <option value="Grand Relais (Chronométrage & 3 Tracks · 18h40)">
+                          Grand Relais (Chronométrage & 3 Tracks · 18h40)
+                        </option>
+                        <option value="Accueil 13h00, Check-in & Ravitaillement">
+                          Accueil 13h00, Check-in & Ravitaillement
                         </option>
                       </select>
                     </div>
@@ -427,20 +430,23 @@ function DirectFormPage() {
                         onChange={(e) => setChoice2(e.target.value)}
                         className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm"
                       >
-                        <option value="Check-in & Ravitaillement">
-                          Check-in 13h30 & Ravitaillement fin de journée
+                        <option value="Accueil 13h00, Check-in & Ravitaillement">
+                          Accueil 13h00, Check-in & Ravitaillement
                         </option>
-                        <option value="Football (Arbitrage / Score)">
-                          Football 5v5 (Arbitrage / Score)
+                        <option value="Volleyball (Arbitrage / Table de marque · 13h30)">
+                          Volleyball (Arbitrage / Table de marque · 13h30)
                         </option>
-                        <option value="Volleyball (Arbitrage / Score)">
-                          Volleyball 4v4 (Arbitrage / Score)
+                        <option value="Football (Arbitrage central / Lignes · 15h45)">
+                          Football (Arbitrage central / Lignes · 15h45)
                         </option>
-                        <option value="Basketball (Arbitrage / Score)">
-                          Basketball 4v4 (Arbitrage / Score)
+                        <option value="Basketball (Arbitrage / Table de score · 15h45)">
+                          Basketball (Arbitrage / Table de score · 15h45)
                         </option>
-                        <option value="Relais 4x100m & Tir à la corde">
-                          Relais 4x100m & Tir à la corde
+                        <option value="Tir à la corde (Arbitrage & Sécurité corde · 18h00)">
+                          Tir à la corde (Arbitrage & Sécurité corde · 18h00)
+                        </option>
+                        <option value="Grand Relais (Chronométrage & 3 Tracks · 18h40)">
+                          Grand Relais (Chronométrage & 3 Tracks · 18h40)
                         </option>
                       </select>
                     </div>
@@ -456,14 +462,17 @@ function DirectFormPage() {
                       onChange={(e) => setShift(e.target.value)}
                       className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm"
                     >
-                      <option value="Après-midi complet (13h15 – 17h30)">
-                        Après-midi complet (13h15 – 17h30)
+                      <option value="Après-midi complet (12h45 – 19h30)">
+                        Après-midi complet (12h45 – 19h30)
                       </option>
-                      <option value="Créneau 1 (13h15 – 15h30)">
-                        Créneau 1 (13h15 – 15h30)
+                      <option value="Créneau 1 : Accueil & Volley (12h45 – 15h40)">
+                        Créneau 1 : Accueil & Volley (12h45 – 15h40)
                       </option>
-                      <option value="Créneau 2 (15h15 – 17h30)">
-                        Créneau 2 (15h15 – 17h30)
+                      <option value="Créneau 2 : Foot & Basket simultanés (15h30 – 17h45)">
+                        Créneau 2 : Foot & Basket simultanés (15h30 – 17h45)
+                      </option>
+                      <option value="Créneau 3 : Tir à la corde & Grand Relais (17h45 – 19h30)">
+                        Créneau 3 : Tir à la corde & Grand Relais (17h45 – 19h30)
                       </option>
                     </select>
                   </div>

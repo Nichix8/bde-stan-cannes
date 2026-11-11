@@ -135,7 +135,7 @@ function OlympiadesStats() {
   return (
     <section id="olympiades" className="scroll-mt-24">
       <SectionTitle title="Olympiades 2e année">
-        Cinq classes, cinq sports (Foot 5v5, Volley 4v4, Basket 4v4, Relais 4x100m, Tir à la corde), barème 2 / 1 / 0 pts.
+        Cinq classes (BTS, ECG, PCSI, MPSI, BL), cinq épreuves (Volley 4v4 21 pts, Foot 5v5, Basket 4v4, Tir à la corde, Grand Relais), barème officiel 3 / 1 / 0 pts.
       </SectionTitle>
 
       <div className="grid grid-cols-2 gap-x-6 gap-y-10 lg:grid-cols-4">
