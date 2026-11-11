@@ -783,7 +783,7 @@ export function computeGeneralStandings(
 
   let currentRank = 1;
   return rows.map((row, idx) => {
-    if (idx > 0 && row.totalPts < rows[idx - 1].totalPts) {
+    if (idx > 0 && row.totalPts < rows[idx - 1]!.totalPts) {
       currentRank = idx + 1;
     }
     return {
