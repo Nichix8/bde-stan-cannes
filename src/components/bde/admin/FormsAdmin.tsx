@@ -17,7 +17,7 @@ const COLUMN_LABELS: Record<string, string> = {
   firstName: "Prénom", lastName: "Nom", classTrack: "Classe", phone: "Téléphone", email: "Email",
   shift: "Créneau", choice1: "Choix 1", choice2: "Choix 2", notes: "Remarques", filiere: "Classe",
   captainName: "Capitaine", captainPhone: "Tél. capitaine", volleyRef: "Volley", footRef: "Foot",
-  basketRef: "Basket", cordeSquad: "Tir à la corde", relaisRunners: "Grand Relais",
+  basketRef: "Basket", cordeSquad: "Tir à la corde", relaisRunners: "Grand Relais", players: "Joueurs",
 };
 const HIDDEN = new Set(["id", "createdAt", "pingRef"]);
 const KNOWN = Object.keys(FORM_LABELS);
@@ -70,7 +70,7 @@ export function FormsAdmin() {
 
   const slug = current ?? "formulaire";
   const missing = current === "olympiades-2a-capitaines"
-    ? FILIERES_2A.filter((f) => !rows.some((r) => r.answers?.["filiere"] === f.code)).map((f) => f.label)
+    ? FILIERES_2A.filter((f) => !rows.some((r) => r.answers?.["filiere"] === f.code)).map((f) => f.code)
     : [];
   return (
     <div className="space-y-8">

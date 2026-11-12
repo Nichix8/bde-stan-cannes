@@ -46,28 +46,8 @@ const SHIFTS = [
   "Créneau 2 : Foot & Basket simultanés (15h30 – 17h45)",
   "Créneau 3 : Tir à la corde & Grand Relais (17h45 – 19h30)",
 ];
-const EPREUVES = [
-  { key: "volleyRef", label: "Volley", hint: "4 joueurs + remplaçants" },
-  { key: "footRef", label: "Foot", hint: "5 joueurs + remplaçants" },
-  { key: "basketRef", label: "Basket", hint: "4 joueurs + remplaçants" },
-  { key: "cordeSquad", label: "Tir à la corde", hint: "Les tireurs" },
-  { key: "relaisRunners", label: "Grand Relais", hint: "4 coureurs" },
-] as const;
-type EpreuveKey = (typeof EPREUVES)[number]["key"];
-
 const inputCls =
   "h-12 w-full rounded-xl border border-input bg-background px-4 text-base outline-none focus:border-foreground";
-
-function Step({ n, title, children }: { n: number; title: string; children: React.ReactNode }) {
-  return (
-    <fieldset className="space-y-4">
-      <legend className="flex items-baseline gap-3 font-heading text-2xl">
-        <span className="text-muted-foreground">{n}.</span> {title}
-      </legend>
-      {children}
-    </fieldset>
-  );
-}
 
 function Field({ id, label, error, children }: { id: string; label: string; error?: string | undefined; children: React.ReactNode }) {
   return (
@@ -75,19 +55,6 @@ function Field({ id, label, error, children }: { id: string; label: string; erro
       <label htmlFor={id} className="mb-2 block text-base font-medium">{label}</label>
       {children}
       {error && <p className="mt-1.5 text-sm text-primary">{error}</p>}
-    </div>
-  );
-}
-
-function Choices<T extends string>({ value, options, onChange, label }: { value: T; options: readonly { v: T; l: string }[]; onChange: (v: T) => void; label: string }) {
-  return (
-    <div role="radiogroup" aria-label={label} className="grid gap-2 sm:grid-cols-2">
-      {options.map((o) => (
-        <button key={o.v} type="button" role="radio" aria-checked={value === o.v} onClick={() => onChange(o.v)}
-          className={`press min-h-12 rounded-xl border px-4 py-3 text-left text-base ${value === o.v ? "border-foreground bg-foreground text-background" : "border-border hover:border-foreground"}`}>
-          {o.l}
-        </button>
-      ))}
     </div>
   );
 }
@@ -104,7 +71,6 @@ function DirectFormPage() {
   const [classTrack, setClassTrack] = useState(profile?.class_track ?? "MPSI");
   const [phone, setPhone] = useState("");
   const [choice1, setChoice1] = useState<string>(POSTES[0]!);
-  const [choice2, setChoice2] = useState<string>(POSTES[5]!);
   const [shift, setShift] = useState<string>(SHIFTS[0]!);
   const [notes, setNotes] = useState("");
 
@@ -112,9 +78,7 @@ function DirectFormPage() {
   const [captainName, setCaptainName] = useState(
     profile ? `${profile.first_name ?? ""} ${profile.last_name ?? ""}`.trim() : "",
   );
-  const [players, setPlayers] = useState<Record<EpreuveKey, string>>({
-    volleyRef: "", footRef: "", basketRef: "", cordeSquad: "", relaisRunners: "",
-  });
+  const [team, setTeam] = useState("");
 
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState(false);
@@ -150,8 +114,7 @@ function DirectFormPage() {
           filiere,
           captainName: captainName.trim().slice(0, 120),
           captainPhone: phone.trim().slice(0, 30),
-          ...Object.fromEntries(EPREUVES.map((x) => [x.key, players[x.key].trim().slice(0, 1000)])),
-          pingRef: "",
+          players: team.trim().slice(0, 2000),
         }, session?.user.id ?? null);
       } else {
         await submitOlympiadesForm(isVolunteer ? "olympiades-2a-benevoles" : s, {
@@ -160,7 +123,7 @@ function DirectFormPage() {
           lastName: lastName.trim().slice(0, 80),
           classTrack,
           phone: phone.trim().slice(0, 30),
-          ...(isVolunteer ? { choice1, choice2, shift } : {}),
+          ...(isVolunteer ? { choice1, shift } : {}),
           notes: notes.trim().slice(0, 1000),
         }, session?.user.id ?? null);
       }
@@ -179,7 +142,7 @@ function DirectFormPage() {
     : isVolunteer
       ? "Olympiades 2A. Aide-nous à arbitrer ou à l'accueil. Ça prend une minute, sans compte."
       : "Formulaire rapide du BDE Stanislas Cannes, sans compte.";
-  const filiereLabel = FILIERES_2A.find((f) => f.code === filiere)?.label ?? filiere;
+  const filiereLabel = filiere;
 
   return (
     <div className="min-h-screen bg-background">
@@ -197,16 +160,6 @@ function DirectFormPage() {
                   ? `Rendez-vous à 12h45 au Complexe Sportif Stanislas pour le briefing. Poste : ${choice1}.`
                   : "Le BDE a bien reçu ta réponse."}
             </p>
-            {isCaptain && (
-              <dl className="divide-y divide-border border-y border-border">
-                {EPREUVES.filter((x) => players[x.key].trim()).map((x) => (
-                  <div key={x.key} className="grid grid-cols-3 gap-4 py-3">
-                    <dt className="font-medium">{x.label}</dt>
-                    <dd className="col-span-2 whitespace-pre-line text-muted-foreground">{players[x.key]}</dd>
-                  </div>
-                ))}
-              </dl>
-            )}
             <Link to="/evenements" className="press inline-flex h-12 items-center rounded-full bg-foreground px-6 text-base font-medium text-background">
               Voir les Olympiades
             </Link>
@@ -216,67 +169,57 @@ function DirectFormPage() {
             <h1 className="text-balance font-heading text-4xl sm:text-6xl">{title}</h1>
             <p className="mt-4 max-w-[55ch] text-lg text-muted-foreground">{intro}</p>
 
-            <form onSubmit={handleSubmit} noValidate className="mt-12 space-y-14">
+            <form onSubmit={handleSubmit} noValidate className="mt-10 space-y-6">
               {isCaptain ? (
                 <>
-                  <Step n={1} title="Ta classe">
-                    <Choices label="Ta classe" value={filiere as Filiere2ACode} onChange={(v) => setFiliere(v)}
-                      options={FILIERES_2A.map((f) => ({ v: f.code, l: f.label }))} />
-                    {errors["filiere"] && <p className="text-sm text-primary">{errors["filiere"]}</p>}
-                  </Step>
-                  <Step n={2} title="Le capitaine">
-                    <p className="-mt-2 text-muted-foreground">La personne que le BDE peut appeler le jour J.</p>
-                    <Field id="cap-name" label="Prénom et nom" error={errors["captainName"]}>
-                      <input id="cap-name" className={inputCls} value={captainName} onChange={(e) => setCaptainName(e.target.value)} placeholder="ex. Léa Martin" autoComplete="name" />
-                    </Field>
-                    <Field id="cap-phone" label="Téléphone" error={errors["phone"]}>
-                      <input id="cap-phone" type="tel" inputMode="tel" className={inputCls} value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="ex. 06 12 34 56 78" autoComplete="tel" />
-                    </Field>
-                  </Step>
-                  <Step n={3} title="L'équipe">
-                    <p className="-mt-2 text-muted-foreground">Un nom par ligne. Minimum 2 filles par épreuve. Tu peux laisser vide si tu ne sais pas encore.</p>
-                    {EPREUVES.map((x) => (
-                      <Field key={x.key} id={`ep-${x.key}`} label={`${x.label} · ${x.hint}`}>
-                        <textarea id={`ep-${x.key}`} rows={4} value={players[x.key]}
-                          onChange={(e) => setPlayers((p) => ({ ...p, [x.key]: e.target.value }))}
-                          placeholder={"Léa Martin\nHugo Bernard"}
-                          className="w-full rounded-xl border border-input bg-background px-4 py-3 text-base outline-none focus:border-foreground" />
-                      </Field>
-                    ))}
-                  </Step>
+                  <Field id="cap-cls" label="Classe (2e année)" error={errors["filiere"]}>
+                    <select id="cap-cls" className={inputCls} value={filiere} onChange={(e) => setFiliere(e.target.value as Filiere2ACode)}>
+                      <option value="">Choisir…</option>
+                      {FILIERES_2A.map((f) => <option key={f.code} value={f.code}>{f.code}</option>)}
+                    </select>
+                  </Field>
+                  <Field id="cap-name" label="Capitaine (prénom et nom)" error={errors["captainName"]}>
+                    <input id="cap-name" className={inputCls} value={captainName} onChange={(e) => setCaptainName(e.target.value)} placeholder="ex. Léa Martin" autoComplete="name" />
+                  </Field>
+                  <Field id="cap-phone" label="Téléphone du capitaine" error={errors["phone"]}>
+                    <input id="cap-phone" type="tel" inputMode="tel" className={inputCls} value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="ex. 06 12 34 56 78" autoComplete="tel" />
+                  </Field>
+                  <Field id="cap-team" label="Joueurs de l'équipe (un par ligne, min. 2 filles)">
+                    <textarea id="cap-team" rows={6} value={team} onChange={(e) => setTeam(e.target.value)} placeholder={"Léa Martin\nHugo Bernard"}
+                      className="w-full rounded-xl border border-input bg-background px-4 py-3 text-base outline-none focus:border-foreground" />
+                  </Field>
                 </>
               ) : (
                 <>
-                  <Step n={1} title="Toi">
-                    <div className="grid gap-4 sm:grid-cols-2">
-                      <Field id="vol-fn" label="Prénom" error={errors["firstName"]}>
-                        <input id="vol-fn" className={inputCls} value={firstName} onChange={(e) => setFirstName(e.target.value)} placeholder="ex. Léa" autoComplete="given-name" />
-                      </Field>
-                      <Field id="vol-ln" label="Nom" error={errors["lastName"]}>
-                        <input id="vol-ln" className={inputCls} value={lastName} onChange={(e) => setLastName(e.target.value)} placeholder="ex. Martin" autoComplete="family-name" />
-                      </Field>
-                    </div>
-                    <Field id="vol-cls" label="Classe">
-                      <select id="vol-cls" className={inputCls} value={classTrack} onChange={(e) => setClassTrack(e.target.value)}>
-                        {tracks.map((t) => <option key={t} value={t}>{t}</option>)}
-                        <option value="Bureau BDE">Bureau BDE</option>
-                      </select>
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <Field id="vol-fn" label="Prénom" error={errors["firstName"]}>
+                      <input id="vol-fn" className={inputCls} value={firstName} onChange={(e) => setFirstName(e.target.value)} autoComplete="given-name" />
                     </Field>
-                    <Field id="vol-tel" label="Téléphone" error={errors["phone"]}>
-                      <input id="vol-tel" type="tel" inputMode="tel" className={inputCls} value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="ex. 06 12 34 56 78" autoComplete="tel" />
+                    <Field id="vol-ln" label="Nom" error={errors["lastName"]}>
+                      <input id="vol-ln" className={inputCls} value={lastName} onChange={(e) => setLastName(e.target.value)} autoComplete="family-name" />
                     </Field>
-                  </Step>
+                  </div>
+                  <Field id="vol-cls" label="Classe">
+                    <select id="vol-cls" className={inputCls} value={classTrack} onChange={(e) => setClassTrack(e.target.value)}>
+                      {tracks.map((t) => <option key={t} value={t}>{t}</option>)}
+                      <option value="Bureau BDE">Bureau BDE</option>
+                    </select>
+                  </Field>
+                  <Field id="vol-tel" label="Téléphone" error={errors["phone"]}>
+                    <input id="vol-tel" type="tel" inputMode="tel" className={inputCls} value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="ex. 06 12 34 56 78" autoComplete="tel" />
+                  </Field>
                   {isVolunteer && (
                     <>
-                      <Step n={2} title="Ton poste préféré">
-                        <Choices label="Poste préféré" value={choice1} onChange={setChoice1} options={POSTES.map((v) => ({ v, l: v }))} />
-                      </Step>
-                      <Step n={3} title="Ton 2e choix">
-                        <Choices label="2e choix" value={choice2} onChange={setChoice2} options={POSTES.map((v) => ({ v, l: v }))} />
-                      </Step>
-                      <Step n={4} title="Quand es-tu là ?">
-                        <Choices label="Disponibilité" value={shift} onChange={setShift} options={SHIFTS.map((v) => ({ v, l: v }))} />
-                      </Step>
+                      <Field id="vol-c1" label="Poste souhaité">
+                        <select id="vol-c1" className={inputCls} value={choice1} onChange={(e) => setChoice1(e.target.value)}>
+                          {POSTES.map((v) => <option key={v}>{v}</option>)}
+                        </select>
+                      </Field>
+                      <Field id="vol-shift" label="Disponibilité">
+                        <select id="vol-shift" className={inputCls} value={shift} onChange={(e) => setShift(e.target.value)}>
+                          {SHIFTS.map((v) => <option key={v}>{v}</option>)}
+                        </select>
+                      </Field>
                     </>
                   )}
                   <Field id="vol-notes" label={isVolunteer ? "Une remarque ? (facultatif)" : "Ta réponse"} error={errors["notes"]}>
