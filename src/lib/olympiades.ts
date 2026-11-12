@@ -848,18 +848,16 @@ export async function submitOlympiadesForm(
     }
   }
 
-  // Always send to Supabase form_submissions (works without login via public insert policy)
-  try {
-    const { error } = await (supabase as any).from("form_submissions").insert({
-      form_id: formId,
-      user_id: userId ?? null,
-      answers: payload,
-    });
-    if (error) {
-      console.warn("Supabase form_submissions insert warning:", error.message);
-    }
-  } catch {
-    // Offline fallback already saved
+  // Send to form_submissions (public insert policy). Errors are surfaced so the
+  // user never sees a fake success.
+  const { error } = await (supabase as any).from("form_submissions").insert({
+    form_id: formId,
+    user_id: userId ?? null,
+    answers: payload,
+  });
+  if (error) {
+    console.error("form_submissions insert failed:", error.message);
+    throw new Error("L'envoi a échoué. Vérifie ta connexion et réessaie.");
   }
 }
 

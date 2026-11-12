@@ -216,7 +216,7 @@ export function OlympiadesHub({
             { id: "live", label: "Classement & Matchs" },
             { id: "planning", label: "Format & Horaires (13h00 – 19h00)" },
             { id: "form-benevoles", label: "Bénévoles 1A" },
-            { id: "form-capitaines", label: "Capitaines 2A" },
+            { id: "form-capitaines", label: "Inscription équipes" },
           ] as const
         ).map((t) => (
           <button

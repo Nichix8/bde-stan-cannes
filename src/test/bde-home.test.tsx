@@ -124,7 +124,7 @@ describe("BDE home & Olympiades 2A live system", () => {
 
     // Switch to Captain 2A form tab
     fireEvent.click(
-      screen.getByRole("tab", { name: /Capitaines 2A/i }),
+      screen.getByRole("tab", { name: /Inscription équipes/i }),
     );
     expect(
       screen.getByText(/Feuille de Délégation 2A/i),

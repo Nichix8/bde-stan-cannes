@@ -1,511 +1,299 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import React, { useState } from "react";
 import { toast } from "sonner";
-import { ModuleShell } from "@/components/bde/ModuleShell";
+import { SiteFooter, SiteHeader } from "@/components/bde/SiteHeader";
 import { useAuth } from "@/lib/auth";
 import { tracks } from "@/lib/bde-modules-mock";
-import {
-  FILIERES_2A,
-  submitOlympiadesForm,
-  type Filiere2ACode,
-} from "@/lib/olympiades";
+import { FILIERES_2A, submitOlympiadesForm, type Filiere2ACode } from "@/lib/olympiades";
 
 export const Route = createFileRoute("/formulaires/$slug")({
   staticData: { sitemap: false },
-  head: ({ params }) => ({
-    meta: [
-      { title: `Formulaire ${params.slug} · BDE Stan Cannes` },
-      {
-        name: "description",
-        content: "Formulaire rapide BDE Stanislas Cannes — aucune connexion requise.",
-      },
-    ],
-  }),
+  head: ({ params }) => {
+    const s = params.slug.toLowerCase();
+    const t = CAPTAIN_SLUGS.includes(s)
+      ? "Inscris ton équipe · Olympiades 2A"
+      : VOLUNTEER_SLUGS.includes(s)
+        ? "Bénévoles · Olympiades 2A"
+        : `Formulaire ${params.slug}`;
+    return {
+      meta: [
+        { title: `${t} · BDE Stan Cannes` },
+        { name: "description", content: "Formulaire rapide du BDE Stanislas Cannes, sans connexion." },
+        { property: "og:title", content: t },
+        { property: "og:description", content: "Formulaire rapide du BDE Stanislas Cannes, sans connexion." },
+        { property: "og:type", content: "website" },
+        { name: "twitter:card", content: "summary" },
+      ],
+    };
+  },
   component: DirectFormPage,
 });
+
+const VOLUNTEER_SLUGS = ["benevoles", "olympiades-2a-benevoles", "benevolat"];
+const CAPTAIN_SLUGS = ["capitaines", "olympiades-2a-capitaines", "equipes-2a"];
+
+const POSTES = [
+  "Volleyball (Arbitrage / Table de marque · 13h30)",
+  "Football (Arbitrage central / Lignes · 15h45)",
+  "Basketball (Arbitrage / Table de score · 15h45)",
+  "Tir à la corde (Arbitrage & Sécurité corde · 18h00)",
+  "Grand Relais (Chronométrage & 3 Tracks · 18h40)",
+  "Accueil 13h00, Check-in & Ravitaillement",
+];
+const SHIFTS = [
+  "Après-midi complet (12h45 – 19h30)",
+  "Créneau 1 : Accueil & Volley (12h45 – 15h40)",
+  "Créneau 2 : Foot & Basket simultanés (15h30 – 17h45)",
+  "Créneau 3 : Tir à la corde & Grand Relais (17h45 – 19h30)",
+];
+const EPREUVES = [
+  { key: "volleyRef", label: "Volley", hint: "4 joueurs + remplaçants" },
+  { key: "footRef", label: "Foot", hint: "5 joueurs + remplaçants" },
+  { key: "basketRef", label: "Basket", hint: "4 joueurs + remplaçants" },
+  { key: "cordeSquad", label: "Tir à la corde", hint: "Les tireurs" },
+  { key: "relaisRunners", label: "Grand Relais", hint: "4 coureurs" },
+] as const;
+type EpreuveKey = (typeof EPREUVES)[number]["key"];
+
+const inputCls =
+  "h-12 w-full rounded-xl border border-input bg-background px-4 text-base outline-none focus:border-foreground";
+
+function Step({ n, title, children }: { n: number; title: string; children: React.ReactNode }) {
+  return (
+    <fieldset className="space-y-4">
+      <legend className="flex items-baseline gap-3 font-heading text-2xl">
+        <span className="text-muted-foreground">{n}.</span> {title}
+      </legend>
+      {children}
+    </fieldset>
+  );
+}
+
+function Field({ id, label, error, children }: { id: string; label: string; error?: string | undefined; children: React.ReactNode }) {
+  return (
+    <div>
+      <label htmlFor={id} className="mb-2 block text-base font-medium">{label}</label>
+      {children}
+      {error && <p className="mt-1.5 text-sm text-primary">{error}</p>}
+    </div>
+  );
+}
+
+function Choices<T extends string>({ value, options, onChange, label }: { value: T; options: readonly { v: T; l: string }[]; onChange: (v: T) => void; label: string }) {
+  return (
+    <div role="radiogroup" aria-label={label} className="grid gap-2 sm:grid-cols-2">
+      {options.map((o) => (
+        <button key={o.v} type="button" role="radio" aria-checked={value === o.v} onClick={() => onChange(o.v)}
+          className={`press min-h-12 rounded-xl border px-4 py-3 text-left text-base ${value === o.v ? "border-foreground bg-foreground text-background" : "border-border hover:border-foreground"}`}>
+          {o.l}
+        </button>
+      ))}
+    </div>
+  );
+}
 
 function DirectFormPage() {
   const { slug } = Route.useParams();
   const { session, profile } = useAuth();
+  const s = slug.toLowerCase();
+  const isCaptain = CAPTAIN_SLUGS.includes(s);
+  const isVolunteer = VOLUNTEER_SLUGS.includes(s);
 
-  const normalizedSlug = slug.toLowerCase();
-  const isVolunteerForm =
-    normalizedSlug === "benevoles" ||
-    normalizedSlug === "olympiades-2a-benevoles" ||
-    normalizedSlug === "benevolat";
-  const isCaptainForm =
-    normalizedSlug === "capitaines" ||
-    normalizedSlug === "olympiades-2a-capitaines" ||
-    normalizedSlug === "equipes-2a";
-
-  // State for Volunteer / Generic Form
   const [firstName, setFirstName] = useState(profile?.first_name ?? "");
   const [lastName, setLastName] = useState(profile?.last_name ?? "");
   const [classTrack, setClassTrack] = useState(profile?.class_track ?? "MPSI");
   const [phone, setPhone] = useState("");
-  const [choice1, setChoice1] = useState("Football (Arbitrage / Score)");
-  const [choice2, setChoice2] = useState("Check-in & Ravitaillement");
-  const [shift, setShift] = useState("Après-midi complet (13h15 – 17h30)");
+  const [choice1, setChoice1] = useState<string>(POSTES[0]!);
+  const [choice2, setChoice2] = useState<string>(POSTES[5]!);
+  const [shift, setShift] = useState<string>(SHIFTS[0]!);
   const [notes, setNotes] = useState("");
 
-  // State for Captain 2A Form
-  const [filiere, setFiliere] = useState<Filiere2ACode>("MP");
+  const [filiere, setFiliere] = useState<Filiere2ACode | "">("");
   const [captainName, setCaptainName] = useState(
     profile ? `${profile.first_name ?? ""} ${profile.last_name ?? ""}`.trim() : "",
   );
-  const [footRef, setFootRef] = useState("");
-  const [volleyRef, setVolleyRef] = useState("");
-  const [basketRef, setBasketRef] = useState("");
-  const [relaisRunners, setRelaisRunners] = useState("");
-  const [cordeSquad, setCordeSquad] = useState("");
+  const [players, setPlayers] = useState<Record<EpreuveKey, string>>({
+    volleyRef: "", footRef: "", basketRef: "", cordeSquad: "", relaisRunners: "",
+  });
 
+  const [errors, setErrors] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
 
-  const copyShareUrl = () => {
-    const url =
-      typeof window !== "undefined"
-        ? window.location.href
-        : `/formulaires/${slug}`;
-    if (typeof navigator !== "undefined" && navigator.clipboard) {
-      void navigator.clipboard.writeText(url);
+  const validate = () => {
+    const e: Record<string, string> = {};
+    const tel = phone.replace(/[\s.-]/g, "");
+    if (!/^\+?\d{9,13}$/.test(tel)) e["phone"] = "Mets un numéro de téléphone valide, ex. 06 12 34 56 78.";
+    if (isCaptain) {
+      if (!filiere) e["filiere"] = "Choisis ta classe.";
+      if (!captainName.trim()) e["captainName"] = "Écris le nom du capitaine.";
+    } else {
+      if (!firstName.trim()) e["firstName"] = "Écris ton prénom.";
+      if (!lastName.trim()) e["lastName"] = "Écris ton nom.";
+      if (!isVolunteer && !notes.trim()) e["notes"] = "Écris ta réponse.";
     }
-    toast.success(`Lien copié : ${url}`);
+    setErrors(e);
+    return Object.keys(e).length === 0;
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSubmit = async (ev: React.FormEvent) => {
+    ev.preventDefault();
+    if (!validate()) {
+      toast.error("Il manque une information, regarde en rouge.");
+      return;
+    }
     setSubmitting(true);
     try {
-      if (isCaptainForm) {
-        if (!captainName.trim() || !phone.trim()) {
-          toast.error("Veuillez renseigner le nom et le téléphone du capitaine.");
-          setSubmitting(false);
-          return;
-        }
-        await submitOlympiadesForm(
-          "olympiades-2a-capitaines",
-          {
-            createdAt: new Date().toISOString(),
-            filiere,
-            captainName: captainName.trim(),
-            captainPhone: phone.trim(),
-            footRef: footRef.trim(),
-            volleyRef: volleyRef.trim(),
-            basketRef: basketRef.trim(),
-            pingRef: "",
-            relaisRunners: relaisRunners.trim(),
-            cordeSquad: cordeSquad.trim(),
-          },
-          session?.user.id ?? null,
-        );
+      if (isCaptain) {
+        await submitOlympiadesForm("olympiades-2a-capitaines", {
+          createdAt: new Date().toISOString(),
+          filiere,
+          captainName: captainName.trim().slice(0, 120),
+          captainPhone: phone.trim().slice(0, 30),
+          ...Object.fromEntries(EPREUVES.map((x) => [x.key, players[x.key].trim().slice(0, 1000)])),
+          pingRef: "",
+        }, session?.user.id ?? null);
       } else {
-        if (!firstName.trim() || !lastName.trim() || !phone.trim()) {
-          toast.error("Veuillez renseigner prénom, nom et téléphone.");
-          setSubmitting(false);
-          return;
-        }
-        const targetFormId = isVolunteerForm
-          ? "olympiades-2a-benevoles"
-          : normalizedSlug;
-        await submitOlympiadesForm(
-          targetFormId,
-          {
-            createdAt: new Date().toISOString(),
-            firstName: firstName.trim(),
-            lastName: lastName.trim(),
-            classTrack,
-            phone: phone.trim(),
-            choice1,
-            choice2,
-            shift,
-            notes: notes.trim(),
-          },
-          session?.user.id ?? null,
-        );
+        await submitOlympiadesForm(isVolunteer ? "olympiades-2a-benevoles" : s, {
+          createdAt: new Date().toISOString(),
+          firstName: firstName.trim().slice(0, 80),
+          lastName: lastName.trim().slice(0, 80),
+          classTrack,
+          phone: phone.trim().slice(0, 30),
+          ...(isVolunteer ? { choice1, choice2, shift } : {}),
+          notes: notes.trim().slice(0, 1000),
+        }, session?.user.id ?? null);
       }
       setSubmitted(true);
-      toast.success("Réponse enregistrée !");
+      window.scrollTo({ top: 0, behavior: "smooth" });
     } catch (err: any) {
-      toast.error(err?.message ?? "Erreur lors de l'envoi.");
+      toast.error(err?.message ?? "L'envoi a échoué. Réessaie.");
     } finally {
       setSubmitting(false);
     }
   };
 
-  const title = isVolunteerForm
-    ? "Bénévoles & Arbitres — Olympiades 2A"
-    : isCaptainForm
-      ? "Capitaines & Équipes — Olympiades 2A"
-      : `Formulaire BDE · ${slug}`;
-
-  const intro = isVolunteerForm
-    ? "Aucune connexion requise. Choisis ton poste (Volley 13h30, Foot 15h45, Basket 15h45, Tir à la corde 18h00, Grand Relais 18h40 ou Accueil & Ravitaillement)."
-    : isCaptainForm
-      ? "Aucune connexion requise. Renseigne le capitaine et les équipes de ta classe 2A (minimum 2 filles par équipe sur chaque discipline)."
-      : "Formulaire rapide du BDE Stanislas Cannes — aucune connexion requise.";
+  const title = isCaptain ? "Inscris ton équipe" : isVolunteer ? "Deviens bénévole" : `Formulaire BDE`;
+  const intro = isCaptain
+    ? "Olympiades 2A. Un seul formulaire par classe : le capitaine remplit pour toute l'équipe."
+    : isVolunteer
+      ? "Olympiades 2A. Aide-nous à arbitrer ou à l'accueil. Ça prend une minute, sans compte."
+      : "Formulaire rapide du BDE Stanislas Cannes, sans compte.";
+  const filiereLabel = FILIERES_2A.find((f) => f.code === filiere)?.label ?? filiere;
 
   return (
-    <ModuleShell title={title} intro={intro}>
-      <div className="mx-auto max-w-xl">
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
-          <Link to="/evenements" className="hover:text-foreground">
-            ← Retour aux Olympiades 2A
-          </Link>
-          <button
-            type="button"
-            onClick={copyShareUrl}
-            className="rounded border border-border bg-card px-2.5 py-1 font-medium text-foreground hover:bg-muted"
-          >
-            Copier le lien de ce formulaire
-          </button>
-        </div>
+    <div className="min-h-screen bg-background">
+      <SiteHeader />
+      <main className="mx-auto max-w-2xl px-5 pb-24 pt-12 sm:pt-16">
+        {submitted ? (
+          <div className="space-y-6 py-10">
+            <h1 className="font-heading text-4xl sm:text-5xl">
+              {isCaptain ? `Équipe ${filiereLabel} inscrite !` : "C'est noté, merci !"}
+            </h1>
+            <p className="text-lg text-muted-foreground">
+              {isCaptain
+                ? `Le BDE a bien reçu l'équipe. Capitaine : ${captainName}.`
+                : isVolunteer
+                  ? `Rendez-vous à 12h45 au Complexe Sportif Stanislas pour le briefing. Poste : ${choice1}.`
+                  : "Le BDE a bien reçu ta réponse."}
+            </p>
+            {isCaptain && (
+              <dl className="divide-y divide-border border-y border-border">
+                {EPREUVES.filter((x) => players[x.key].trim()).map((x) => (
+                  <div key={x.key} className="grid grid-cols-3 gap-4 py-3">
+                    <dt className="font-medium">{x.label}</dt>
+                    <dd className="col-span-2 whitespace-pre-line text-muted-foreground">{players[x.key]}</dd>
+                  </div>
+                ))}
+              </dl>
+            )}
+            <Link to="/evenements" className="press inline-flex h-12 items-center rounded-full bg-foreground px-6 text-base font-medium text-background">
+              Voir les Olympiades
+            </Link>
+          </div>
+        ) : (
+          <>
+            <h1 className="text-balance font-heading text-4xl sm:text-6xl">{title}</h1>
+            <p className="mt-4 max-w-[55ch] text-lg text-muted-foreground">{intro}</p>
 
-        <div className="rounded-xl border border-border bg-card p-6">
-          {submitted ? (
-            <div className="space-y-3 py-4 text-center">
-              <p className="text-lg font-semibold text-foreground">
-                Merci, ta réponse est bien enregistrée !
-              </p>
-              <p className="text-sm text-muted-foreground">
-                {isVolunteerForm
-                  ? "Rendez-vous à 13h15 au complexe sportif pour le briefing staff."
-                  : isCaptainForm
-                    ? `Rendez-vous à 13h30 avec les pancartes de la classe ${filiere}.`
-                    : "Le BDE a bien reçu ta participation."}
-              </p>
-              <div className="pt-2 flex justify-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => setSubmitted(false)}
-                  className="press inline-flex h-9 items-center rounded-full border border-border px-4 text-xs font-medium text-foreground hover:bg-muted"
-                >
-                  Envoyer une autre réponse
-                </button>
-                <Link
-                  to="/evenements"
-                  className="press inline-flex h-9 items-center rounded-full bg-foreground px-4 text-xs font-medium text-background"
-                >
-                  Voir le direct Olympiades
-                </Link>
-              </div>
-            </div>
-          ) : isCaptainForm ? (
-            <form onSubmit={handleSubmit} className="space-y-4 text-sm">
-              <div className="grid gap-3 sm:grid-cols-3">
-                <div>
-                  <label htmlFor="cap-filiere" className="mb-1.5 block font-medium">
-                    Classe 2A
-                  </label>
-                  <select
-                    id="cap-filiere"
-                    value={filiere}
-                    onChange={(e) => setFiliere(e.target.value as Filiere2ACode)}
-                    className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm"
-                  >
-                    {FILIERES_2A.map((f) => (
-                      <option key={f.code} value={f.code}>
-                        {f.label} ({f.code}) — {f.studentsCount} él.
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label htmlFor="cap-name" className="mb-1.5 block font-medium">
-                    Capitaine
-                  </label>
-                  <input
-                    id="cap-name"
-                    type="text"
-                    required
-                    value={captainName}
-                    onChange={(e) => setCaptainName(e.target.value)}
-                    placeholder="Prénom Nom"
-                    className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm"
-                  />
-                </div>
-                <div>
-                  <label htmlFor="cap-phone" className="mb-1.5 block font-medium">
-                    Téléphone
-                  </label>
-                  <input
-                    id="cap-phone"
-                    type="tel"
-                    required
-                    value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                    placeholder="06 00 00 00 00"
-                    className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm"
-                  />
-                </div>
-              </div>
-
-              <div className="grid gap-3 sm:grid-cols-2">
-                <div>
-                  <label htmlFor="cap-foot" className="mb-1.5 block font-medium">
-                    Football (5v5 · min 2 filles)
-                  </label>
-                  <input
-                    id="cap-foot"
-                    type="text"
-                    value={footRef}
-                    onChange={(e) => setFootRef(e.target.value)}
-                    placeholder="5 joueurs + remplaçants"
-                    className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm"
-                  />
-                </div>
-                <div>
-                  <label htmlFor="cap-volley" className="mb-1.5 block font-medium">
-                    Volleyball (4v4 · min 2 filles)
-                  </label>
-                  <input
-                    id="cap-volley"
-                    type="text"
-                    value={volleyRef}
-                    onChange={(e) => setVolleyRef(e.target.value)}
-                    placeholder="4 joueurs + remplaçants"
-                    className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm"
-                  />
-                </div>
-              </div>
-
-              <div className="grid gap-3 sm:grid-cols-2">
-                <div>
-                  <label htmlFor="cap-basket" className="mb-1.5 block font-medium">
-                    Basketball (4v4 · min 2 filles)
-                  </label>
-                  <input
-                    id="cap-basket"
-                    type="text"
-                    value={basketRef}
-                    onChange={(e) => setBasketRef(e.target.value)}
-                    placeholder="4 joueurs + remplaçants"
-                    className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm"
-                  />
-                </div>
-                <div>
-                  <label htmlFor="cap-relais" className="mb-1.5 block font-medium">
-                    Grand Relais (4 coureurs · min 2 filles · 3 couloirs)
-                  </label>
-                  <input
-                    id="cap-relais"
-                    type="text"
-                    value={relaisRunners}
-                    onChange={(e) => setRelaisRunners(e.target.value)}
-                    placeholder="4 relayeurs (100m, 200m, 300m, 400m)"
-                    className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label htmlFor="cap-corde" className="mb-1.5 block font-medium">
-                  Tir à la corde (min 2 filles · duels 1v1 + finale)
-                </label>
-                <input
-                  id="cap-corde"
-                  type="text"
-                  value={cordeSquad}
-                  onChange={(e) => setCordeSquad(e.target.value)}
-                  placeholder="Tireurs pour les duels 1v1"
-                  className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm"
-                />
-              </div>
-
-              <button
-                type="submit"
-                disabled={submitting}
-                className="press h-11 w-full rounded-full bg-foreground px-5 text-sm font-medium text-background transition-opacity hover:opacity-90 disabled:opacity-50"
-              >
-                {submitting ? "Envoi en cours..." : `Valider les équipes ${filiere}`}
-              </button>
-            </form>
-          ) : (
-            <form onSubmit={handleSubmit} className="space-y-4 text-sm">
-              <div className="grid gap-3 sm:grid-cols-2">
-                <div>
-                  <label htmlFor="vol-fn" className="mb-1.5 block font-medium">
-                    Prénom
-                  </label>
-                  <input
-                    id="vol-fn"
-                    type="text"
-                    required
-                    value={firstName}
-                    onChange={(e) => setFirstName(e.target.value)}
-                    placeholder="Prénom"
-                    className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm"
-                  />
-                </div>
-                <div>
-                  <label htmlFor="vol-ln" className="mb-1.5 block font-medium">
-                    Nom
-                  </label>
-                  <input
-                    id="vol-ln"
-                    type="text"
-                    required
-                    value={lastName}
-                    onChange={(e) => setLastName(e.target.value)}
-                    placeholder="Nom"
-                    className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm"
-                  />
-                </div>
-              </div>
-
-              <div className="grid gap-3 sm:grid-cols-2">
-                <div>
-                  <label htmlFor="vol-cls" className="mb-1.5 block font-medium">
-                    Classe
-                  </label>
-                  <select
-                    id="vol-cls"
-                    value={classTrack}
-                    onChange={(e) => setClassTrack(e.target.value)}
-                    className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm"
-                  >
-                    {tracks.map((t) => (
-                      <option key={t} value={t}>
-                        {t}
-                      </option>
-                    ))}
-                    <option value="Bureau BDE">Bureau BDE</option>
-                  </select>
-                </div>
-                <div>
-                  <label htmlFor="vol-tel" className="mb-1.5 block font-medium">
-                    Téléphone
-                  </label>
-                  <input
-                    id="vol-tel"
-                    type="tel"
-                    required
-                    value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                    placeholder="06 00 00 00 00"
-                    className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm"
-                  />
-                </div>
-              </div>
-
-              {isVolunteerForm ? (
+            <form onSubmit={handleSubmit} noValidate className="mt-12 space-y-14">
+              {isCaptain ? (
                 <>
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    <div>
-                      <label htmlFor="vol-c1" className="mb-1.5 block font-medium">
-                        Poste souhaité n°1
-                      </label>
-                      <select
-                        id="vol-c1"
-                        value={choice1}
-                        onChange={(e) => setChoice1(e.target.value)}
-                        className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm"
-                      >
-                        <option value="Volleyball (Arbitrage / Table de marque · 13h30)">
-                          Volleyball (Arbitrage / Table de marque · 13h30)
-                        </option>
-                        <option value="Football (Arbitrage central / Lignes · 15h45)">
-                          Football (Arbitrage central / Lignes · 15h45)
-                        </option>
-                        <option value="Basketball (Arbitrage / Table de score · 15h45)">
-                          Basketball (Arbitrage / Table de score · 15h45)
-                        </option>
-                        <option value="Tir à la corde (Arbitrage & Sécurité corde · 18h00)">
-                          Tir à la corde (Arbitrage & Sécurité corde · 18h00)
-                        </option>
-                        <option value="Grand Relais (Chronométrage & 3 Tracks · 18h40)">
-                          Grand Relais (Chronométrage & 3 Tracks · 18h40)
-                        </option>
-                        <option value="Accueil 13h00, Check-in & Ravitaillement">
-                          Accueil 13h00, Check-in & Ravitaillement
-                        </option>
-                      </select>
-                    </div>
-                    <div>
-                      <label htmlFor="vol-c2" className="mb-1.5 block font-medium">
-                        Poste souhaité n°2
-                      </label>
-                      <select
-                        id="vol-c2"
-                        value={choice2}
-                        onChange={(e) => setChoice2(e.target.value)}
-                        className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm"
-                      >
-                        <option value="Accueil 13h00, Check-in & Ravitaillement">
-                          Accueil 13h00, Check-in & Ravitaillement
-                        </option>
-                        <option value="Volleyball (Arbitrage / Table de marque · 13h30)">
-                          Volleyball (Arbitrage / Table de marque · 13h30)
-                        </option>
-                        <option value="Football (Arbitrage central / Lignes · 15h45)">
-                          Football (Arbitrage central / Lignes · 15h45)
-                        </option>
-                        <option value="Basketball (Arbitrage / Table de score · 15h45)">
-                          Basketball (Arbitrage / Table de score · 15h45)
-                        </option>
-                        <option value="Tir à la corde (Arbitrage & Sécurité corde · 18h00)">
-                          Tir à la corde (Arbitrage & Sécurité corde · 18h00)
-                        </option>
-                        <option value="Grand Relais (Chronométrage & 3 Tracks · 18h40)">
-                          Grand Relais (Chronométrage & 3 Tracks · 18h40)
-                        </option>
-                      </select>
-                    </div>
-                  </div>
-
-                  <div>
-                    <label htmlFor="vol-shift" className="mb-1.5 block font-medium">
-                      Disponibilité
-                    </label>
-                    <select
-                      id="vol-shift"
-                      value={shift}
-                      onChange={(e) => setShift(e.target.value)}
-                      className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm"
-                    >
-                      <option value="Après-midi complet (12h45 – 19h30)">
-                        Après-midi complet (12h45 – 19h30)
-                      </option>
-                      <option value="Créneau 1 : Accueil & Volley (12h45 – 15h40)">
-                        Créneau 1 : Accueil & Volley (12h45 – 15h40)
-                      </option>
-                      <option value="Créneau 2 : Foot & Basket simultanés (15h30 – 17h45)">
-                        Créneau 2 : Foot & Basket simultanés (15h30 – 17h45)
-                      </option>
-                      <option value="Créneau 3 : Tir à la corde & Grand Relais (17h45 – 19h30)">
-                        Créneau 3 : Tir à la corde & Grand Relais (17h45 – 19h30)
-                      </option>
-                    </select>
-                  </div>
+                  <Step n={1} title="Ta classe">
+                    <Choices label="Ta classe" value={filiere as Filiere2ACode} onChange={(v) => setFiliere(v)}
+                      options={FILIERES_2A.map((f) => ({ v: f.code, l: f.label }))} />
+                    {errors["filiere"] && <p className="text-sm text-primary">{errors["filiere"]}</p>}
+                  </Step>
+                  <Step n={2} title="Le capitaine">
+                    <p className="-mt-2 text-muted-foreground">La personne que le BDE peut appeler le jour J.</p>
+                    <Field id="cap-name" label="Prénom et nom" error={errors["captainName"]}>
+                      <input id="cap-name" className={inputCls} value={captainName} onChange={(e) => setCaptainName(e.target.value)} placeholder="ex. Léa Martin" autoComplete="name" />
+                    </Field>
+                    <Field id="cap-phone" label="Téléphone" error={errors["phone"]}>
+                      <input id="cap-phone" type="tel" inputMode="tel" className={inputCls} value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="ex. 06 12 34 56 78" autoComplete="tel" />
+                    </Field>
+                  </Step>
+                  <Step n={3} title="L'équipe">
+                    <p className="-mt-2 text-muted-foreground">Un nom par ligne. Minimum 2 filles par épreuve. Tu peux laisser vide si tu ne sais pas encore.</p>
+                    {EPREUVES.map((x) => (
+                      <Field key={x.key} id={`ep-${x.key}`} label={`${x.label} · ${x.hint}`}>
+                        <textarea id={`ep-${x.key}`} rows={4} value={players[x.key]}
+                          onChange={(e) => setPlayers((p) => ({ ...p, [x.key]: e.target.value }))}
+                          placeholder={"Léa Martin\nHugo Bernard"}
+                          className="w-full rounded-xl border border-input bg-background px-4 py-3 text-base outline-none focus:border-foreground" />
+                      </Field>
+                    ))}
+                  </Step>
                 </>
-              ) : null}
+              ) : (
+                <>
+                  <Step n={1} title="Toi">
+                    <div className="grid gap-4 sm:grid-cols-2">
+                      <Field id="vol-fn" label="Prénom" error={errors["firstName"]}>
+                        <input id="vol-fn" className={inputCls} value={firstName} onChange={(e) => setFirstName(e.target.value)} placeholder="ex. Léa" autoComplete="given-name" />
+                      </Field>
+                      <Field id="vol-ln" label="Nom" error={errors["lastName"]}>
+                        <input id="vol-ln" className={inputCls} value={lastName} onChange={(e) => setLastName(e.target.value)} placeholder="ex. Martin" autoComplete="family-name" />
+                      </Field>
+                    </div>
+                    <Field id="vol-cls" label="Classe">
+                      <select id="vol-cls" className={inputCls} value={classTrack} onChange={(e) => setClassTrack(e.target.value)}>
+                        {tracks.map((t) => <option key={t} value={t}>{t}</option>)}
+                        <option value="Bureau BDE">Bureau BDE</option>
+                      </select>
+                    </Field>
+                    <Field id="vol-tel" label="Téléphone" error={errors["phone"]}>
+                      <input id="vol-tel" type="tel" inputMode="tel" className={inputCls} value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="ex. 06 12 34 56 78" autoComplete="tel" />
+                    </Field>
+                  </Step>
+                  {isVolunteer && (
+                    <>
+                      <Step n={2} title="Ton poste préféré">
+                        <Choices label="Poste préféré" value={choice1} onChange={setChoice1} options={POSTES.map((v) => ({ v, l: v }))} />
+                      </Step>
+                      <Step n={3} title="Ton 2e choix">
+                        <Choices label="2e choix" value={choice2} onChange={setChoice2} options={POSTES.map((v) => ({ v, l: v }))} />
+                      </Step>
+                      <Step n={4} title="Quand es-tu là ?">
+                        <Choices label="Disponibilité" value={shift} onChange={setShift} options={SHIFTS.map((v) => ({ v, l: v }))} />
+                      </Step>
+                    </>
+                  )}
+                  <Field id="vol-notes" label={isVolunteer ? "Une remarque ? (facultatif)" : "Ta réponse"} error={errors["notes"]}>
+                    <input id="vol-notes" className={inputCls} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder={isVolunteer ? "ex. j'ai un sifflet" : "Ta réponse"} />
+                  </Field>
+                </>
+              )}
 
-              <div>
-                <label htmlFor="vol-notes" className="mb-1.5 block font-medium">
-                  {isVolunteerForm ? "Remarque (optionnel)" : "Ta réponse / commentaire"}
-                </label>
-                <input
-                  id="vol-notes"
-                  type="text"
-                  required={!isVolunteerForm}
-                  value={notes}
-                  onChange={(e) => setNotes(e.target.value)}
-                  placeholder={isVolunteerForm ? "Sifflet, chrono..." : "Ta réponse..."}
-                  className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm"
-                />
-              </div>
-
-              <button
-                type="submit"
-                disabled={submitting}
-                className="press h-11 w-full rounded-full bg-foreground px-5 text-sm font-medium text-background transition-opacity hover:opacity-90 disabled:opacity-50"
-              >
-                {submitting ? "Envoi en cours..." : "Envoyer"}
+              <button type="submit" disabled={submitting}
+                className="press h-14 w-full rounded-full bg-foreground px-6 text-lg font-medium text-background disabled:opacity-50">
+                {submitting ? "Envoi…" : isCaptain ? "Inscrire mon équipe" : isVolunteer ? "Je m'inscris" : "Envoyer"}
               </button>
             </form>
-          )}
-        </div>
-      </div>
-    </ModuleShell>
+          </>
+        )}
+      </main>
+      <SiteFooter />
+    </div>
   );
 }
