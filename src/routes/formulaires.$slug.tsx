@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { SiteFooter, SiteHeader } from "@/components/bde/SiteHeader";
 import { useAuth } from "@/lib/auth";
 import { tracks } from "@/lib/bde-modules-mock";
-import { FILIERES_2A, submitOlympiadesForm, type Filiere2ACode } from "@/lib/olympiades";
+import { FILIERES_2A, SPORTS_META, submitOlympiadesForm, type Filiere2ACode, type OlympiadesSportCode } from "@/lib/olympiades";
 
 export const Route = createFileRoute("/formulaires/$slug")({
   staticData: { sitemap: false },
@@ -75,6 +75,7 @@ function DirectFormPage() {
   const [notes, setNotes] = useState("");
 
   const [filiere, setFiliere] = useState<Filiere2ACode | "">("");
+  const [sport, setSport] = useState<OlympiadesSportCode | "">("");
   const [captainName, setCaptainName] = useState(
     profile ? `${profile.first_name ?? ""} ${profile.last_name ?? ""}`.trim() : "",
   );
@@ -90,6 +91,7 @@ function DirectFormPage() {
     if (!/^\+?\d{9,13}$/.test(tel)) e["phone"] = "Mets un numéro de téléphone valide, ex. 06 12 34 56 78.";
     if (isCaptain) {
       if (!filiere) e["filiere"] = "Choisis ta classe.";
+      if (!sport) e["sport"] = "Choisis le sport.";
       if (!captainName.trim()) e["captainName"] = "Écris le nom du capitaine.";
     } else {
       if (!firstName.trim()) e["firstName"] = "Écris ton prénom.";
@@ -112,6 +114,7 @@ function DirectFormPage() {
         await submitOlympiadesForm("olympiades-2a-capitaines", {
           createdAt: new Date().toISOString(),
           filiere,
+          sport,
           captainName: captainName.trim().slice(0, 120),
           captainPhone: phone.trim().slice(0, 30),
           players: team.trim().slice(0, 2000),
@@ -143,6 +146,7 @@ function DirectFormPage() {
       ? "Olympiades 2A. Aide-nous à arbitrer ou à l'accueil. Ça prend une minute, sans compte."
       : "Formulaire rapide du BDE Stanislas Cannes, sans compte.";
   const filiereLabel = filiere;
+  const sportLabel = SPORTS_META.find((sp) => sp.code === sport)?.label ?? sport;
 
   return (
     <div className="min-h-screen bg-background">
@@ -151,7 +155,7 @@ function DirectFormPage() {
         {submitted ? (
           <div className="space-y-6 py-10">
             <h1 className="font-heading text-4xl sm:text-5xl">
-              {isCaptain ? `Équipe ${filiereLabel} inscrite !` : "C'est noté, merci !"}
+              {isCaptain ? `Équipe ${filiereLabel} inscrite en ${sportLabel} !` : "C'est noté, merci !"}
             </h1>
             <p className="text-lg text-muted-foreground">
               {isCaptain
@@ -176,6 +180,12 @@ function DirectFormPage() {
                     <select id="cap-cls" className={inputCls} value={filiere} onChange={(e) => setFiliere(e.target.value as Filiere2ACode)}>
                       <option value="">Choisir…</option>
                       {FILIERES_2A.map((f) => <option key={f.code} value={f.code}>{f.code}</option>)}
+                    </select>
+                  </Field>
+                  <Field id="cap-sport" label="Sport" error={errors["sport"]}>
+                    <select id="cap-sport" className={inputCls} value={sport} onChange={(e) => setSport(e.target.value as OlympiadesSportCode)}>
+                      <option value="">Choisir…</option>
+                      {SPORTS_META.map((sp) => <option key={sp.code} value={sp.code}>{sp.label}</option>)}
                     </select>
                   </Field>
                   <Field id="cap-name" label="Capitaine (prénom et nom)" error={errors["captainName"]}>
