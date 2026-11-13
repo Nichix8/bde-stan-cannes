@@ -286,9 +286,6 @@ export function OlympiadesHub({
                           <span className="inline-flex items-center rounded-md bg-background px-2 py-0.5 text-sm font-semibold">
                             {row.meta.label} <span className="ml-1 text-xs text-muted-foreground">({row.team})</span>
                           </span>
-                          <span className="hidden text-muted-foreground sm:inline">
-                            {row.meta.colorName}
-                          </span>
                         </div>
                       </td>
                       <td className="px-3 py-2.5 text-xs text-muted-foreground">
@@ -974,9 +971,6 @@ export function OlympiadesHub({
                     </span>
                     <span className="ml-1 text-xs text-muted-foreground">
                       ({f.code})
-                    </span>
-                    <span className="ml-2 font-medium text-foreground">
-                      {f.colorName}
                     </span>
                   </div>
                   <div className="text-right text-xs tabular-nums text-muted-foreground">

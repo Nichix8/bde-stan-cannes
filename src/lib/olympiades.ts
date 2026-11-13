@@ -20,9 +20,6 @@ export interface Filiere2ATeam {
   maleCount: number;
   femalePct: number;
   bdeMembers: number;
-  colorName: string;
-  badgeClass: string;
-  dotColor: string;
 }
 
 export interface SportRulesMeta {
@@ -166,9 +163,6 @@ export const FILIERES_2A: Filiere2ATeam[] = [
     maleCount: 17,
     femalePct: 37.0,
     bdeMembers: 0,
-    colorName: "Ardoise & Argent",
-    badgeClass: "border-slate-500/40 bg-slate-500/15 text-slate-700 dark:text-slate-300",
-    dotColor: "#475569",
   },
   {
     code: "ECG2",
@@ -179,9 +173,6 @@ export const FILIERES_2A: Filiere2ATeam[] = [
     maleCount: 27,
     femalePct: 35.7,
     bdeMembers: 13,
-    colorName: "Or & Ambre",
-    badgeClass: "border-amber-500/40 bg-amber-500/15 text-amber-700 dark:text-amber-300",
-    dotColor: "#D97706",
   },
   {
     code: "PSI",
@@ -192,9 +183,6 @@ export const FILIERES_2A: Filiere2ATeam[] = [
     maleCount: 19,
     femalePct: 38.7,
     bdeMembers: 19,
-    colorName: "Vert Émeraude",
-    badgeClass: "border-emerald-500/40 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300",
-    dotColor: "#059669",
   },
   {
     code: "MP",
@@ -205,9 +193,6 @@ export const FILIERES_2A: Filiere2ATeam[] = [
     maleCount: 23,
     femalePct: 25.8,
     bdeMembers: 12,
-    colorName: "Bleu Royal",
-    badgeClass: "border-blue-500/40 bg-blue-500/15 text-blue-700 dark:text-blue-300",
-    dotColor: "#2563EB",
   },
   {
     code: "BL2",
@@ -218,9 +203,6 @@ export const FILIERES_2A: Filiere2ATeam[] = [
     maleCount: 9,
     femalePct: 69.0,
     bdeMembers: 14,
-    colorName: "Bordeaux",
-    badgeClass: "border-rose-500/40 bg-rose-500/15 text-rose-700 dark:text-rose-300",
-    dotColor: "#E11D48",
   },
 ];
 
