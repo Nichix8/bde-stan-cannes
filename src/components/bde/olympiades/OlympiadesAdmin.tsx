@@ -249,7 +249,7 @@ export function OlympiadesAdmin() {
             Gestion Live Olympiades 2A & Formulaires
           </h3>
           <p className="text-xs text-muted-foreground">
-            Accueil dès 13h00 (Pancartes) · Matchs dès 13h30 · 5 Épreuves · Barème officiel : 3 / 1 / 0 pts · Min. 2 filles/équipe
+            Accueil dès 13h00 (Pancartes) · Matchs dès 13h30 · 5 Épreuves · Barème officiel : 3 / 1 / 0 pts · Sports co min. 1 fille, Relais & Corde 2/2
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -434,7 +434,7 @@ export function OlympiadesAdmin() {
                   <th className="px-2 py-2 text-center">Score A</th>
                   <th className="px-2 py-2 text-center">Score B</th>
                   <th className="px-2.5 py-2">Équipe B</th>
-                  <th className="px-2 py-2 text-center">Min. 2 filles A/B</th>
+                  <th className="px-2 py-2 text-center">Mixité A/B</th>
                   <th className="px-2.5 py-2">Statut</th>
                 </tr>
               </thead>

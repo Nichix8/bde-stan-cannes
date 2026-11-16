@@ -2,10 +2,8 @@
 export type Track =
   | "MPSI"
   | "PCSI"
-  | "MP2I"
   | "MP"
   | "PSI"
-  | "MPI"
   | "ECG 1"
   | "ECG 2"
   | "BL 1"
@@ -18,10 +16,8 @@ export type Track =
 export const tracks: Track[] = [
   "MPSI",
   "PCSI",
-  "MP2I",
   "MP",
   "PSI",
-  "MPI",
   "ECG 1",
   "ECG 2",
   "BL 1",

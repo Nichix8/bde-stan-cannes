@@ -27,7 +27,7 @@ export const DEFAULT_BENTO_BLOCK_CONFIGS: Record<BentoBlockId, BentoBlockConfig>
     label: "Olympiades 2e Année & Événements",
     priority: 100,
     column: "main",
-    description: "Scores en direct, planning et inscriptions Bénévoles 1A / Capitaines 2A.",
+    description: "Scores en direct, planning et inscriptions Bénévoles 1A / Capitaines 2A (facultatif).",
   },
   next_event: {
     id: "next_event",

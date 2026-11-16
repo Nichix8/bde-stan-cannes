@@ -173,7 +173,7 @@ export function OlympiadesHub({
             Olympiades 2e année
           </h2>
           <p className="mt-3 max-w-[65ch] text-muted-foreground">
-            5 classes (BTS, ECG, PCSI, MPSI, BL) · 5 épreuves (Volley 4v4 21 pts, Foot 5v5, Basket 4v4, Tir à la corde, Grand Relais) · Min. 2 filles/équipe · Barème officiel : 3 pts victoire / 1 pt nul / 0 pt défaite · {completedCount}/{state.matches.length} matchs joués.{" "}
+            5 classes (BTS, ECG, PCSI, MPSI, BL) · 5 épreuves (Volley 4v4 21 pts, Foot 5v5, Basket 4v4, Tir à la corde, Grand Relais) · Sports co min. 1 fille/équipe · Relais & Corde 2/2 · Barème officiel : 3 pts victoire / 1 pt nul / 0 pt défaite · {completedCount}/{state.matches.length} matchs joués.{" "}
             <Link
               to="/stats"
               hash="olympiades"
@@ -246,7 +246,7 @@ export function OlympiadesHub({
                   Classement Général Inter-Filières (5 Équipes & 5 Épreuves)
                 </h3>
                 <p className="text-xs text-muted-foreground">
-                  Barème officiel : Victoire = 3 pts · Égalité = 1 pt · Défaite = 0 pt · Min. 2 filles/équipe sur chaque terrain
+                  Barème officiel : Victoire = 3 pts · Égalité = 1 pt · Défaite = 0 pt · Sports co min. 1 fille/équipe, Relais & Corde 2/2
                 </p>
               </div>
               <span className="text-xs tabular-nums text-muted-foreground">
@@ -530,7 +530,7 @@ export function OlympiadesHub({
                 <div className="px-5 py-3">
                   <p className="font-semibold text-foreground">4. Barème officiel : 3 / 1 / 0 pts & Parité</p>
                   <p className="mt-0.5 text-muted-foreground">
-                    Victoire = 3 pts · Égalité = 1 pt · Défaite = 0 pt. Minimum 2 filles par équipe sur le terrain dans chaque discipline.
+                    Victoire = 3 pts · Égalité = 1 pt · Défaite = 0 pt. Sports co : minimum 1 fille par équipe · Relais & Tir à la corde : 2 filles / 2 garçons (schéma de l'an dernier). Équipes appelées au micro sur place (pas d'inscription préalable obligatoire).
                   </p>
                 </div>
                 <div className="px-5 py-3">
@@ -801,7 +801,7 @@ export function OlympiadesHub({
                   Feuille de Délégation 2A (Capitaines & Équipes)
                 </h3>
                 <p className="mt-1 text-xs text-muted-foreground">
-                  Aucune connexion requise · Minimum 2 filles par équipe sur chaque discipline.
+                  Aucune connexion requise · Facultatif (équipes appelées au micro sur place) · Sports co min. 1 fille/équipe, Relais & Corde 2/2.
                 </p>
               </div>
               <div className="flex items-center gap-2">
@@ -880,7 +880,7 @@ export function OlympiadesHub({
                 <div className="grid gap-3 sm:grid-cols-2">
                   <div>
                     <label className="mb-1.5 block text-sm font-medium">
-                      Équipe Volleyball (4v4 · 13h30 · min 2 filles)
+                      Équipe Volleyball (4v4 · 13h30 · min 1 fille)
                     </label>
                     <input
                       type="text"
@@ -892,7 +892,7 @@ export function OlympiadesHub({
                   </div>
                   <div>
                     <label className="mb-1.5 block text-sm font-medium">
-                      Équipe Football (5v5 · 15h45 · min 2 filles)
+                      Équipe Football (5v5 · 15h45 · min 1 fille)
                     </label>
                     <input
                       type="text"
@@ -907,7 +907,7 @@ export function OlympiadesHub({
                 <div className="grid gap-3 sm:grid-cols-2">
                   <div>
                     <label className="mb-1.5 block text-sm font-medium">
-                      Équipe Basketball (4v4 · 15h45 · min 2 filles)
+                      Équipe Basketball (4v4 · 15h45 · min 1 fille)
                     </label>
                     <input
                       type="text"
@@ -919,7 +919,7 @@ export function OlympiadesHub({
                   </div>
                   <div>
                     <label className="mb-1.5 block text-sm font-medium">
-                      Tir à la corde (18h00 · min 2 filles)
+                      Tir à la corde (18h00 · schéma 2/2)
                     </label>
                     <input
                       type="text"
@@ -933,7 +933,7 @@ export function OlympiadesHub({
 
                 <div>
                   <label className="mb-1.5 block text-sm font-medium">
-                    Grand Relais (18h40 · 4 coureurs · min 2 filles · 3 couloirs)
+                    Grand Relais (18h40 · 4 coureurs · 2 filles / 2 garçons · 3 couloirs)
                   </label>
                   <input
                     type="text"

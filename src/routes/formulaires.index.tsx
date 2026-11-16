@@ -14,7 +14,7 @@ export const PUBLIC_FORM_CATALOG = [
     slug: "capitaines",
     formId: "olympiades-2a-capitaines",
     title: "Capitaines & Équipes 2A (MP, PSI, ECG2, BL2, STS2)",
-    subtitle: "Sans connexion · Déclaration du capitaine de classe et des équipes (min. 2 filles par équipe).",
+    subtitle: "Facultatif · Sans connexion · Déclaration du capitaine et des équipes (sports co min. 1 fille/équipe, relais & corde 2/2). Pas d'inscription préalable obligatoire.",
     badge: "Ouvert · Sans login",
   },
 ] as const;

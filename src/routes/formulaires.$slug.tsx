@@ -141,7 +141,7 @@ function DirectFormPage() {
 
   const title = isCaptain ? "Inscris ton équipe" : isVolunteer ? "Deviens bénévole" : `Formulaire BDE`;
   const intro = isCaptain
-    ? "Olympiades 2A. Un seul formulaire par classe : le capitaine remplit pour toute l'équipe."
+    ? "Olympiades 2A (facultatif : équipes appelées au micro sur place). Un seul formulaire par classe si vous souhaitez déclarer vos équipes à l'avance."
     : isVolunteer
       ? "Olympiades 2A. Aide-nous à arbitrer ou à l'accueil. Ça prend une minute, sans compte."
       : "Formulaire rapide du BDE Stanislas Cannes, sans compte.";
@@ -194,7 +194,7 @@ function DirectFormPage() {
                   <Field id="cap-phone" label="Téléphone du capitaine" error={errors["phone"]}>
                     <input id="cap-phone" type="tel" inputMode="tel" className={inputCls} value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="ex. 06 12 34 56 78" autoComplete="tel" />
                   </Field>
-                  <Field id="cap-team" label="Joueurs de l'équipe (un par ligne, min. 2 filles)">
+                  <Field id="cap-team" label="Joueurs de l'équipe (un par ligne · sports co min. 1 fille, relais & corde 2/2)">
                     <textarea id="cap-team" rows={6} value={team} onChange={(e) => setTeam(e.target.value)} placeholder={"Léa Martin\nHugo Bernard"}
                       className="w-full rounded-xl border border-input bg-background px-4 py-3 text-base outline-none focus:border-foreground" />
                   </Field>

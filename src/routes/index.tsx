@@ -52,7 +52,7 @@ function downloadOlympiadesIcs() {
     "DTSTART:20261121T120000Z",
     "DTEND:20261121T183000Z",
     "SUMMARY:Olympiades 2e Annee BDE Stanislas",
-    "DESCRIPTION:Tournoi multi-sports 2A (BTS, ECG, PCSI, MPSI, BL) - Accueil 13h00 avec pancartes : Volley (13h30), Foot & Basket simultanes (15h45), Tir a la corde (18h00), Grand Relais (18h40, 3 couloirs) et remise des prix a 19h00. Bareme 3/1/0 pts, min. 2 filles par equipe.",
+    "DESCRIPTION:Tournoi multi-sports 2A (BTS, ECG, PCSI, MPSI, BL) - Accueil 13h00 avec pancartes : Volley (13h30), Foot & Basket simultanes (15h45), Tir a la corde (18h00), Grand Relais (18h40, 3 couloirs) et remise des prix a 19h00. Bareme 3/1/0 pts, sports co min. 1 fille/equipe, relais et corde 2/2.",
     "LOCATION:Complexe Sportif Stanislas Cannes",
     "END:VEVENT",
     "END:VCALENDAR",

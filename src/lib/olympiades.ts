@@ -148,7 +148,7 @@ export const OLYMPIADES_EVENT_META = {
   hoursLabel: "13h00 – 19h00 (Début tournoi 13h30)",
   venueLabel: "Complexe Sportif Stanislas (Terrain Volley, Terrains Foot & Basket, Pelouse Corde, Piste 3 Couloirs)",
   arrivalRule: "Accueil & émargement dès 13h00 avec pancartes / affiches par classe",
-  genderRule: "Minimum 2 filles par équipe sur le terrain sur chaque épreuve",
+  genderRule: "Sports co : min. 1 fille/équipe · Relais & Tir à la corde : schéma 2/2 (comme l'an dernier)",
   pointsRule: "Victoire : 3 pts · Égalité : 1 pt · Défaite : 0 pt",
   closingNote: "Pause et grande finale pour chaque sport, Grand Relais à 18h40 et remise des prix à 19h00",
 } as const;
@@ -215,7 +215,7 @@ export const SPORTS_META: SportRulesMeta[] = [
     format: "5 équipes de 4 (4v4) · 10 matchs + Finale (1er vs 2e)",
     duration: "13h30 – 15h40 (21 pts sec · 10 min/match)",
     pointsScale: [12, 9, 6, 3, 0],
-    ruleSummary: "10 matchs en rotation express de 10 min (set sec 21 pts) de 13h30 à 15h15. Pause et Finale 1er vs 2e de 15h15 à 15h40. Min. 2 filles/équipe.",
+    ruleSummary: "10 matchs en rotation express de 10 min (set sec 21 pts) de 13h30 à 15h15. Pause et Finale 1er vs 2e de 15h15 à 15h40. Min. 1 fille/équipe.",
   },
   {
     code: "football",
@@ -225,7 +225,7 @@ export const SPORTS_META: SportRulesMeta[] = [
     format: "5 équipes de 5 (5v5) · 10 matchs + Finale (20 min)",
     duration: "15h45 – 17h45 (10 min / match)",
     pointsScale: [12, 9, 6, 3, 0],
-    ruleSummary: "Simultané avec le Basket de 15h45 à 17h15 (10 matchs de 10 min selon la grille de rotation). Pause et Finale 1er vs 2e (20 min) de 17h15 à 17h45. Min. 2 filles.",
+    ruleSummary: "Simultané avec le Basket de 15h45 à 17h15 (10 matchs de 10 min selon la grille de rotation). Pause et Finale 1er vs 2e (20 min) de 17h15 à 17h45. Min. 1 fille/équipe.",
   },
   {
     code: "basketball",
@@ -235,7 +235,7 @@ export const SPORTS_META: SportRulesMeta[] = [
     format: "5 équipes de 4 (4v4) · 10 matchs + Finale (1er vs 2e)",
     duration: "15h45 – 17h45 (10 min / match)",
     pointsScale: [12, 9, 6, 3, 0],
-    ruleSummary: "Simultané avec le Foot de 15h45 à 17h15 (10 matchs de 10 min). Pause et Finale 1er vs 2e de 17h15 à 17h45. Min. 2 filles.",
+    ruleSummary: "Simultané avec le Foot de 15h45 à 17h15 (10 matchs de 10 min). Pause et Finale 1er vs 2e de 17h15 à 17h45. Min. 1 fille/équipe.",
   },
   {
     code: "corde",
@@ -245,7 +245,7 @@ export const SPORTS_META: SportRulesMeta[] = [
     format: "5 équipes · 10 duels 1v1 + Grande Finale",
     duration: "18h00 – 18h40",
     pointsScale: [12, 9, 6, 3, 0],
-    ruleSummary: "ÉPREUVE SÉPARÉE DU RELAIS. Affrontement de chaque équipe en duel 1v1 direct. Les 2 équipes avec le plus de points s'affrontent en Grande Finale. Min. 2 filles.",
+    ruleSummary: "ÉPREUVE SÉPARÉE DU RELAIS. Affrontement de chaque équipe en duel 1v1 direct. Les 2 équipes avec le plus de points s'affrontent en Grande Finale. Schéma 2/2 (ou répartition de l'an dernier).",
   },
   {
     code: "relais",
@@ -255,7 +255,7 @@ export const SPORTS_META: SportRulesMeta[] = [
     format: "5 équipes de 4 relayeurs · 2 séries (3 puis 2 équipes)",
     duration: "18h40 – 19h00",
     pointsScale: [12, 9, 6, 3, 0],
-    ruleSummary: "ÉPREUVE SÉPARÉE DU TIR À LA CORDE. 3 équipes en même temps (Série 1) puis les 2 autres équipes (Série 2) sur nos 3 couloirs. Classement final au chronomètre. Min. 2 filles.",
+    ruleSummary: "ÉPREUVE SÉPARÉE DU TIR À LA CORDE. 3 équipes en même temps (Série 1) puis les 2 autres équipes (Série 2) sur nos 3 couloirs. Classement final au chronomètre. 2 filles / 2 garçons (2/2).",
   },
 ];
 
@@ -264,7 +264,7 @@ export const OLYMPIADES_SCHEDULE: ScheduleRow[] = [
     time: "13h00 – 13h30",
     duration: "30'",
     phase: "Accueil, Émargement & Briefing",
-    volleyball: "Échauffement & vérification min. 2 filles",
+    volleyball: "Échauffement & vérification parité (min. 1 fille)",
     football: "Pointage des 5 équipes (BTS, ECG, PCSI, MPSI, BL)",
     basketball: "Rappel du règlement & présentation pancartes",
     corde: "Préparation pelouse centrale & ligne de traction",
@@ -494,7 +494,7 @@ export function createInitialOlympiadesState(): OlympiadesLiveState {
   return {
     updatedAt: new Date().toISOString(),
     announcement:
-      "Accueil dès 13h00 avec vos pancartes de classe. Début du Volley à 13h30. Minimum 2 filles par équipe sur chaque terrain. Barème officiel : Victoire = 3 pts / Nul = 1 pt / Défaite = 0 pt.",
+      "Accueil dès 13h00 avec vos pancartes de classe (début des matchs vers 13h15–13h30). Sports co : min. 1 fille/équipe · Relais & Tir à la corde : schéma 2/2. Pas d'inscription préalable obligatoire : équipes appelées au micro sur place. Barème : Victoire = 3 pts / Nul = 1 pt / Défaite = 0 pt.",
     autoComputeFromPools: true,
     matches: INITIAL_MATCHES.map((m) => ({ ...m })),
     manualSportPoints,

@@ -100,28 +100,28 @@ export const featuredEvent: FeaturedEvent = {
   badge: "Événement majeur • Samedi 21 novembre",
   title: "Olympiades 2e Année — Inter-Filières",
   dateLabel: "Samedi 21 novembre 2026",
-  hoursLabel: "13h30 – 17h30",
+  hoursLabel: "13h00 – 19h00 (Début tournoi 13h30)",
   venueName: "Complexe Sportif Stanislas Cannes",
   venueAddress: "Piste de 400m & terrains Football, Volleyball et Basketball",
   pricing: [
     {
       label: "Arrivée & Pancartes",
-      price: "13h30",
-      details: "Chaque classe (MP, PSI, ECG2, BL2, STS2) arrive à 13h30 avec ses pancartes.",
+      price: "13h00",
+      details: "Chaque classe (MP, PSI, ECG2, BL2, STS2) arrive dès 13h00 avec ses pancartes (début des matchs 13h15–13h30).",
     },
     {
-      label: "Ravitaillement de clôture",
-      price: "17h00",
-      details: "Goûter et boissons de fin de journée prévus par le BDE après le Tir à la corde.",
+      label: "Remise des prix & ravitaillement",
+      price: "19h00",
+      details: "Goûter et boissons de fin de journée prévus par le BDE après le Grand Relais.",
     },
   ],
   includes: [
     "5 classes 2A (MP, PSI, ECG2, BL2, STS2 — 160 étudiants)",
     "5 sports : Foot 5v5 (10 min), Volley 4v4 (21 pts sec), Basket 4v4 (10 min), Relais 4x100m, Tir à la corde",
-    "Règles : Minimum 2 filles par équipe · Match gagné = 2 pts, Égalité = 1 pt, Perdu = 0 pt",
+    "Règles : Sports co min. 1 fille/équipe · Relais & Corde 2/2 · Victoire = 3 pts, Égalité = 1 pt, Défaite = 0 pt",
   ],
   notes: [
-    "Formulaires bénévoles (/formulaires/benevoles) et capitaines (/formulaires/capitaines) accessibles sans connexion.",
+    "Bénévoles 1A sur /formulaires/benevoles (sans connexion). Pas d'inscription préalable obligatoire pour les équipes 2A : appel au micro sur place (/formulaires/capitaines facultatif).",
     "Précédent événement clôturé : After-Class #1 au Naya Club (15 oct.).",
   ],
   ctaLabel: "Scores live & Formulaires Olympiades",
@@ -135,7 +135,7 @@ export const mandateCalendar: MandateCalendarEntry[] = [
     title: "After-Class #1 — Naya Club",
     category: "Soirée",
     status: "Terminé",
-    detail: "18h30–23h30 • 7 Rue Rouguière, Cannes",
+    detail: "Thème Halloween & Jazz · Entrées 19h20–20h00 • Naya Club, 15 Rue des Frères Pradignac, Cannes",
   },
   {
     id: "cal-elegance",
@@ -143,15 +143,15 @@ export const mandateCalendar: MandateCalendarEntry[] = [
     title: "Journée de l'Élégance",
     category: "Campus",
     status: "Terminé",
-    detail: "Concours photo inter-classes sur le campus",
+    detail: "Tenue élégante sur le campus & photobooth en salle L001 (sans classement)",
   },
   {
     id: "cal-passation",
-    date: "10 nov. 2026",
+    date: "9 nov. 2026",
     title: "Passation BDE",
     category: "Campus",
-    status: "En cours",
-    detail: "Transition officielle du mandat 2026–2027",
+    status: "Terminé",
+    detail: "Passation officielle du mandat 2026–2027 en salle Chaminade",
   },
   {
     id: "cal-olympiades-2a",
@@ -371,7 +371,7 @@ export const openFeedback: FeedbackItem[] = [
     title: "Organisation des Olympiades 2A (21 novembre)",
     status: "Planifié",
     summary:
-      "6 épreuves validées (Foot, Basket, Volley, Ping-Pong, Relais 4x100m, Tir à la corde). Recrutement bénévoles 1A actif.",
+      "5 épreuves validées (Volley 4v4, Foot 5v5, Basket 4v4, Tir à la corde, Grand Relais). Sports co min. 1 fille/équipe, Relais & Corde 2/2. Recrutement bénévoles 1A actif.",
     updatedAt: "Nov. 2026",
   },
   {
@@ -386,10 +386,10 @@ export const openFeedback: FeedbackItem[] = [
   {
     id: "fb-3",
     topic: "Cantine",
-    title: "Retours sur les horaires de passage entre 12h et 13h30",
+    title: "Restauration du midi : temps d'attente, cuisson, portions et prix",
     status: "Transmis à la direction",
     summary:
-      "Coordination pour fluidifier le passage des classes ayant colle à 13h.",
+      "Demande de réunion transmise par les délégués à la direction et aux responsables de la restauration.",
     updatedAt: "Nov. 2026",
   },
 ];

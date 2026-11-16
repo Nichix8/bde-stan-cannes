@@ -18,7 +18,7 @@ export const BDE_MEMBERS_26_27: BdeMember[] = [
     firstName: "Juan Ignacio",
     lastName: "Ramos",
     classTrack: "MPSI",
-    role: "Président BDE",
+    role: "Bureau BDE · Site & Outils",
     isAdmin: true,
   },
   {
@@ -26,7 +26,7 @@ export const BDE_MEMBERS_26_27: BdeMember[] = [
     firstName: "Lily-Rose",
     lastName: "Agaësse",
     classTrack: "MPSI",
-    role: "Bureau BDE",
+    role: "Communication & Réseaux",
     isAdmin: true,
   },
   {
@@ -34,7 +34,7 @@ export const BDE_MEMBERS_26_27: BdeMember[] = [
     firstName: "Clémence",
     lastName: "Betron",
     classTrack: "ECG",
-    role: "Bureau BDE",
+    role: "Présidente BDE",
     isAdmin: true,
   },
   {
@@ -42,7 +42,7 @@ export const BDE_MEMBERS_26_27: BdeMember[] = [
     firstName: "Ambre",
     lastName: "Riccini Clerc",
     classTrack: "ECG",
-    role: "Bureau BDE",
+    role: "Trésorière",
     isAdmin: true,
   },
   {
@@ -74,7 +74,7 @@ export const BDE_MEMBERS_26_27: BdeMember[] = [
     firstName: "Sacha",
     lastName: "Naquet",
     classTrack: "STS-1-MCO",
-    role: "Bureau BDE",
+    role: "Maître des sports",
     isAdmin: true,
   },
 ];
