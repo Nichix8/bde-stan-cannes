@@ -17,7 +17,7 @@ const COLUMN_LABELS: Record<string, string> = {
   firstName: "Prénom", lastName: "Nom", classTrack: "Classe", phone: "Téléphone", email: "Email",
   shift: "Créneau", choice1: "Choix 1", choice2: "Choix 2", notes: "Remarques", filiere: "Classe",
   captainName: "Capitaine", captainPhone: "Tél. capitaine", volleyRef: "Volley", footRef: "Foot",
-  basketRef: "Basket", cordeSquad: "Tir à la corde", relaisRunners: "Grand Relais", players: "Joueurs",
+  basketRef: "Basket", cordeSquad: "Tir à la corde", relaisRunners: "Relais", players: "Joueurs", sport: "Épreuve",
 };
 const HIDDEN = new Set(["id", "createdAt", "pingRef"]);
 const KNOWN = Object.keys(FORM_LABELS);

@@ -113,9 +113,9 @@ function StatsPage() {
 /* ---------------- Olympiades ---------------- */
 
 const SPORT_TABS: { code: OlympiadesSportCode; label: string }[] = [
-  { code: "football", label: "Football" },
   { code: "volleyball", label: "Volley" },
   { code: "basketball", label: "Basket" },
+  { code: "football", label: "Foot" },
   { code: "corde", label: "Tir à la corde" },
 ];
 
@@ -128,7 +128,7 @@ function OlympiadesStats() {
   const done = playedMatches(state);
   const big = biggestWin(state);
   const goals = done.reduce((n, m) => n + m.scoreA + m.scoreB, 0);
-  const [sport, setSport] = useState<OlympiadesSportCode>("football");
+  const [sport, setSport] = useState<OlympiadesSportCode>("volleyball");
   const pool = useMemo(() => computePoolStandings(state.matches, sport), [state, sport]);
   const sportMatches = state.matches.filter((m) => m.sport === sport);
   const leader = standings[0];
@@ -136,7 +136,7 @@ function OlympiadesStats() {
   return (
     <section id="olympiades" className="scroll-mt-24">
       <SectionTitle title="Olympiades 2e année">
-        Cinq classes (BTS, ECG, PCSI, MPSI, BL), cinq épreuves (Volley 4v4 21 pts, Foot 5v5, Basket 4v4, Tir à la corde, Grand Relais), barème officiel 3 / 1 / 0 pts.
+        Cinq filières (BTS, BL, MPSI, PCSI, ECG), cinq épreuves de 13h30 à 19h00 (Relais 13h50, Volley 14h00, Basket 15h15 provisoire, Foot 16h30, Tir à la corde 17h45).
       </SectionTitle>
 
       <div className="grid grid-cols-2 gap-x-6 gap-y-10 lg:grid-cols-4">
@@ -148,16 +148,17 @@ function OlympiadesStats() {
 
       <h3 className="mt-16 text-lg font-semibold">Classement général par épreuve</h3>
       <div className="mt-4 overflow-x-auto">
-        <table className="w-full min-w-[640px] text-left text-sm">
+        <table className="w-full min-w-[680px] text-left text-sm">
           <thead className="text-muted-foreground">
             <tr className="border-b border-border">
               <th className="py-3 pr-4 font-medium">Rang</th>
               <th className="py-3 pr-4 font-medium">Filière</th>
-              <th className="py-3 pr-4 text-right font-medium">Foot</th>
-              <th className="py-3 pr-4 text-right font-medium">Volley</th>
-              <th className="py-3 pr-4 text-right font-medium">Basket</th>
               <th className="py-3 pr-4 text-right font-medium">Relais</th>
+              <th className="py-3 pr-4 text-right font-medium">Volley</th>
+              <th className="py-3 pr-4 text-right font-medium">Basket*</th>
+              <th className="py-3 pr-4 text-right font-medium">Foot</th>
               <th className="py-3 pr-4 text-right font-medium">Corde</th>
+              <th className="py-3 pr-4 text-right font-medium">Finales (+3)</th>
               <th className="py-3 text-right font-semibold text-foreground">Total</th>
             </tr>
           </thead>
@@ -166,10 +167,10 @@ function OlympiadesStats() {
               <tr key={r.team} className="border-b border-border/70">
                 <td className="py-4 pr-4 text-muted-foreground">{r.rank}</td>
                 <td className="py-4 pr-4">
-                  <span className="font-semibold text-foreground">{r.team}</span>
-                  <span className="ml-2 hidden text-muted-foreground md:inline">{r.meta.fullName}</span>
+                  <span className="font-semibold text-foreground">{r.meta.label}</span>
+                  <span className="ml-2 hidden text-muted-foreground md:inline">({r.team}) · {r.meta.fullName}</span>
                 </td>
-                {[r.footballPts, r.volleyballPts, r.basketballPts, r.relaisPts, r.cordePts].map((v, i) => (
+                {[r.relaisPts, r.volleyballPts, r.basketballPts, r.footballPts, r.cordePts, r.finalesPts].map((v, i) => (
                   <td key={i} className="py-4 pr-4 text-right">{v}</td>
                 ))}
                 <td className="py-4 text-right font-heading text-xl font-semibold text-foreground">{r.totalPts}</td>
@@ -178,6 +179,9 @@ function OlympiadesStats() {
           </tbody>
         </table>
       </div>
+      <p className="mt-2 text-xs text-muted-foreground">
+        *Basket : organisation sur deux terrains (5v5 &amp; 4v4) encore provisoire. En cas d'égalité au classement final, le relais départage.
+      </p>
 
       <div className="mt-16 grid gap-16 lg:grid-cols-12">
         <div className="lg:col-span-5">
@@ -263,27 +267,33 @@ function OlympiadesStats() {
 
           <h4 className="mt-10 text-base font-semibold">Tous les matchs</h4>
           <ul className="mt-3 divide-y divide-border/70">
-            {sportMatches.map((m) => (
-              <li key={m.id} className="grid grid-cols-[3.5rem_1fr_auto] items-center gap-4 py-3 text-sm">
-                <span className="tabular-nums text-muted-foreground">{m.slot}</span>
-                <span>
-                  <span className={m.status === "completed" && m.scoreA > m.scoreB ? "font-semibold" : ""}>{m.teamA}</span>
-                  <span className="mx-2 text-muted-foreground">–</span>
-                  <span className={m.status === "completed" && m.scoreB > m.scoreA ? "font-semibold" : ""}>{m.teamB}</span>
-                  <span className="ml-3 text-muted-foreground">{m.round}</span>
-                </span>
-                <span className="tabular-nums">
-                  {m.status === "upcoming" ? (
-                    <span className="text-muted-foreground">À venir</span>
-                  ) : (
-                    <span className={m.status === "live" ? "text-primary" : "font-medium"}>
-                      {m.scoreA}–{m.scoreB}
-                      {m.status === "live" ? " · en cours" : ""}
-                    </span>
-                  )}
-                </span>
-              </li>
-            ))}
+            {sportMatches.map((m) => {
+              const showPlaceholderFinalists =
+                m.phase === "final" && m.status === "upcoming" && !m.finalistsConfirmed;
+              const teamALabel = showPlaceholderFinalists ? "1er poule" : m.teamA;
+              const teamBLabel = showPlaceholderFinalists ? "2e poule" : m.teamB;
+              return (
+                <li key={m.id} className="grid grid-cols-[4rem_1fr_auto] items-center gap-4 py-3 text-sm">
+                  <span className="tabular-nums text-muted-foreground">{m.slot}</span>
+                  <span>
+                    <span className={m.status === "completed" && m.scoreA > m.scoreB ? "font-semibold" : ""}>{teamALabel}</span>
+                    <span className="mx-2 text-muted-foreground">–</span>
+                    <span className={m.status === "completed" && m.scoreB > m.scoreA ? "font-semibold" : ""}>{teamBLabel}</span>
+                    <span className="ml-3 text-muted-foreground">{m.court} · {m.round}</span>
+                  </span>
+                  <span className="tabular-nums">
+                    {m.status === "upcoming" ? (
+                      <span className="text-muted-foreground">À venir</span>
+                    ) : (
+                      <span className={m.status === "live" ? "text-primary" : "font-medium"}>
+                        {m.scoreA}–{m.scoreB}
+                        {m.status === "live" ? " · en cours" : ""}
+                      </span>
+                    )}
+                  </span>
+                </li>
+              );
+            })}
           </ul>
         </div>
       </div>

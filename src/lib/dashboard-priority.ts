@@ -20,7 +20,7 @@ export const DEFAULT_BENTO_BLOCK_CONFIGS: Record<BentoBlockId, BentoBlockConfig>
     label: "Olympiades 2e Année — Scores Live & Formulaires",
     priority: 110,
     column: "main",
-    description: "Classement live des 5 filières 2A sur 500 points, 40 matchs et formulaires.",
+    description: "Classement live des 5 filières 2A (BTS, BL, MPSI, PCSI, ECG) et formulaires.",
   },
   afterclass: {
     id: "afterclass",
@@ -48,7 +48,7 @@ export const DEFAULT_BENTO_BLOCK_CONFIGS: Record<BentoBlockId, BentoBlockConfig>
     label: "Repères BDE Stanislas",
     priority: 50,
     column: "sidebar",
-    description: "Consignes Olympiades 2A, Talons buvette et boutique.",
+    description: "Consignes Olympiades 2A et boutique.",
   },
   poll: {
     id: "poll",

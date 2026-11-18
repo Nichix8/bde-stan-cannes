@@ -49,10 +49,10 @@ function downloadOlympiadesIcs() {
     "BEGIN:VEVENT",
     "UID:olympiades-2a-20261121@bdestancannes.com",
     "DTSTAMP:20261109T120000Z",
-    "DTSTART:20261121T120000Z",
-    "DTEND:20261121T183000Z",
+    "DTSTART:20261121T123000Z",
+    "DTEND:20261121T180000Z",
     "SUMMARY:Olympiades 2e Annee BDE Stanislas",
-    "DESCRIPTION:Tournoi multi-sports 2A (BTS, ECG, PCSI, MPSI, BL) - Accueil 13h00 avec pancartes : Volley (13h30), Foot & Basket simultanes (15h45), Tir a la corde (18h00), Grand Relais (18h40, 3 couloirs) et remise des prix a 19h00. Bareme 3/1/0 pts, sports co min. 1 fille/equipe, relais et corde 2/2.",
+    "DESCRIPTION:Tournoi multi-sports 2A (BTS, BL, MPSI, PCSI, ECG) - 13h30 a 19h00 : Accueil/brief (13h30), Relais (13h50), Volley (14h00), Basket (15h15, 2 terrains provisoire), Foot (16h30), Tir a la corde (17h45, 20 duels), remise des prix (18h35-19h00). Bareme 3/1/0 + finales +3, Relais 6/4/3/2/1, Corde 1 pt/duel.",
     "LOCATION:Complexe Sportif Stanislas Cannes",
     "END:VEVENT",
     "END:VCALENDAR",
@@ -127,7 +127,7 @@ function BentoDashboard() {
           <div className="reveal grid gap-10 lg:grid-cols-12 lg:items-end">
             <div className="lg:col-span-8">
               <p className="text-sm font-medium text-muted-foreground">
-                Samedi 21 novembre · 13h00 – 19h00 (Accueil dès 13h00 avec pancartes, matchs à 13h30)
+                Samedi 21 novembre · 13h30 – 19h00 (Accueil et brief à 13h30, Relais à 13h50)
               </p>
               <h1 className="mt-4 text-balance font-heading text-5xl font-semibold leading-[1.02] tracking-[-0.03em] text-foreground sm:text-7xl">
                 Olympiades 2e Année
@@ -231,9 +231,9 @@ function AgendaSection() {
   const milestones = [
     {
       date: "21 nov.",
-      day: "Samedi · 13h00 – 19h00",
+      day: "Samedi · 13h30 – 19h00",
       title: "Olympiades 2e Année",
-      desc: "BTS, ECG, PCSI, MPSI, BL (160 élèves). Volley 4v4 21 pts, Foot 5v5, Basket 4v4, Tir à la corde, Grand Relais.",
+      desc: "BTS, BL, MPSI, PCSI, ECG (160 élèves). Relais 13h50, Volley 14h00, Basket 15h15 (provisoire), Foot 16h30, Tir à la corde 17h45.",
       active: true,
       badge: "Scores & Formulaires",
       href: "/evenements",

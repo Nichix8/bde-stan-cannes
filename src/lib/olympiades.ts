@@ -23,14 +23,16 @@ export interface Filiere2ATeam {
 }
 
 export interface SportRulesMeta {
-  code: OlympiadesSportCode | "relais" | "kop";
+  code: OlympiadesSportCode | "relais";
   label: string;
   shortLabel: string;
   arena: string;
   format: string;
   duration: string;
-  pointsScale: [number, number, number, number, number];
+  pointsScale: number[];
   ruleSummary: string;
+  provisional?: boolean;
+  provisionalNote?: string;
 }
 
 export interface OlympiadesMatch {
@@ -48,6 +50,7 @@ export interface OlympiadesMatch {
   mixiteB: boolean;
   status: MatchStatus;
   phase: "pool" | "final";
+  finalistsConfirmed?: boolean;
 }
 
 export interface PoolStandingRow {
@@ -73,12 +76,16 @@ export interface GeneralStandingRow {
   pingpongPts: number;
   relaisPts: number;
   cordePts: number;
+  finalesPts: number;
   kopPts: number;
   totalPts: number;
   rank: number;
 }
 
+export const STATE_SCHEMA_VERSION = 2;
+
 export interface OlympiadesLiveState {
+  schemaVersion?: number;
   updatedAt: string;
   updatedBy?: string;
   announcement: string;
@@ -105,14 +112,23 @@ export interface OlympiadesLiveState {
 
 export interface ScheduleRow {
   time: string;
-  duration: string;
-  phase: string;
-  volleyball: string;
-  football: string;
-  basketball: string;
-  corde: string;
-  relais: string;
-  trackAndRope?: string; // backwards compatibility
+  event: string;
+  format: string;
+  provisional?: boolean;
+}
+
+export interface BaremeRow {
+  event: string;
+  points: string;
+  maxPoints: number;
+  provisional?: boolean;
+}
+
+export interface VolunteerRoleRow {
+  role: string;
+  count: number;
+  when: string;
+  provisional?: boolean;
 }
 
 export interface VolunteerSubmission {
@@ -145,12 +161,14 @@ export interface CaptainSubmission {
 export const OLYMPIADES_EVENT_META = {
   title: "Olympiades 2e Année",
   dateLabel: "Samedi 21 novembre 2026",
-  hoursLabel: "13h00 – 19h00 (Début tournoi 13h30)",
-  venueLabel: "Complexe Sportif Stanislas (Terrain Volley, Terrains Foot & Basket, Pelouse Corde, Piste 3 Couloirs)",
-  arrivalRule: "Accueil & émargement dès 13h00 avec pancartes / affiches par classe",
-  genderRule: "Sports co : min. 1 fille/équipe · Relais & Tir à la corde : schéma 2/2 (comme l'an dernier)",
-  pointsRule: "Victoire : 3 pts · Égalité : 1 pt · Défaite : 0 pt",
-  closingNote: "Pause et grande finale pour chaque sport, Grand Relais à 18h40 et remise des prix à 19h00",
+  hoursLabel: "13h30 – 19h00 (Fin impérative à 19h00)",
+  venueLabel: "Complexe Sportif Stanislas (Piste, 2 terrains Volley, 2 terrains Basket, 2 terrains Foot éclairés, Tir à la corde)",
+  arrivalRule: "13h30 – 13h50 : Accueil, brief, échauffement, pointage des équipes et rappel des règles · Relais à 13h50",
+  genderRule:
+    "Sports co : si une équipe fait jouer une fille, l'équipe adverse doit aussi en faire jouer une · Relais : 2F + 2G (fille, garçon, fille, garçon) · Tir à la corde : 4F + 4G (filles puis garçons)",
+  pointsRule:
+    "Poules (Volley, Basket, Foot) : 3 / 1 / 0 pts · Finales : +3 pts bonus · Relais : 6 / 4 / 3 / 2 / 1 · Tir à la corde : 1 pt / duel gagné",
+  closingNote: "18h20 – 18h35 : Comptage des points (Table de marque) · 18h35 – 19h00 : Remise des prix (fin impérative à 19h00)",
 } as const;
 
 export const FILIERES_2A: Filiere2ATeam[] = [
@@ -165,24 +183,14 @@ export const FILIERES_2A: Filiere2ATeam[] = [
     bdeMembers: 0,
   },
   {
-    code: "ECG2",
-    label: "ECG",
-    fullName: "ECG / ECG2 (Économie & Gestion)",
-    studentsCount: 42,
-    femaleCount: 15,
-    maleCount: 27,
-    femalePct: 35.7,
-    bdeMembers: 13,
-  },
-  {
-    code: "PSI",
-    label: "PCSI",
-    fullName: "PCSI / PSI (Sciences de l'Ingénieur)",
-    studentsCount: 31,
-    femaleCount: 12,
-    maleCount: 19,
-    femalePct: 38.7,
-    bdeMembers: 19,
+    code: "BL2",
+    label: "BL",
+    fullName: "BL / BL2 (Lettres & Sciences Sociales)",
+    studentsCount: 29,
+    femaleCount: 20,
+    maleCount: 9,
+    femalePct: 69.0,
+    bdeMembers: 14,
   },
   {
     code: "MP",
@@ -195,250 +203,264 @@ export const FILIERES_2A: Filiere2ATeam[] = [
     bdeMembers: 12,
   },
   {
-    code: "BL2",
-    label: "BL",
-    fullName: "BL / BL2 (Lettres & Sciences Sociales)",
-    studentsCount: 29,
-    femaleCount: 20,
-    maleCount: 9,
-    femalePct: 69.0,
-    bdeMembers: 14,
+    code: "PSI",
+    label: "PCSI",
+    fullName: "PCSI / PSI (Sciences de l'Ingénieur)",
+    studentsCount: 31,
+    femaleCount: 12,
+    maleCount: 19,
+    femalePct: 38.7,
+    bdeMembers: 19,
+  },
+  {
+    code: "ECG2",
+    label: "ECG",
+    fullName: "ECG / ECG2 (Économie & Gestion)",
+    studentsCount: 42,
+    femaleCount: 15,
+    maleCount: 27,
+    femalePct: 35.7,
+    bdeMembers: 13,
   },
 ];
 
 export const SPORTS_META: SportRulesMeta[] = [
   {
-    code: "volleyball",
-    label: "Volleyball (4v4)",
-    shortLabel: "Volleyball",
-    arena: "Terrain Volley",
-    format: "5 équipes de 4 (4v4) · 10 matchs + Finale (1er vs 2e)",
-    duration: "13h30 – 15h40 (21 pts sec · 10 min/match)",
-    pointsScale: [12, 9, 6, 3, 0],
-    ruleSummary: "10 matchs en rotation express de 10 min (set sec 21 pts) de 13h30 à 15h15. Pause et Finale 1er vs 2e de 15h15 à 15h40. Min. 1 fille/équipe.",
+    code: "relais",
+    label: "Relais (2F + 2G)",
+    shortLabel: "Relais",
+    arena: "Piste (1 course à 5 équipes)",
+    format: "1 course à 5 équipes · 2 filles et 2 garçons (ordre : fille, garçon, fille, garçon)",
+    duration: "13h50 – 14h00",
+    pointsScale: [6, 4, 3, 2, 1],
+    ruleSummary:
+      "Ouvre la journée à 13h50. L'ordre d'arrivée donne les points (6, 4, 3, 2, 1) et sert aussi à départager les égalités au classement final.",
   },
   {
-    code: "football",
-    label: "Football (5v5)",
-    shortLabel: "Football",
-    arena: "Terrain Foot",
-    format: "5 équipes de 5 (5v5) · 10 matchs + Finale (20 min)",
-    duration: "15h45 – 17h45 (10 min / match)",
-    pointsScale: [12, 9, 6, 3, 0],
-    ruleSummary: "Simultané avec le Basket de 15h45 à 17h15 (10 matchs de 10 min selon la grille de rotation). Pause et Finale 1er vs 2e (20 min) de 17h15 à 17h45. Min. 1 fille/équipe.",
+    code: "volleyball",
+    label: "Volley (2 terrains)",
+    shortLabel: "Volley",
+    arena: "2 terrains en parallèle",
+    format: "10 matchs de poule (2×4 min, 1 min pause, 3 min chgt) + Finale (15h00, 2×5 min)",
+    duration: "14h00 – 15h15",
+    pointsScale: [3, 1, 0],
+    ruleSummary:
+      "Chaque filière affronte les 4 autres sur 2 terrains en parallèle. Le nul est possible en poule. Finale 1er vs 2e à 15h00 (+3 pts bonus, en cas d'égalité : premier qui marque gagne).",
   },
   {
     code: "basketball",
-    label: "Basketball (4v4)",
-    shortLabel: "Basketball",
-    arena: "Terrain Basket",
-    format: "5 équipes de 4 (4v4) · 10 matchs + Finale (1er vs 2e)",
-    duration: "15h45 – 17h45 (10 min / match)",
-    pointsScale: [12, 9, 6, 3, 0],
-    ruleSummary: "Simultané avec le Foot de 15h45 à 17h15 (10 matchs de 10 min). Pause et Finale 1er vs 2e de 17h15 à 17h45. Min. 1 fille/équipe.",
+    label: "Basket (2 terrains · provisoire)",
+    shortLabel: "Basket",
+    arena: "2 terrains : 5v5 & 4v4 (à confirmer)",
+    format: "10 matchs de poule sur 2 terrains (5v5 & 4v4 · provisoire) + Finale à 16h15 (5v5, 2×5 min)",
+    duration: "15h15 – 16h30",
+    pointsScale: [3, 1, 0],
+    ruleSummary:
+      "Format provisoire en cours de validation (2 terrains : 5 contre 5 et 4 contre 4, 2 matchs par terrain). Poule en 2×4 min (1 min pause, 3 min chgt) ; finale 1er vs 2e à 16h15 (+3 pts bonus).",
+    provisional: true,
+    provisionalNote:
+      "Basket non définitif : l'organisation exacte sur les deux terrains (5 contre 5 et 4 contre 4) reste à confirmer.",
+  },
+  {
+    code: "football",
+    label: "Foot (5v5 · 2 terrains)",
+    shortLabel: "Foot",
+    arena: "2 terrains éclairés (5v5)",
+    format: "10 matchs de poule en 5 contre 5 (2×4 min, 1 min pause, 3 min chgt) + Finale à 17h30 (2×5 min)",
+    duration: "16h30 – 17h45",
+    pointsScale: [3, 1, 0],
+    ruleSummary:
+      "Chaque filière affronte les 4 autres en 5v5 sur 2 terrains éclairés. Nul possible en poule. Finale 1er vs 2e à 17h30 en 2×5 min (+3 pts bonus, pas de nul : premier qui marque gagne).",
   },
   {
     code: "corde",
-    label: "Tir à la corde",
+    label: "Tir à la corde (20 duels)",
     shortLabel: "Tir à la corde",
-    arena: "Pelouse Centrale",
-    format: "5 équipes · 10 duels 1v1 + Grande Finale",
-    duration: "18h00 – 18h40",
-    pointsScale: [12, 9, 6, 3, 0],
-    ruleSummary: "ÉPREUVE SÉPARÉE DU RELAIS. Affrontement de chaque équipe en duel 1v1 direct. Les 2 équipes avec le plus de points s'affrontent en Grande Finale. Schéma 2/2 (ou répartition de l'an dernier).",
-  },
-  {
-    code: "relais",
-    label: "Grand Relais (3 couloirs)",
-    shortLabel: "Grand Relais",
-    arena: "Piste de course (3 couloirs)",
-    format: "5 équipes de 4 relayeurs · 2 séries (3 puis 2 équipes)",
-    duration: "18h40 – 19h00",
-    pointsScale: [12, 9, 6, 3, 0],
-    ruleSummary: "ÉPREUVE SÉPARÉE DU TIR À LA CORDE. 3 équipes en même temps (Série 1) puis les 2 autres équipes (Série 2) sur nos 3 couloirs. Classement final au chronomètre. 2 filles / 2 garçons (2/2).",
+    arena: "Corde centrale",
+    format: "4 filles et 4 garçons/filière · 20 duels (~1 min 45/duel : 10 affiches, filles puis garçons)",
+    duration: "17h45 – 18h20",
+    pointsScale: [1],
+    ruleSummary:
+      "Clôture les épreuves : chaque filière affronte les 4 autres, filles contre filles puis garçons contre garçons. Pas de finale. 1 point par duel gagné (max 8 pts/filière).",
   },
 ];
 
 export const OLYMPIADES_SCHEDULE: ScheduleRow[] = [
   {
-    time: "13h00 – 13h30",
-    duration: "30'",
-    phase: "Accueil, Émargement & Briefing",
-    volleyball: "Échauffement & vérification parité (min. 1 fille)",
-    football: "Pointage des 5 équipes (BTS, ECG, PCSI, MPSI, BL)",
-    basketball: "Rappel du règlement & présentation pancartes",
-    corde: "Préparation pelouse centrale & ligne de traction",
-    relais: "Installation des 3 couloirs de piste & témoins",
-    trackAndRope: "Préparation pelouse & 3 couloirs piste",
+    time: "13h30 – 13h50",
+    event: "Accueil, brief, échauffement",
+    format: "Pointage des équipes et rappel des règles",
   },
   {
-    time: "13h30 – 15h15",
-    duration: "1h45",
-    phase: "🏐 Tournoi VOLLEYBALL (Rotation express)",
-    volleyball: "10 matchs en rotation express (10 min/match · 21 pts sec)",
-    football: "Repos & soutien des équipes Volley",
-    basketball: "Repos & soutien des équipes Volley",
-    corde: "Pelouse libre",
-    relais: "Piste libre échauffement",
-    trackAndRope: "Piste libre échauffement",
+    time: "13h50 – 14h00",
+    event: "Relais",
+    format: "1 course à 5 équipes (2 filles, 2 garçons : fille, garçon, fille, garçon)",
   },
   {
-    time: "15h15 – 15h40",
-    duration: "25'",
-    phase: "⏸️ Pause et FINALE VOLLEY (1er vs 2e)",
-    volleyball: "Grande Finale Volley : 1er du classement vs 2e",
-    football: "Échauffement terrain Foot",
-    basketball: "Échauffement terrain Basket",
-    corde: "Pause",
-    relais: "Pause",
-    trackAndRope: "Pause générale",
+    time: "14h00 – 15h15",
+    event: "Volley",
+    format: "10 matchs de poule sur 2 terrains (2×4 min + 1 min pause + 3 min chgt), finale à 15h00 (2×5 min)",
   },
   {
-    time: "15h45 – 17h15",
-    duration: "1h30",
-    phase: "⚽ FOOT & 🏀 BASKET (Simultané - 10 min/match)",
-    volleyball: "Ravitaillement intermédiaire & repos",
-    football: "10 matchs de Foot (5v5) selon grille de rotation",
-    basketball: "10 matchs de Basket (4v4) selon grille de rotation",
-    corde: "Repos des équipes",
-    relais: "Repos des relayeurs",
-    trackAndRope: "Repos des tireurs & relayeurs",
+    time: "15h15 – 16h30",
+    event: "Basket",
+    format: "10 matchs de poule sur 2 terrains (5v5 & 4v4 · provisoire), finale à 16h15 (2×5 min)",
+    provisional: true,
   },
   {
-    time: "17h15 – 17h45",
-    duration: "30'",
-    phase: "⏸️ Pause et FINALES Foot & Basket (1er vs 2e)",
-    volleyball: "Calculs classements provisoires",
-    football: "Grande Finale Foot (1er vs 2e du classement - 20 min)",
-    basketball: "Grande Finale Basket (1er vs 2e du classement)",
-    corde: "Mise en place de la corde & traçage ligne centrale",
-    relais: "Briefing témoins & assignation des couloirs (3 tracks)",
-    trackAndRope: "Mise en place corde & piste 3 couloirs",
+    time: "16h30 – 17h45",
+    event: "Foot",
+    format: "10 matchs de poule sur 2 terrains éclairés (5v5, 2×4 min), finale à 17h30 (2×5 min)",
   },
   {
-    time: "18h00 – 18h40",
-    duration: "40'",
-    phase: "🪢 TIR À LA CORDE (Épreuve séparée)",
-    volleyball: "Toute la promo réunie sur la pelouse centrale",
-    football: "Toute la promo réunie sur la pelouse centrale",
-    basketball: "Toute la promo réunie sur la pelouse centrale",
-    corde: "10 duels 1v1 (toutes équipes) + Grande Finale (1er vs 2e)",
-    relais: "Échauffement spécifique des relayeurs",
-    trackAndRope: "Duels 1v1 corde + Finale",
+    time: "17h45 – 18h20",
+    event: "Tir à la corde",
+    format: "20 duels (4 filles et 4 garçons/filière, 10 affiches filles puis garçons)",
   },
   {
-    time: "18h40 – 19h00",
-    duration: "20'",
-    phase: "🏃 GRAND RELAIS (Épreuve séparée · 3 couloirs)",
-    volleyball: "Haie d'honneur autour de la piste",
-    football: "Haie d'honneur autour de la piste",
-    basketball: "Haie d'honneur autour de la piste",
-    corde: "Rangement de la corde de traction",
-    relais: "Série 1 (3 équipes en même temps) puis Série 2 (2 équipes)",
-    trackAndRope: "Grand Relais (3 couloirs)",
+    time: "18h20 – 18h35",
+    event: "Comptage des points",
+    format: "Table de marque",
   },
   {
-    time: "19h00 – 19h30",
-    duration: "30'",
-    phase: "🏆 Remise des prix & Goûter de clôture",
-    volleyball: "Zone centrale : proclamation du classement général",
-    football: "Remise du trophée des Olympiades à la classe gagnante",
-    basketball: "Goûter & ravitaillement collectif offert par le BDE",
-    corde: "Photo officielle de la promotion 2A",
-    relais: "Rangement collectif du stade",
-    trackAndRope: "Podium & Ravitaillement",
+    time: "18h35 – 19h00",
+    event: "Remise des prix",
+    format: "Fin impérative à 19h00",
   },
 ];
 
-/**
- * Grille officielle des 10 affrontements (Document Football / Multi-Sports)
- * Équipes : BTS (1), ECG (2), PCSI (3), MPSI (4), BL (5)
- *
- * M1: BTS vs ECG (Repos: BL)
- * M2: PCSI vs MPSI (Repos: BL)
- * M3: BL vs BTS (Repos: MPSI)
- * M4: ECG vs PCSI (Repos: MPSI)
- * M5: MPSI vs BL (Repos: ECG)
- * M6: BTS vs PCSI (Repos: ECG)
- * [Pause collective 15 min]
- * M7: ECG vs MPSI (Repos: BTS)
- * M8: PCSI vs BL (Repos: BTS)
- * M9: MPSI vs BTS (Repos: PCSI)
- * M10: BL vs ECG (Repos: PCSI)
- */
-export const OFFICIAL_PAIRINGS: {
-  matchNum: number;
+export const OLYMPIADES_BAREME: BaremeRow[] = [
+  { event: "Foot", points: "Victoire 3, nul 1, défaite 0", maxPoints: 12 },
+  { event: "Basket", points: "Victoire 3, nul 1, défaite 0", maxPoints: 12, provisional: true },
+  { event: "Volley", points: "Victoire 3, nul 1, défaite 0", maxPoints: 12 },
+  { event: "Relais", points: "6, 4, 3, 2, 1 du 1er au 5e", maxPoints: 6 },
+  { event: "Tir à la corde", points: "1 point par duel gagné", maxPoints: 8 },
+  { event: "Finales de foot, basket et volley", points: "3 points bonus pour le vainqueur de chaque finale", maxPoints: 9 },
+];
+
+export const OLYMPIADES_COMMON_RULES = [
+  {
+    title: "Mixité au foot, au basket et au volley",
+    body: "Si une équipe fait jouer une fille, l'équipe adverse doit aussi en faire jouer une. Les capitaines annoncent leur composition à l'arbitre (désigné au préalable) avant le coup d'envoi.",
+  },
+  {
+    title: "Relais & Tir à la corde",
+    body: "Relais (13h50) : 2 filles et 2 garçons par équipe dans l'ordre fille, garçon, fille, garçon ; le classement du relais départage les égalités finales. Tir à la corde (17h45) : 4 filles et 4 garçons par filière (duels filles puis garçons, 1 pt par duel gagné).",
+  },
+  {
+    title: "Tenue de l'horaire (aucune marge)",
+    body: "1) Le chrono tourne sans arrêt, sauf blessure. 2) Les équipes du match suivant attendent au bord du terrain avant le coup de sifflet final. 3) Aucun échauffement sur le terrain entre deux matchs.",
+  },
+  {
+    title: "Départages & Finales (Volley, Basket, Foot)",
+    body: "Les deux premières filières de la poule jouent la finale. En cas d'égalité en poule : différence de buts/points marqués, puis résultat du match entre les deux équipes. En finale, pas de match nul : en cas d'égalité, le premier qui marque gagne (+3 points bonus au général).",
+  },
+] as const;
+
+export const OLYMPIADES_VOLUNTEER_ROLES: VolunteerRoleRow[] = [
+  { role: "Arbitres de volley", count: 2, when: "14h00 – 15h15" },
+  { role: "Arbitres de basket", count: 2, when: "15h15 – 16h30", provisional: true },
+  { role: "Arbitres de foot", count: 2, when: "16h30 – 17h45" },
+  { role: "Juge du tir à la corde", count: 1, when: "17h45 – 18h20" },
+  { role: "Maître du temps", count: 1, when: "Toute la journée, lance et arrête les matchs au sifflet (Sacha s'en occupe)" },
+  { role: "Table de marque", count: 1, when: "Toute la journée, saisit les scores au fur et à mesure" },
+];
+
+type MatchSpec = {
+  id: string;
+  slot: string;
+  court: string;
+  round: string;
   teamA: Filiere2ACode;
   teamB: Filiere2ACode;
-  restingTeam: Filiere2ACode;
-}[] = [
-  { matchNum: 1, teamA: "STS2", teamB: "ECG2", restingTeam: "BL2" },
-  { matchNum: 2, teamA: "PSI", teamB: "MP", restingTeam: "BL2" },
-  { matchNum: 3, teamA: "BL2", teamB: "STS2", restingTeam: "MP" },
-  { matchNum: 4, teamA: "ECG2", teamB: "PSI", restingTeam: "MP" },
-  { matchNum: 5, teamA: "MP", teamB: "BL2", restingTeam: "ECG2" },
-  { matchNum: 6, teamA: "STS2", teamB: "PSI", restingTeam: "ECG2" },
-  { matchNum: 7, teamA: "ECG2", teamB: "MP", restingTeam: "STS2" },
-  { matchNum: 8, teamA: "PSI", teamB: "BL2", restingTeam: "STS2" },
-  { matchNum: 9, teamA: "MP", teamB: "STS2", restingTeam: "PSI" },
-  { matchNum: 10, teamA: "BL2", teamB: "ECG2", restingTeam: "PSI" },
+  restingTeam?: Filiere2ACode;
+};
+
+const VOLLEY_SPECS: MatchSpec[] = [
+  { id: "VB-01", slot: "14h00", court: "Terrain 1", round: "Poule · Tour 1", teamA: "STS2", teamB: "PSI", restingTeam: "ECG2" },
+  { id: "VB-02", slot: "14h00", court: "Terrain 2", round: "Poule · Tour 1", teamA: "BL2", teamB: "MP", restingTeam: "ECG2" },
+  { id: "VB-03", slot: "14h12", court: "Terrain 1", round: "Poule · Tour 2", teamA: "STS2", teamB: "BL2", restingTeam: "PSI" },
+  { id: "VB-04", slot: "14h12", court: "Terrain 2", round: "Poule · Tour 2", teamA: "MP", teamB: "ECG2", restingTeam: "PSI" },
+  { id: "VB-05", slot: "14h24", court: "Terrain 1", round: "Poule · Tour 3", teamA: "STS2", teamB: "ECG2", restingTeam: "MP" },
+  { id: "VB-06", slot: "14h24", court: "Terrain 2", round: "Poule · Tour 3", teamA: "BL2", teamB: "PSI", restingTeam: "MP" },
+  { id: "VB-07", slot: "14h36", court: "Terrain 1", round: "Poule · Tour 4", teamA: "STS2", teamB: "MP", restingTeam: "BL2" },
+  { id: "VB-08", slot: "14h36", court: "Terrain 2", round: "Poule · Tour 4", teamA: "PSI", teamB: "ECG2", restingTeam: "BL2" },
+  { id: "VB-09", slot: "14h48", court: "Terrain 1", round: "Poule · Tour 5", teamA: "BL2", teamB: "ECG2", restingTeam: "STS2" },
+  { id: "VB-10", slot: "14h48", court: "Terrain 2", round: "Poule · Tour 5", teamA: "MP", teamB: "PSI", restingTeam: "STS2" },
 ];
 
-const VOLLEY_SLOTS = [
-  "13h35",
-  "13h45",
-  "13h55",
-  "14h05",
-  "14h15",
-  "14h25",
-  "14h45",
-  "14h55",
-  "15h05",
-  "15h15",
+const BASKET_SPECS: MatchSpec[] = [
+  { id: "BK-01", slot: "15h15", court: "Terrain 5v5", round: "Poule · Tour 1", teamA: "ECG2", teamB: "STS2", restingTeam: "MP" },
+  { id: "BK-02", slot: "15h15", court: "Terrain 4v4", round: "Poule · Tour 1", teamA: "BL2", teamB: "PSI", restingTeam: "MP" },
+  { id: "BK-03", slot: "15h27", court: "Terrain 5v5", round: "Poule · Tour 2", teamA: "STS2", teamB: "BL2", restingTeam: "PSI" },
+  { id: "BK-04", slot: "15h27", court: "Terrain 4v4", round: "Poule · Tour 2", teamA: "MP", teamB: "ECG2", restingTeam: "PSI" },
+  { id: "BK-05", slot: "15h39", court: "Terrain 5v5", round: "Poule · Tour 3", teamA: "BL2", teamB: "MP", restingTeam: "ECG2" },
+  { id: "BK-06", slot: "15h39", court: "Terrain 4v4", round: "Poule · Tour 3", teamA: "STS2", teamB: "PSI", restingTeam: "ECG2" },
+  { id: "BK-07", slot: "15h51", court: "Terrain 5v5", round: "Poule · Tour 4", teamA: "MP", teamB: "PSI", restingTeam: "STS2" },
+  { id: "BK-08", slot: "15h51", court: "Terrain 4v4", round: "Poule · Tour 4", teamA: "BL2", teamB: "ECG2", restingTeam: "STS2" },
+  { id: "BK-09", slot: "16h03", court: "Terrain 5v5", round: "Poule · Tour 5", teamA: "PSI", teamB: "ECG2", restingTeam: "BL2" },
+  { id: "BK-10", slot: "16h03", court: "Terrain 4v4", round: "Poule · Tour 5", teamA: "STS2", teamB: "MP", restingTeam: "BL2" },
 ];
 
-const FOOT_BASKET_SLOTS = [
-  "15h45",
-  "15h54",
-  "16h03",
-  "16h12",
-  "16h21",
-  "16h30",
-  "16h49",
-  "16h58",
-  "17h07",
-  "17h15",
+const FOOT_SPECS: MatchSpec[] = [
+  { id: "FT-01", slot: "16h30", court: "Terrain 1", round: "Poule · Tour 1", teamA: "BL2", teamB: "ECG2", restingTeam: "STS2" },
+  { id: "FT-02", slot: "16h30", court: "Terrain 2", round: "Poule · Tour 1", teamA: "MP", teamB: "PSI", restingTeam: "STS2" },
+  { id: "FT-03", slot: "16h42", court: "Terrain 1", round: "Poule · Tour 2", teamA: "STS2", teamB: "MP", restingTeam: "BL2" },
+  { id: "FT-04", slot: "16h42", court: "Terrain 2", round: "Poule · Tour 2", teamA: "PSI", teamB: "ECG2", restingTeam: "BL2" },
+  { id: "FT-05", slot: "16h54", court: "Terrain 1", round: "Poule · Tour 3", teamA: "STS2", teamB: "ECG2", restingTeam: "MP" },
+  { id: "FT-06", slot: "16h54", court: "Terrain 2", round: "Poule · Tour 3", teamA: "BL2", teamB: "PSI", restingTeam: "MP" },
+  { id: "FT-07", slot: "17h06", court: "Terrain 1", round: "Poule · Tour 4", teamA: "STS2", teamB: "BL2", restingTeam: "PSI" },
+  { id: "FT-08", slot: "17h06", court: "Terrain 2", round: "Poule · Tour 4", teamA: "MP", teamB: "ECG2", restingTeam: "PSI" },
+  { id: "FT-09", slot: "17h18", court: "Terrain 1", round: "Poule · Tour 5", teamA: "STS2", teamB: "PSI", restingTeam: "ECG2" },
+  { id: "FT-10", slot: "17h18", court: "Terrain 2", round: "Poule · Tour 5", teamA: "BL2", teamB: "MP", restingTeam: "ECG2" },
 ];
 
-const CORDE_SLOTS = [
-  "18h00",
-  "18h03",
-  "18h06",
-  "18h09",
-  "18h12",
-  "18h15",
-  "18h18",
-  "18h21",
-  "18h24",
-  "18h27",
+const CORDE_AFFICHES: { teamA: Filiere2ACode; teamB: Filiere2ACode }[] = [
+  { teamA: "STS2", teamB: "BL2" },
+  { teamA: "MP", teamB: "PSI" },
+  { teamA: "ECG2", teamB: "STS2" },
+  { teamA: "BL2", teamB: "MP" },
+  { teamA: "PSI", teamB: "ECG2" },
+  { teamA: "STS2", teamB: "MP" },
+  { teamA: "BL2", teamB: "PSI" },
+  { teamA: "MP", teamB: "ECG2" },
+  { teamA: "STS2", teamB: "PSI" },
+  { teamA: "ECG2", teamB: "BL2" },
 ];
+
+const CORDE_SPECS: MatchSpec[] = CORDE_AFFICHES.flatMap((pair, idx) => [
+  {
+    id: `TC-${String(idx * 2 + 1).padStart(2, "0")}`,
+    slot: `#${idx + 1} F`,
+    court: "Filles",
+    round: `Affiche ${idx + 1} · Filles`,
+    teamA: pair.teamA,
+    teamB: pair.teamB,
+  },
+  {
+    id: `TC-${String(idx * 2 + 2).padStart(2, "0")}`,
+    slot: `#${idx + 1} G`,
+    court: "Garçons",
+    round: `Affiche ${idx + 1} · Garçons`,
+    teamA: pair.teamA,
+    teamB: pair.teamB,
+  },
+]);
 
 function buildSportMatches(
-  prefix: string,
   sport: OlympiadesSportCode,
-  court: string,
-  slots: string[],
-  finaleSlot: string,
+  specs: MatchSpec[],
+  finalSpec?: { id: string; slot: string; court: string },
 ): OlympiadesMatch[] {
-  const poolMatches: OlympiadesMatch[] = OFFICIAL_PAIRINGS.map((p, idx) => ({
-    id: `${prefix}-${String(idx + 1).padStart(2, "0")}`,
+  const poolMatches: OlympiadesMatch[] = specs.map((s) => ({
+    id: s.id,
     sport,
-    round: `Match ${idx + 1}`,
-    slot: slots[idx] ?? "14h00",
-    court,
-    teamA: p.teamA,
-    teamB: p.teamB,
-    restingTeam: p.restingTeam,
+    round: s.round,
+    slot: s.slot,
+    court: s.court,
+    teamA: s.teamA,
+    teamB: s.teamB,
+    ...(s.restingTeam ? { restingTeam: s.restingTeam } : {}),
     scoreA: 0,
     scoreB: 0,
     mixiteA: true,
@@ -447,30 +469,48 @@ function buildSportMatches(
     phase: "pool",
   }));
 
+  if (!finalSpec) return poolMatches;
+
+  const firstTeam = specs[0]?.teamA ?? "STS2";
+  const secondTeam = specs[0]?.teamB ?? "BL2";
+
   const finalMatch: OlympiadesMatch = {
-    id: `${prefix}-FINAL`,
+    id: finalSpec.id,
     sport,
-    round: "Grande Finale (1er vs 2e)",
-    slot: finaleSlot,
-    court,
-    teamA: OFFICIAL_PAIRINGS[0]!.teamA,
-    teamB: OFFICIAL_PAIRINGS[0]!.teamB,
+    round: "Finale (1er vs 2e · +3 pts)",
+    slot: finalSpec.slot,
+    court: finalSpec.court,
+    teamA: firstTeam,
+    teamB: secondTeam,
     scoreA: 0,
     scoreB: 0,
     mixiteA: true,
     mixiteB: true,
     status: "upcoming",
     phase: "final",
+    finalistsConfirmed: false,
   };
 
   return [...poolMatches, finalMatch];
 }
 
 export const INITIAL_MATCHES: OlympiadesMatch[] = [
-  ...buildSportMatches("VB", "volleyball", "Terrain Volley (21 pts sec)", VOLLEY_SLOTS, "15h25"),
-  ...buildSportMatches("FT", "football", "Terrain Foot (5v5)", FOOT_BASKET_SLOTS, "17h25"),
-  ...buildSportMatches("BK", "basketball", "Terrain Basket (4v4)", FOOT_BASKET_SLOTS, "17h25"),
-  ...buildSportMatches("TC", "corde", "Pelouse Centrale (Duels 1v1)", CORDE_SLOTS, "18h35"),
+  ...buildSportMatches("volleyball", VOLLEY_SPECS, {
+    id: "VB-FINAL",
+    slot: "15h00",
+    court: "Terrain 1",
+  }),
+  ...buildSportMatches("basketball", BASKET_SPECS, {
+    id: "BK-FINAL",
+    slot: "16h15",
+    court: "Terrain 5v5",
+  }),
+  ...buildSportMatches("football", FOOT_SPECS, {
+    id: "FT-FINAL",
+    slot: "17h30",
+    court: "Terrain 1",
+  }),
+  ...buildSportMatches("corde", CORDE_SPECS),
 ];
 
 export function createInitialOlympiadesState(): OlympiadesLiveState {
@@ -492,9 +532,10 @@ export function createInitialOlympiadesState(): OlympiadesLiveState {
   }
 
   return {
+    schemaVersion: STATE_SCHEMA_VERSION,
     updatedAt: new Date().toISOString(),
     announcement:
-      "Accueil dès 13h00 avec vos pancartes de classe (début des matchs vers 13h15–13h30). Sports co : min. 1 fille/équipe · Relais & Tir à la corde : schéma 2/2. Pas d'inscription préalable obligatoire : équipes appelées au micro sur place. Barème : Victoire = 3 pts / Nul = 1 pt / Défaite = 0 pt.",
+      "Samedi 21 novembre (13h30 – 19h00, fin impérative à 19h00) · Accueil 13h30, Relais à 13h50 (F-G-F-G), Volley 14h00, Basket 15h15 (2 terrains provisoire), Foot 16h30, Tir à la corde 17h45 (20 duels). En cas d'égalité au classement final, le relais départage.",
     autoComputeFromPools: true,
     matches: INITIAL_MATCHES.map((m) => ({ ...m })),
     manualSportPoints,
@@ -502,9 +543,29 @@ export function createInitialOlympiadesState(): OlympiadesLiveState {
   };
 }
 
+function headToHeadComparison(
+  sportMatches: OlympiadesMatch[],
+  teamA: Filiere2ACode,
+  teamB: Filiere2ACode,
+): number {
+  let diff = 0;
+  for (const m of sportMatches) {
+    if (m.teamA === teamA && m.teamB === teamB) {
+      if (m.scoreA > m.scoreB) diff -= 1;
+      else if (m.scoreB > m.scoreA) diff += 1;
+    } else if (m.teamA === teamB && m.teamB === teamA) {
+      if (m.scoreB > m.scoreA) diff -= 1;
+      else if (m.scoreA > m.scoreB) diff += 1;
+    }
+  }
+  return diff;
+}
+
 /**
- * Calcule le classement de poule d'un sport selon le barème officiel du document :
- * Victoire = 3 pts | Égalité = 1 pt | Défaite = 0 pt.
+ * Calcule le classement de poule d'un sport :
+ * - Volley / Basket / Foot : Victoire = 3 pts | Nul = 1 pt | Défaite = 0 pt.
+ *   Départage : points, différence de buts/points, résultat entre les deux équipes.
+ * - Tir à la corde : 1 pt par duel gagné (pas de finale).
  */
 export function computePoolStandings(
   matches: OlympiadesMatch[],
@@ -561,8 +622,8 @@ export function computePoolStandings(
 
   const rows = Array.from(rowsMap.values()).map((r) => {
     const diff = r.pointsFor - r.pointsAgainst;
-    // Official scale from document: Victoire = 3 pts, Nul = 1 pt, Défaite = 0 pt
-    const poolPoints = r.won * 3 + r.drawn * 1;
+    const poolPoints =
+      sport === "corde" ? r.won * 1 : r.won * 3 + r.drawn * 1;
     return {
       ...r,
       diff,
@@ -573,6 +634,8 @@ export function computePoolStandings(
   rows.sort((a, b) => {
     if (b.poolPoints !== a.poolPoints) return b.poolPoints - a.poolPoints;
     if (b.diff !== a.diff) return b.diff - a.diff;
+    const h2h = headToHeadComparison(sportMatches, a.team, b.team);
+    if (h2h !== 0) return h2h;
     if (b.pointsFor !== a.pointsFor) return b.pointsFor - a.pointsFor;
     return a.team.localeCompare(b.team);
   });
@@ -595,10 +658,10 @@ export function deriveSportPlacementPoints(
     BL2: 0,
   };
 
-  const playedMatches = matches.filter(
-    (m) => m.sport === sport && m.status !== "upcoming",
+  const playedPool = matches.filter(
+    (m) => m.sport === sport && m.phase === "pool" && m.status !== "upcoming",
   );
-  if (playedMatches.length === 0) {
+  if (playedPool.length === 0) {
     return result;
   }
 
@@ -607,11 +670,25 @@ export function deriveSportPlacementPoints(
     result[row.team] = row.poolPoints;
   }
 
-  // Bonus for final match winner if completed
-  const finalMatch = matches.find(
-    (m) => m.sport === sport && m.phase === "final" && m.status === "completed",
-  );
-  if (finalMatch) {
+  return result;
+}
+
+export function deriveFinalesBonusPoints(
+  matches: OlympiadesMatch[],
+): Record<Filiere2ACode, number> {
+  const result: Record<Filiere2ACode, number> = {
+    STS2: 0,
+    ECG2: 0,
+    PSI: 0,
+    MP: 0,
+    BL2: 0,
+  };
+
+  for (const sport of ["volleyball", "basketball", "football"] as const) {
+    const finalMatch = matches.find(
+      (m) => m.sport === sport && m.phase === "final" && m.status === "completed",
+    );
+    if (!finalMatch) continue;
     if (finalMatch.scoreA > finalMatch.scoreB) {
       result[finalMatch.teamA] = (result[finalMatch.teamA] ?? 0) + 3;
     } else if (finalMatch.scoreB > finalMatch.scoreA) {
@@ -629,6 +706,7 @@ export function computeGeneralStandings(
   const autoVolley = deriveSportPlacementPoints(state.matches, "volleyball");
   const autoBasket = deriveSportPlacementPoints(state.matches, "basketball");
   const autoCorde = deriveSportPlacementPoints(state.matches, "corde");
+  const autoFinales = deriveFinalesBonusPoints(state.matches);
 
   const rows: GeneralStandingRow[] = FILIERES_2A.map((meta) => {
     const code = meta.code;
@@ -660,10 +738,10 @@ export function computeGeneralStandings(
         : autoBasket[code]
       : manual.basketball;
 
-    // Relais and Tir à la corde are TWO SEPARATE THINGS:
     const relaisPts = Number(track.relais) || 0;
     const cordePts =
       Number(track.corde) > 0 ? Number(track.corde) : autoCorde[code];
+    const finalesPts = state.autoComputeFromPools ? autoFinales[code] : 0;
     const kopPts = Number(track.kop) || 0;
     const pingpongPts = Number(manual.pingpong) || 0;
 
@@ -673,6 +751,7 @@ export function computeGeneralStandings(
       basketballPts +
       relaisPts +
       cordePts +
+      finalesPts +
       kopPts +
       pingpongPts;
 
@@ -685,21 +764,27 @@ export function computeGeneralStandings(
       pingpongPts,
       relaisPts,
       cordePts,
+      finalesPts,
       kopPts,
       totalPts,
       rank: 1,
     };
   });
 
+  // Tie-breaker: En cas d'égalité au classement final, la filière la mieux classée au relais passe devant.
   rows.sort((a, b) => {
     if (b.totalPts !== a.totalPts) return b.totalPts - a.totalPts;
+    if (b.relaisPts !== a.relaisPts) return b.relaisPts - a.relaisPts;
     return a.team.localeCompare(b.team);
   });
 
   let currentRank = 1;
   return rows.map((row, idx) => {
-    if (idx > 0 && row.totalPts < rows[idx - 1]!.totalPts) {
-      currentRank = idx + 1;
+    if (idx > 0) {
+      const prev = rows[idx - 1]!;
+      if (row.totalPts < prev.totalPts || row.relaisPts < prev.relaisPts) {
+        currentRank = idx + 1;
+      }
     }
     return {
       ...row,
@@ -708,7 +793,7 @@ export function computeGeneralStandings(
   });
 }
 
-const LOCAL_STORAGE_STATE_KEY = "bde_olympiades_2a_state_v3";
+const LOCAL_STORAGE_STATE_KEY = "bde_olympiades_2a_state_v4";
 const LOCAL_STORAGE_VOLUNTEERS_KEY = "bde_olympiades_2a_volunteers_v2";
 const LOCAL_STORAGE_CAPTAINS_KEY = "bde_olympiades_2a_captains_v2";
 export const INTERNAL_RESOURCE_STATE_SUBJECT = "__OLYMPIADES_2A_STATE__";
@@ -719,7 +804,13 @@ export function readLocalOlympiadesState(): OlympiadesLiveState | null {
     const raw = window.localStorage.getItem(LOCAL_STORAGE_STATE_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as OlympiadesLiveState;
-    if (!parsed || !Array.isArray(parsed.matches)) return null;
+    if (
+      !parsed ||
+      !Array.isArray(parsed.matches) ||
+      parsed.schemaVersion !== STATE_SCHEMA_VERSION
+    ) {
+      return null;
+    }
     return parsed;
   } catch {
     return null;
@@ -753,7 +844,11 @@ export async function fetchOlympiadesState(): Promise<OlympiadesLiveState> {
         ? decodeURIComponent(rawUrl.slice(prefix.length))
         : rawUrl;
       const remoteState = JSON.parse(jsonStr) as OlympiadesLiveState;
-      if (remoteState && Array.isArray(remoteState.matches)) {
+      if (
+        remoteState &&
+        Array.isArray(remoteState.matches) &&
+        remoteState.schemaVersion === STATE_SCHEMA_VERSION
+      ) {
         if (
           !localState ||
           new Date(remoteState.updatedAt).getTime() >=
@@ -777,6 +872,7 @@ export async function saveOlympiadesState(
 ): Promise<OlympiadesLiveState> {
   const nextState: OlympiadesLiveState = {
     ...state,
+    schemaVersion: STATE_SCHEMA_VERSION,
     updatedAt: new Date().toISOString(),
     updatedBy,
   };

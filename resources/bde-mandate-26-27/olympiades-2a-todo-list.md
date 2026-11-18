@@ -1,76 +1,47 @@
 # TO-DO LIST OPÉRATIONNELLE — OLYMPIADES 2e ANNÉE
 
-> **Objectif :** Ce qu'il reste à **décider**, **organiser**, **acheter** (nourriture et ravitaillement) et **faire le Jour J (13h00 – 19h30)**.
+> **Objectif :** Ce qu'il reste à **décider**, **organiser**, **acheter** et **faire le Jour J (Samedi 21 novembre, 13h30 – 19h00, fin impérative à 19h00)**.
 
 ---
 
-## 1. À DÉCIDER EN BUREAU BDE (5 minutes)
+## 1. À DÉCIDER / CONFIRMER EN BUREAU BDE
 
-- [ ] **Menu exact du ravitaillement & goûter de clôture (19h00) :**
-  - *Option A :* Viennoiseries / Brioches / Pâtes à tartiner + Chips / Snacks salés + Jus et sodas.
-  - *Option B :* Plaques de pizzas / quiches découpées + buffet sucré + boissons.
-  - **À faire :** Valider le budget prévisionnel dans l'onglet `Presupuesto` de `olympiades-2a-organisation.xlsx`.
-- [ ] **Taille des équipes au Tir à la corde (18h00) :**
-  - Valider l'effectif exact : **6 ou 8 tireurs par classe**, avec toujours **minimum 2 filles obligatoires**.
-- [ ] **Règle de fin au Volleyball (13h30 – 15h15) :**
-  - Set en 21 points secs, cap de temps à 10–11 min par match pour respecter scrupuleusement la rotation des 10 rencontres.
-- [ ] **Bonus Pancartes / Ambiance (13h00) :**
-  - Prix spécial BDE décerné à 19h00 pour la meilleure affiche / pancarte de promo.
+- [ ] **Format définitif du Basket (15h15 – 16h30) :**
+  - Le schéma provisoire prévoit 2 terrains en parallèle (1 terrain 5 contre 5 + 1 terrain 4 contre 4, 2 matchs par terrain pour chaque filière, finale à 16h15 sur le terrain 5v5). À confirmer selon la disponibilité des deux terrains.
+- [ ] **Désignation préalable des arbitres & table de marque :**
+  - Garantir **au minimum 4 bénévoles, dont 2 arbitres disponibles toute la journée**, plus **Sacha** au rôle de **Maître du temps** (lance et arrête tous les matchs au sifflet) et 1 personne à la **Table de marque**.
+- [ ] **Ravitaillement & remise des prix (18h35 – 19h00) :**
+  - Valider les achats dans l'onglet `Presupuesto` de `olympiades-2a-organisation.xlsx`.
 
 ---
 
-## 2. À ORGANISER (J-7 à J-2)
+## 2. À ORGANISER (J-3 à J-1)
 
-- [ ] **Diffuser les formulaires directs sur WhatsApp / Instagram (aucun compte requis) :**
-  - Recrutement Bénévoles & Arbitres (1A & BDE) : `https://.../formulaires/benevoles`
-  - Inscriptions Capitaines 2A (`BTS`, `ECG`, `PCSI`, `MPSI`, `BL`) : `https://.../formulaires/capitaines`
-- [ ] **Consignes officielles aux 5 délégués de 2A :**
-  - *"Rendez-vous à 13h00 au complexe avec vos pancartes de classe et vos 5 compositions (Foot 5v5, Volley, Basket 4v4, Tir à la corde, Grand Relais). Mixité obligatoire : minimum 2 filles par équipe sur chaque discipline."*
-- [ ] **Vérification du matériel avec les professeurs d'EPS :**
-  - [ ] 2 ballons de Volleyball + filet monté
-  - [ ] 2 ballons de Football (5v5) + chasubles (au moins 2 couleurs distinctes)
-  - [ ] 2 ballons de Basketball
-  - [ ] 1 grosse corde résistante pour le Tir à la corde
-  - [ ] 3 témoins de relais (course à 3 couloirs)
-  - [ ] 4 sifflets + chronomètres
-- [ ] **Exportation de la liste des bénévoles depuis `/admin` (J-1) :**
-  - Répartir les bénévoles selon leurs créneaux choisis (Shift 1 12h45–15h30, Shift 2 15h15–17h45, Shift 3 17h30–19h30).
-
----
-
-## 3. À ACHETER (Courses Veille ou Matin du Jour J)
-
-*Reporté dans l'onglet `Presupuesto` de `olympiades-2a-organisation.xlsx` (`1` = Payé, `0` = À régler) :*
-
-### A. Ravitaillement continu & Goûter de clôture (160 élèves 2A + 15 staff)
-- [ ] **Packs d'eau minérale :**
-  - 8 à 10 packs d'eau pour alimenter les terrains tout au long de l'après-midi.
-- [ ] **Goûter / Buffet de 19h00 :**
-  - Gâteaux, brioches, viennoiseries ou plaques salées selon décision.
-- [ ] **Boissons festives :**
-  - Jus d'orange, jus de pomme, sodas, sirops + 200 gobelets réutilisables ou recyclables.
-- [ ] **Sacs poubelle & Serviettes :**
-  - 1 rouleau 100L + essuie-tout pour laisser le site impeccable à 19h30.
-
-### B. Matériel d'animation & Secours
-- [ ] **Craies ou rubalise de balisage :**
-  - Marquage de la ligne centrale pour le Tir à la corde + délimitation des zones de transmission pour le relais.
-- [ ] **Trousse de premiers secours :**
-  - Bombe de froid, pansements, compresses, désinfectant.
+- [ ] **Diffuser les liens formulaires (sans connexion requise) :**
+  - Bénévoles & Arbitres : `/formulaires/benevoles`
+  - Capitaines & Équipes 2A (`BTS`, `BL`, `MPSI`, `PCSI`, `ECG`) : `/formulaires/capitaines` (facultatif)
+- [ ] **Consignes aux 5 capitaines de filière :**
+  - **Rendez-vous à 13h30** au complexe sportif (accueil, pointage, brief, échauffement).
+  - **Relais à 13h50 :** 2 filles et 2 garçons par équipe dans l'ordre imposé **fille, garçon, fille, garçon**.
+  - **Sports co (Volley, Basket, Foot) :** si une équipe fait jouer une fille, l'équipe adverse doit aussi en faire jouer une ; composition annoncée à l'arbitre avant le coup d'envoi.
+  - **Tir à la corde (17h45) :** 4 filles et 4 garçons par filière (duels filles puis garçons).
+- [ ] **Vérification du matériel :**
+  - [ ] Ballons de Volley (2 terrains) + filets montés
+  - [ ] Ballons de Basket (2 terrains selon format retenu)
+  - [ ] Ballons de Foot (2 terrains éclairés) + chasubles
+  - [ ] 1 grosse corde résistante pour le Tir à la corde + repères au sol
+  - [ ] Témoins de relais (5 équipes) + sifflet + chronomètre (Maître du temps)
+  - [ ] PC / téléphone avec l'onglet `/admin` et `olympiades-2a-organisation.xlsx` pour la Table de marque
 
 ---
 
-## 4. À FAIRE LE JOUR J (Déroulé Chrono)
+## 3. DÉROULÉ CHRONO DU JOUR J (13h30 – 19h00)
 
-- [ ] **12h45 :** Arrivée du Bureau BDE et des bénévoles du Shift 1. Installation de la table de marque (PC avec `olympiades-2a-organisation.xlsx` et interface `/admin`), sono, et vérification du filet de volley.
-- [ ] **13h00 :** Accueil des 5 promotions (`BTS`, `ECG`, `PCSI`, `MPSI`, `BL`). Pointage sur l'onglet `Control_Asistencia` et vérification des pancartes.
-- [ ] **13h20 :** Briefing capitaines et échauffement général. Rappel des règles : Victoire = 3 pts, Nul = 1 pt, Défaite = 0 pt. Mixité obligatoire (2 filles min).
-- [ ] **13h30 – 15h15 :** **Tournoi Volleyball** (10 matchs de 10 min en 21 pts sec). Saisie live des scores sur le site.
-- [ ] **15h15 – 15h40 :** **Finale Volleyball** (1er vs 2e de la poule).
-- [ ] **15h45 – 17h15 :** **Football (5v5) & Basketball (4v4)** en simultané (10 matchs de 10 min chacun selon la grille de rotation).
-- [ ] **17h15 – 17h45 :** **Finales Football (20 min) & Basketball (15 min)**.
-- [ ] **17h45 – 18h00 :** Pause fraîcheur et mise en place de la pelouse.
-- [ ] **18h00 – 18h40 :** **Tir à la corde** (duels 1v1 directs pour chaque équipe + Grande Finale).
-- [ ] **18h40 – 19h00 :** **Grand Relais sur piste 3 couloirs** (Série 1 à 3 équipes, Série 2 à 2 équipes, chronométrage officiel).
-- [ ] **19h00 :** **Remise des prix, annonce de la classe gagnante et ouverture du grand goûter / buffet de clôture**.
-- [ ] **19h30 :** Nettoyage complet des installations.
+- [ ] **13h30 – 13h50 :** Accueil, pointage des équipes (`Control_Asistencia`), brief capitaines, rappel des règles et échauffement.
+- [ ] **13h50 – 14h00 :** **Relais** — 1 course à 5 équipes (`F-G-F-G`, points `6 / 4 / 3 / 2 / 1`, sert de départage en cas d'égalité finale).
+- [ ] **14h00 – 15h15 :** **Volley** — 10 matchs de poule sur 2 terrains (`2×4 min + 1 + 3`), **Finale à 15h00** (`2×5 min`, `+3 pts`).
+- [ ] **15h15 – 16h30 :** **Basket** *(provisoire)* — 10 matchs de poule sur 2 terrains (`2×4 min + 1 + 3`), **Finale à 16h15** (`2×5 min`, `+3 pts`).
+- [ ] **16h30 – 17h45 :** **Foot (5v5)** — 10 matchs de poule sur 2 terrains éclairés (`2×4 min + 1 + 3`), **Finale à 17h30** (`2×5 min`, `+3 pts`).
+- [ ] **17h45 – 18h20 :** **Tir à la corde** — 20 duels (`10 affiches : filles puis garçons`, `1 pt` par duel gagné, pas de finale).
+- [ ] **18h20 – 18h35 :** **Comptage des points** à la Table de marque.
+- [ ] **18h35 – 19h00 :** **Remise des prix** — **Fin impérative à 19h00**.

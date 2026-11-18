@@ -33,18 +33,18 @@ const VOLUNTEER_SLUGS = ["benevoles", "olympiades-2a-benevoles", "benevolat"];
 const CAPTAIN_SLUGS = ["capitaines", "olympiades-2a-capitaines", "equipes-2a"];
 
 const POSTES = [
-  "Volleyball (Arbitrage / Table de marque · 13h30)",
-  "Football (Arbitrage central / Lignes · 15h45)",
-  "Basketball (Arbitrage / Table de score · 15h45)",
-  "Tir à la corde (Arbitrage & Sécurité corde · 18h00)",
-  "Grand Relais (Chronométrage & 3 Tracks · 18h40)",
-  "Accueil 13h00, Check-in & Ravitaillement",
+  "Arbitre de volley (14h00 – 15h15)",
+  "Arbitre de basket (15h15 – 16h30)",
+  "Arbitre de foot (16h30 – 17h45)",
+  "Juge du tir à la corde (17h45 – 18h20)",
+  "Table de marque (toute la journée · saisie scores)",
+  "Accueil, pointage & chronométrage Relais (13h30 – 14h00)",
 ];
 const SHIFTS = [
-  "Après-midi complet (12h45 – 19h30)",
-  "Créneau 1 : Accueil & Volley (12h45 – 15h40)",
-  "Créneau 2 : Foot & Basket simultanés (15h30 – 17h45)",
-  "Créneau 3 : Tir à la corde & Grand Relais (17h45 – 19h30)",
+  "Toute la journée (13h30 – 19h00)",
+  "Début d'après-midi : Accueil, Relais & Volley (13h30 – 15h15)",
+  "Milieu d'après-midi : Basket & Foot (15h15 – 17h45)",
+  "Fin d'après-midi : Tir à la corde, comptage & remise des prix (17h45 – 19h00)",
 ];
 const inputCls =
   "h-12 w-full rounded-xl border border-input bg-background px-4 text-base outline-none focus:border-foreground";
@@ -75,7 +75,7 @@ function DirectFormPage() {
   const [notes, setNotes] = useState("");
 
   const [filiere, setFiliere] = useState<Filiere2ACode | "">("");
-  const [sport, setSport] = useState<OlympiadesSportCode | "">("");
+  const [sport, setSport] = useState<OlympiadesSportCode | "relais" | "">("");
   const [captainName, setCaptainName] = useState(
     profile ? `${profile.first_name ?? ""} ${profile.last_name ?? ""}`.trim() : "",
   );
@@ -161,7 +161,7 @@ function DirectFormPage() {
               {isCaptain
                 ? `Le BDE a bien reçu l'équipe. Capitaine : ${captainName}.`
                 : isVolunteer
-                  ? `Rendez-vous à 12h45 au Complexe Sportif Stanislas pour le briefing. Poste : ${choice1}.`
+                  ? `Rendez-vous à 13h30 au Complexe Sportif Stanislas pour le brief (fin impérative à 19h00). Poste : ${choice1}.`
                   : "Le BDE a bien reçu ta réponse."}
             </p>
             <Link to="/evenements" className="press inline-flex h-12 items-center rounded-full bg-foreground px-6 text-base font-medium text-background">
@@ -183,7 +183,7 @@ function DirectFormPage() {
                     </select>
                   </Field>
                   <Field id="cap-sport" label="Sport" error={errors["sport"]}>
-                    <select id="cap-sport" className={inputCls} value={sport} onChange={(e) => setSport(e.target.value as OlympiadesSportCode)}>
+                    <select id="cap-sport" className={inputCls} value={sport} onChange={(e) => setSport(e.target.value as OlympiadesSportCode | "relais")}>
                       <option value="">Choisir…</option>
                       {SPORTS_META.map((sp) => <option key={sp.code} value={sp.code}>{sp.label}</option>)}
                     </select>
@@ -194,7 +194,7 @@ function DirectFormPage() {
                   <Field id="cap-phone" label="Téléphone du capitaine" error={errors["phone"]}>
                     <input id="cap-phone" type="tel" inputMode="tel" className={inputCls} value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="ex. 06 12 34 56 78" autoComplete="tel" />
                   </Field>
-                  <Field id="cap-team" label="Joueurs de l'équipe (un par ligne · sports co min. 1 fille, relais & corde 2/2)">
+                  <Field id="cap-team" label="Joueurs de l'équipe (un par ligne · Relais : 2F+2G dans l'ordre F-G-F-G · Corde : 4F+4G · Sports co : mixité miroir)">
                     <textarea id="cap-team" rows={6} value={team} onChange={(e) => setTeam(e.target.value)} placeholder={"Léa Martin\nHugo Bernard"}
                       className="w-full rounded-xl border border-input bg-background px-4 py-3 text-base outline-none focus:border-foreground" />
                   </Field>

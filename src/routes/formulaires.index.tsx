@@ -7,14 +7,14 @@ export const PUBLIC_FORM_CATALOG = [
     slug: "benevoles",
     formId: "olympiades-2a-benevoles",
     title: "Bénévoles & Arbitres — Olympiades 2A",
-    subtitle: "Sans connexion · 20 secondes · Arbitrage Foot 5v5, Volley 4v4, Basket 4v4, Relais 4x100m, Tir à la corde & Ravitaillement.",
+    subtitle: "Sans connexion · 13h30 – 19h00 · Arbitres Volley, Basket (provisoire), Foot, Juge Tir à la corde & Table de marque.",
     badge: "Ouvert · Sans login",
   },
   {
     slug: "capitaines",
     formId: "olympiades-2a-capitaines",
-    title: "Capitaines & Équipes 2A (MP, PSI, ECG2, BL2, STS2)",
-    subtitle: "Facultatif · Sans connexion · Déclaration du capitaine et des équipes (sports co min. 1 fille/équipe, relais & corde 2/2). Pas d'inscription préalable obligatoire.",
+    title: "Capitaines & Équipes 2A (BTS, BL, MPSI, PCSI, ECG)",
+    subtitle: "Facultatif · Sans connexion · Relais (2F+2G : F-G-F-G), Corde (4F+4G), sports co (mixité miroir). Compositions annoncées à l'arbitre avant chaque match.",
     badge: "Ouvert · Sans login",
   },
 ] as const;
