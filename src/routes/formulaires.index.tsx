@@ -7,7 +7,7 @@ export const PUBLIC_FORM_CATALOG = [
     slug: "benevoles",
     formId: "olympiades-2a-benevoles",
     title: "Bénévoles & Arbitres — Olympiades 2A",
-    subtitle: "Sans connexion · 13h30 – 19h00 · Arbitres Volley, Basket (provisoire), Foot, Juge Tir à la corde & Table de marque.",
+    subtitle: "Sans connexion · 13h30 – 19h00 · Arbitres Basket, Foot, Volley, Juge Tir à la corde & Table de marque.",
     badge: "Ouvert · Sans login",
   },
   {

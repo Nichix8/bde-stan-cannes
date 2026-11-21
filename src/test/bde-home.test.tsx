@@ -30,7 +30,7 @@ import { OlympiadesHub } from "@/components/bde/olympiades/OlympiadesHub";
 import { OlympiadesAdmin } from "@/components/bde/olympiades/OlympiadesAdmin";
 
 describe("BDE home & Olympiades 2A live system", () => {
-  it("shows Olympiades 2e Annee starting at 13h30 with the 5 classes and zero hallucinated names", () => {
+  it("shows Olympiades 2e Annee starting at 13h30 with the 4 classes and zero hallucinated names", () => {
     const Component = Route.options.component;
     if (!Component) throw new Error("Home component is missing");
     render(
@@ -43,8 +43,8 @@ describe("BDE home & Olympiades 2A live system", () => {
     expect(screen.getAllByText(/13h30/i).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/Olympiades 2e Année/i).length).toBeGreaterThan(0);
 
-    // All 5 2A classes are displayed in the live scoreboard
-    for (const team of ["MP", "PSI", "ECG2", "BL2", "STS2"]) {
+    // All 4 2A classes are displayed in the live scoreboard
+    for (const team of ["MP", "PSI", "ECG2", "BL2"]) {
       expect(screen.getAllByText(new RegExp(team)).length).toBeGreaterThan(0);
     }
 
@@ -55,11 +55,11 @@ describe("BDE home & Olympiades 2A live system", () => {
 
   it("computes pool standings, final bonuses (+3), corde (1 pt/duel), head-to-head and relais tie-breakers", () => {
     const state = createInitialOlympiadesState();
-    // 20 duels de tir à la corde (aucune finale) + 10 poules + 1 finale chacun pour Volley/Basket/Foot
-    expect(state.matches.filter((m) => m.sport === "corde")).toHaveLength(20);
+    // 12 duels de tir à la corde (aucune finale) + 6 poules + 1 finale chacun pour Basket/Foot/Volley
+    expect(state.matches.filter((m) => m.sport === "corde")).toHaveLength(12);
     expect(state.matches.filter((m) => m.sport === "corde" && m.phase === "final")).toHaveLength(0);
 
-    // Simulate FT-03: STS2 (BTS) 3 - 1 MP (MPSI) (completed)
+    // Simulate FT-03: BL2 (BL) 3 - 1 MP (MPSI) (completed)
     const ft03Index = state.matches.findIndex((m) => m.id === "FT-03");
     state.matches[ft03Index] = {
       ...state.matches[ft03Index]!,
@@ -71,15 +71,15 @@ describe("BDE home & Olympiades 2A live system", () => {
     };
 
     const footPool = computePoolStandings(state.matches, "football");
-    const stsRow = footPool.find((r) => r.team === "STS2")!;
+    const blRow = footPool.find((r) => r.team === "BL2")!;
     const mpRow = footPool.find((r) => r.team === "MP")!;
 
-    // STS2 (BTS): 1 win = 3 pts (official scale), diff +2
-    expect(stsRow.played).toBe(1);
-    expect(stsRow.won).toBe(1);
-    expect(stsRow.poolPoints).toBe(3);
-    expect(stsRow.diff).toBe(2);
-    expect(stsRow.rank).toBe(1);
+    // BL2 (BL): 1 win = 3 pts (official scale), diff +2
+    expect(blRow.played).toBe(1);
+    expect(blRow.won).toBe(1);
+    expect(blRow.poolPoints).toBe(3);
+    expect(blRow.diff).toBe(2);
+    expect(blRow.rank).toBe(1);
 
     // MP (MPSI): 1 loss = 0 pt, diff -2
     expect(mpRow.played).toBe(1);
@@ -87,11 +87,11 @@ describe("BDE home & Olympiades 2A live system", () => {
     expect(mpRow.poolPoints).toBe(0);
     expect(mpRow.diff).toBe(-2);
 
-    // Complete FT-FINAL (+3 bonus points) and TC-01 (1 pt per duel won)
+    // Complete FT-FINAL (+3 bonus points) and TC-01 (BL2 vs MP -> 1 pt per duel won)
     const ftFinalIdx = state.matches.findIndex((m) => m.id === "FT-FINAL");
     state.matches[ftFinalIdx] = {
       ...state.matches[ftFinalIdx]!,
-      teamA: "STS2",
+      teamA: "BL2",
       teamB: "MP",
       finalistsConfirmed: true,
       scoreA: 2,
@@ -106,23 +106,23 @@ describe("BDE home & Olympiades 2A live system", () => {
       status: "completed",
     };
 
-    // Add Relais points: STS2 = 4 (2e), ECG2 = 6 (1er), plus give ECG2 7 pts in volley so both tie at 13 pts total
-    state.trackAndBonusPoints.STS2.relais = 4; // 3 Foot + 3 Final + 1 Corde + 4 Relais = 11 pts
+    // Add Relais points: BL2 = 4 (2e), ECG2 = 6 (1er), plus give ECG2 5 pts in volley so both tie at 11 pts total
+    state.trackAndBonusPoints.BL2.relais = 4; // 3 Foot + 3 Final + 1 Corde + 4 Relais = 11 pts
     state.trackAndBonusPoints.ECG2.relais = 6;
     state.manualSportPoints.ECG2.volleyball = 5; // 6 Relais + 5 Volley = 11 pts
 
     const general = computeGeneralStandings(state);
-    const stsGeneral = general.find((g) => g.team === "STS2")!;
+    const blGeneral = general.find((g) => g.team === "BL2")!;
     const ecgGeneral = general.find((g) => g.team === "ECG2")!;
-    expect(stsGeneral.footballPts).toBe(3);
-    expect(stsGeneral.finalesPts).toBe(3);
-    expect(stsGeneral.cordePts).toBe(1);
-    expect(stsGeneral.relaisPts).toBe(4);
-    expect(stsGeneral.totalPts).toBe(11);
+    expect(blGeneral.footballPts).toBe(3);
+    expect(blGeneral.finalesPts).toBe(3);
+    expect(blGeneral.cordePts).toBe(1);
+    expect(blGeneral.relaisPts).toBe(4);
+    expect(blGeneral.totalPts).toBe(11);
     expect(ecgGeneral.totalPts).toBe(11);
-    // Tie-breaker: better Relais finish (ECG2 6 pts > STS2 4 pts) ranks ahead!
+    // Tie-breaker: better Relais finish (ECG2 6 pts > BL2 4 pts) ranks ahead!
     expect(ecgGeneral.rank).toBe(1);
-    expect(stsGeneral.rank).toBe(2);
+    expect(blGeneral.rank).toBe(2);
   });
 
   it("verifies student roster names via privacy-preserving hashes without exposing plain text names", () => {
@@ -130,7 +130,7 @@ describe("BDE home & Olympiades 2A live system", () => {
     expect(unknown.matched).toBe(false);
   });
 
-  it("renders OlympiadesHub with live pools, 13h30 schedule, Basket provisional note and no-login forms", () => {
+  it("renders OlympiadesHub with live pools, 13h45 relais schedule and no-login forms", () => {
     render(
       <QueryClientProvider client={new QueryClient()}>
         <OlympiadesHub />
@@ -141,13 +141,13 @@ describe("BDE home & Olympiades 2A live system", () => {
       screen.getByText(/Classement Général Inter-Filières/i),
     ).toBeDefined();
 
-    // Switch to Basket tab and verify provisional notice
-    fireEvent.click(screen.getByRole("button", { name: /Basket \(15h15 · provisoire\)/i }));
-    expect(screen.getByText(/Format provisoire/i)).toBeDefined();
+    // Switch to Foot tab
+    fireEvent.click(screen.getByRole("button", { name: /Foot \(15h45 · 2 terrains\)/i }));
+    expect(screen.getByText(/Classement Poule Foot \(6 matchs\)/i)).toBeDefined();
 
-    // Switch to Planning tab and verify Relais at 13h50 and Remise des prix at 18h35
+    // Switch to Planning tab and verify Relais at 13h45 and Remise des prix at 18h35
     fireEvent.click(screen.getByRole("tab", { name: /Format & Horaires/i }));
-    expect(screen.getAllByText(/13h50 – 14h00/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/13h45 – 14h00/i).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/18h35 – 19h00/i).length).toBeGreaterThan(0);
 
     // Switch to Volunteer form tab
@@ -184,25 +184,25 @@ describe("BDE home & Olympiades 2A live system", () => {
       screen.getByText(/Télécharger CSV Bénévoles/i),
     ).toBeDefined();
 
-    const scoreInput = screen.getByLabelText("Score STS2 VB-01") as HTMLInputElement;
+    const scoreInput = screen.getByLabelText("Score BL2 BK-01") as HTMLInputElement;
     fireEvent.change(scoreInput, { target: { value: "4" } });
     expect(scoreInput.value).toBe("4");
 
-    // Verify Relais 6/4/3/2/1 scoring selector in section 2
-    fireEvent.click(screen.getByRole("button", { name: /2\. Relais \(13h50\)/i }));
-    const relaisSelect = screen.getByLabelText("Relais STS2") as HTMLSelectElement;
-    expect(Array.from(relaisSelect.options).map((o) => Number(o.value))).toEqual([0, 6, 4, 3, 2, 1]);
+    // Verify Relais 6/4/3/2 scoring selector in section 2
+    fireEvent.click(screen.getByRole("button", { name: /2\. Relais \(13h45\)/i }));
+    const relaisSelect = screen.getByLabelText("Relais BL2") as HTMLSelectElement;
+    expect(Array.from(relaisSelect.options).map((o) => Number(o.value))).toEqual([0, 6, 4, 3, 2]);
   });
 
   it("breaks pool ties by diff first, then head-to-head result", () => {
     const state = createInitialOlympiadesState();
-    // Make ECG2 and STS2 tie on points (3) and diff (0), with ECG2 winning head-to-head VB-05 (STS2 vs ECG2)
-    // VB-05: STS2 vs ECG2 -> 1 - 2 (ECG2 wins, diff +1 for ECG2, -1 for STS2)
-    // VB-01: STS2 vs PSI -> 2 - 1 (STS2 wins, STS2 now 3 pts, diff 0)
-    // VB-04: MP vs ECG2 -> 2 - 1 (ECG2 loses, ECG2 now 3 pts, diff 0)
+    // Make ECG2 and BL2 tie on points (3) and diff (0), with ECG2 winning head-to-head VB-01 (BL2 vs ECG2)
+    // VB-01: BL2 vs ECG2 -> 1 - 2 (ECG2 wins, diff +1 for ECG2, -1 for BL2)
+    // VB-03: BL2 vs MP -> 2 - 1 (BL2 wins, BL2 now 3 pts, diff 0)
+    // VB-04: PSI vs ECG2 -> 2 - 1 (ECG2 loses, ECG2 now 3 pts, diff 0)
     for (const [id, scoreA, scoreB] of [
-      ["VB-05", 1, 2],
-      ["VB-01", 2, 1],
+      ["VB-01", 1, 2],
+      ["VB-03", 2, 1],
       ["VB-04", 2, 1],
     ] as const) {
       const idx = state.matches.findIndex((m) => m.id === id);
@@ -210,8 +210,8 @@ describe("BDE home & Olympiades 2A live system", () => {
     }
     const standings = computePoolStandings(state.matches, "volleyball");
     const ecgRank = standings.find((r) => r.team === "ECG2")!.rank;
-    const stsRank = standings.find((r) => r.team === "STS2")!.rank;
-    expect(ecgRank).toBeLessThan(stsRank);
+    const blRank = standings.find((r) => r.team === "BL2")!.rank;
+    expect(ecgRank).toBeLessThan(blRank);
   });
 
   it("recognizes all 8 BDE 2026-2027 Bureau members as admins", async () => {

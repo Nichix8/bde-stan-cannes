@@ -33,7 +33,7 @@ export function OlympiadesAdmin() {
   );
   const [activeSection, setActiveSection] = useState<AdminSection>("scores");
   const [selectedSport, setSelectedSport] =
-    useState<OlympiadesSportCode>("volleyball");
+    useState<OlympiadesSportCode>("basketball");
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -270,7 +270,7 @@ export function OlympiadesAdmin() {
             Gestion Live Olympiades 2A & Formulaires
           </h3>
           <p className="text-xs text-muted-foreground">
-            13h30 – 19h00 · Relais (13h50), Volley (14h00), Basket (15h15 · provisoire), Foot (16h30), Tir à la corde (17h45) · Barème 3/1/0 + Finales +3 · Relais 6/4/3/2/1 · Corde 1 pt/duel
+            13h30 – 19h00 · 4 filières (BL, MPSI, PCSI, ECG) · Relais (13h45), Basket (14h00), Foot (15h45), Volley (16h45), Tir à la corde (17h45) · Barème 3/1/0 + Finales +3 · Relais 6/4/3/2 · Corde 1 pt/duel
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -388,7 +388,7 @@ export function OlympiadesAdmin() {
               : "bg-secondary text-muted-foreground hover:text-foreground"
           }`}
         >
-          2. Relais (13h50) & Ajustements Points
+          2. Relais (13h45) & Ajustements Points
         </button>
         <button
           type="button"
@@ -416,10 +416,10 @@ export function OlympiadesAdmin() {
             <div className="flex flex-wrap gap-1.5">
               {(
                 [
-                  { code: "volleyball", label: "Volley (14h00 · 2 terrains)" },
-                  { code: "basketball", label: "Basket (15h15 · provisoire)" },
-                  { code: "football", label: "Foot (16h30 · 5v5)" },
-                  { code: "corde", label: "Tir à la corde (17h45 · 20 duels)" },
+                  { code: "basketball", label: "Basket (14h00 · Finale 15h30)" },
+                  { code: "football", label: "Foot (15h45 · 5v5)" },
+                  { code: "volleyball", label: "Volley (16h45 · 5v5)" },
+                  { code: "corde", label: "Tir à la corde (17h45 · 12 duels)" },
                 ] as const
               ).map((sp) => (
                 <button
@@ -454,14 +454,9 @@ export function OlympiadesAdmin() {
             </div>
           </div>
 
-          {selectedSport === "basketball" && (
-            <p className="rounded border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-foreground">
-              Note : Le format Basket (2 terrains 5v5 & 4v4) est encore provisoire et sujet à confirmation.
-            </p>
-          )}
           {selectedSport === "corde" && (
             <p className="rounded border border-border bg-muted/30 px-3 py-2 text-xs text-muted-foreground">
-              Tir à la corde : 20 duels (4F + 4G, Filles puis Garçons), pas de finale. Saisissez <strong>1 - 0</strong> ou <strong>0 - 1</strong> (1 pt par duel gagné, max 8 pts).
+              Tir à la corde : 6 affiches / 12 duels (Filles puis Garçons), pas de finale. Saisissez <strong>1 - 0</strong> ou <strong>0 - 1</strong> (1 pt par duel gagné, max 6 pts).
             </p>
           )}
 
@@ -614,14 +609,14 @@ export function OlympiadesAdmin() {
       {activeSection === "piste" && (
         <div className="space-y-4">
           <p className="text-xs text-muted-foreground">
-            <strong>Relais (13h50) :</strong> 1 course à 5 équipes (2 filles, 2 garçons dans l'ordre fille, garçon, fille, garçon). Barème officiel : <strong>6 / 4 / 3 / 2 / 1 pts</strong> (l'ordre d'arrivée départage aussi les égalités au classement final). Les bonus de finales (+3 pts) s'ajoutent automatiquement depuis les matchs <code>*-FINAL</code> terminés.
+            <strong>Relais (13h45) :</strong> 1 course à 4 équipes (Arbitre et chrono : Tout le BDE). Barème officiel : <strong>6 / 4 / 3 / 2 pts</strong> (l'ordre d'arrivée départage aussi les égalités au classement final). Les bonus de finales (+3 pts) s'ajoutent automatiquement depuis les matchs <code>*-FINAL</code> terminés.
           </p>
           <div className="overflow-x-auto rounded border border-border">
             <table className="w-full text-left text-xs tabular-nums">
               <thead className="border-b border-border bg-muted/30 text-[11px] font-medium text-muted-foreground">
                 <tr>
                   <th className="px-3 py-2">Filière</th>
-                  <th className="px-2.5 py-2">Relais 13h50 (6/4/3/2/1)</th>
+                  <th className="px-2.5 py-2">Relais 13h45 (6/4/3/2)</th>
                   <th className="px-2.5 py-2">Tir à la corde (Manuel)</th>
                   <th className="px-2.5 py-2">Foot Manuel</th>
                   <th className="px-2.5 py-2">Volley Manuel</th>
@@ -655,7 +650,6 @@ export function OlympiadesAdmin() {
                           <option value={4}>2e : 4 pts</option>
                           <option value={3}>3e : 3 pts</option>
                           <option value={2}>4e : 2 pts</option>
-                          <option value={1}>5e : 1 pt</option>
                         </select>
                       </td>
                       <td className="px-2.5 py-1.5">

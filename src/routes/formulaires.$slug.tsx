@@ -33,17 +33,17 @@ const VOLUNTEER_SLUGS = ["benevoles", "olympiades-2a-benevoles", "benevolat"];
 const CAPTAIN_SLUGS = ["capitaines", "olympiades-2a-capitaines", "equipes-2a"];
 
 const POSTES = [
-  "Arbitre de volley (14h00 – 15h15)",
-  "Arbitre de basket (15h15 – 16h30)",
-  "Arbitre de foot (16h30 – 17h45)",
-  "Juge du tir à la corde (17h45 – 18h20)",
+  "Arbitre de basket (14h00 – 15h30)",
+  "Arbitre de foot (15h45 – 16h45)",
+  "Arbitre de volley (16h45 – 17h45)",
+  "Juge du tir à la corde (17h45 – 18h15)",
   "Table de marque (toute la journée · saisie scores)",
   "Accueil, pointage & chronométrage Relais (13h30 – 14h00)",
 ];
 const SHIFTS = [
   "Toute la journée (13h30 – 19h00)",
-  "Début d'après-midi : Accueil, Relais & Volley (13h30 – 15h15)",
-  "Milieu d'après-midi : Basket & Foot (15h15 – 17h45)",
+  "Début d'après-midi : Accueil, Relais & Basket (13h30 – 15h30)",
+  "Milieu d'après-midi : Foot & Volley (15h45 – 17h45)",
   "Fin d'après-midi : Tir à la corde, comptage & remise des prix (17h45 – 19h00)",
 ];
 const inputCls =

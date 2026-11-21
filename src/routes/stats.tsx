@@ -136,7 +136,7 @@ function OlympiadesStats() {
   return (
     <section id="olympiades" className="scroll-mt-24">
       <SectionTitle title="Olympiades 2e année">
-        Cinq filières (BTS, BL, MPSI, PCSI, ECG), cinq épreuves de 13h30 à 19h00 (Relais 13h50, Volley 14h00, Basket 15h15 provisoire, Foot 16h30, Tir à la corde 17h45).
+        Quatre filières (BL, MPSI, PCSI, ECG), cinq épreuves de 13h30 à 19h00 (Relais 13h45, Basket 14h00, Foot 15h45, Volley 16h45, Tir à la corde 17h45).
       </SectionTitle>
 
       <div className="grid grid-cols-2 gap-x-6 gap-y-10 lg:grid-cols-4">
@@ -180,7 +180,7 @@ function OlympiadesStats() {
         </table>
       </div>
       <p className="mt-2 text-xs text-muted-foreground">
-        *Basket : organisation sur deux terrains (5v5 &amp; 4v4) encore provisoire. En cas d'égalité au classement final, le relais départage.
+        En cas d'égalité au classement final, la filière la mieux classée au relais passe devant. Responsables des scores : Rwann, George.
       </p>
 
       <div className="mt-16 grid gap-16 lg:grid-cols-12">

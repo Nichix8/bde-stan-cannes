@@ -52,7 +52,7 @@ function downloadOlympiadesIcs() {
     "DTSTART:20261121T123000Z",
     "DTEND:20261121T180000Z",
     "SUMMARY:Olympiades 2e Annee BDE Stanislas",
-    "DESCRIPTION:Tournoi multi-sports 2A (BTS, BL, MPSI, PCSI, ECG) - 13h30 a 19h00 : Accueil/brief (13h30), Relais (13h50), Volley (14h00), Basket (15h15, 2 terrains provisoire), Foot (16h30), Tir a la corde (17h45, 20 duels), remise des prix (18h35-19h00). Bareme 3/1/0 + finales +3, Relais 6/4/3/2/1, Corde 1 pt/duel.",
+    "DESCRIPTION:Tournoi multi-sports 2A (BL, MPSI, PCSI, ECG) - 13h30 a 19h00 : Accueil (13h30), Relais (13h45), Basket (14h00, finale 15h30), Foot (15h45, finale 16h30), Volley (16h45, finale 17h30), Tir a la corde (17h45, 12 duels), remise des prix (18h35-19h00). Bareme 3/1/0 + finales +3, Relais 6/4/3/2, Corde 1 pt/duel.",
     "LOCATION:Complexe Sportif Stanislas Cannes",
     "END:VEVENT",
     "END:VCALENDAR",
@@ -127,7 +127,7 @@ function BentoDashboard() {
           <div className="reveal grid gap-10 lg:grid-cols-12 lg:items-end">
             <div className="lg:col-span-8">
               <p className="text-sm font-medium text-muted-foreground">
-                Samedi 21 novembre · 13h30 – 19h00 (Accueil et brief à 13h30, Relais à 13h50)
+                Samedi 21 novembre · 13h30 – 19h00 (Accueil à 13h30, Relais à 13h45)
               </p>
               <h1 className="mt-4 text-balance font-heading text-5xl font-semibold leading-[1.02] tracking-[-0.03em] text-foreground sm:text-7xl">
                 Olympiades 2e Année
@@ -233,7 +233,7 @@ function AgendaSection() {
       date: "21 nov.",
       day: "Samedi · 13h30 – 19h00",
       title: "Olympiades 2e Année",
-      desc: "BTS, BL, MPSI, PCSI, ECG (160 élèves). Relais 13h50, Volley 14h00, Basket 15h15 (provisoire), Foot 16h30, Tir à la corde 17h45.",
+      desc: "BL, MPSI, PCSI, ECG. Relais 13h45, Basket 14h00, Foot 15h45, Volley 16h45, Tir à la corde 17h45.",
       active: true,
       badge: "Scores & Formulaires",
       href: "/evenements",
