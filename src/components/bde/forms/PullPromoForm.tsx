@@ -3,7 +3,7 @@ import { toast } from "sonner";
 import { useServerFn } from "@tanstack/react-start";
 import { useAuth } from "@/lib/auth";
 import { submitOlympiadesForm } from "@/lib/olympiades";
-import { PULL_CLASSES, PULL_PROMO_FORM_ID, PULL_SIZES, PULL_WORD_MAX, validatePullOrder } from "@/lib/pull-promo";
+import { PULL_CLASSES, PULL_PROMO_FORM_ID, PULL_SIZES, validatePullOrder } from "@/lib/pull-promo";
 import { appendPullToSheet } from "@/lib/pull-promo.functions";
 
 const inputCls =
@@ -66,7 +66,6 @@ export function PullPromoForm() {
   return (
     <>
       <h1 className="text-balance font-heading text-4xl sm:text-6xl">Pull de promo</h1>
-      <p className="mt-4 max-w-[55ch] text-lg text-muted-foreground">Six questions, une minute, sans compte.</p>
       <form onSubmit={onSubmit} noValidate className="mt-10 space-y-6">
         <Field id="pp-cls" label="Classe" error={errors["classTrack"]}>
           <select id="pp-cls" className={inputCls} value={classTrack} onChange={(e) => setClassTrack(e.target.value)}>
@@ -88,8 +87,8 @@ export function PullPromoForm() {
             {PULL_SIZES.map((s) => <option key={s} value={s}>{s}</option>)}
           </select>
         </Field>
-        <Field id="pp-word" label={`Mot au dos du pull (${PULL_WORD_MAX} caractères max)`} error={errors["word"]}>
-          <input id="pp-word" className={inputCls} value={word} maxLength={PULL_WORD_MAX} onChange={(e) => setWord(e.target.value)} placeholder="ex. CAPTAIN" />
+        <Field id="pp-word" label="Mot au dos du pull" error={errors["word"]}>
+          <input id="pp-word" className={inputCls} value={word} onChange={(e) => setWord(e.target.value)} />
         </Field>
         <Field id="pp-color" label="Couleur" error={errors["color"]}>
           <input id="pp-color" className={inputCls} value={color} onChange={(e) => setColor(e.target.value)} placeholder="ex. bleu marine" />

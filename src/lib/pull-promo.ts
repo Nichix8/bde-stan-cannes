@@ -4,7 +4,6 @@ export const PULL_PROMO_SHEET_ID = "1NlpmmKIepftJEp2iAfXFJQvAMGE99rGFQ60nJ94vnI4
 export const PULL_PROMO_SHEET_URL = `https://docs.google.com/spreadsheets/d/${PULL_PROMO_SHEET_ID}/edit`;
 export const PULL_SIZES = ["XS", "S", "M", "L", "XL", "XXL"] as const;
 export const PULL_CLASSES = ["MPSI", "PCSI", "MP", "PSI", "ECG1", "ECG2", "BL1", "BL2", "STS1", "STS2"] as const;
-export const PULL_WORD_MAX = 24;
 
 export type PullPromoOrder = {
   classTrack: string;
@@ -17,9 +16,7 @@ export type PullPromoOrder = {
 
 /** Returns an error message for the back word, or null when valid. */
 export function validatePullWord(word: string): string | null {
-  const w = word.trim();
-  if (!w) return "Écris le mot pour le dos du pull.";
-  if (w.length > PULL_WORD_MAX) return `${PULL_WORD_MAX} caractères maximum.`;
+  if (!word.trim()) return "Écris le mot pour le dos du pull.";
   return null;
 }
 
