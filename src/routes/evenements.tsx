@@ -4,7 +4,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { MapPin, Users } from "lucide-react";
 import { ModuleShell } from "@/components/bde/ModuleShell";
-import { OlympiadesHub } from "@/components/bde/olympiades/OlympiadesHub";
+import { FinalResults } from "@/components/bde/olympiades/FinalResults";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/lib/auth";
 import { supabase } from "@/lib/supabase";
@@ -23,17 +23,17 @@ export const Route = createFileRoute("/evenements")({
   staticData: { sitemap: true },
   head: () => ({
     meta: [
-      { title: "Olympiades 2A & Événements · BDE Stan Cannes" },
+      { title: "Événements · BDE Stan Cannes" },
       {
         name: "description",
         content:
-          "Scores en direct Olympiades 2A, formulaires bénévoles et capitaines, et billetterie BDE.",
+          "Soirées, billetterie BDE et résultats des Olympiades 2A.",
       },
-      { property: "og:title", content: "Olympiades 2A & Événements · BDE Stan Cannes" },
+      { property: "og:title", content: "Événements · BDE Stan Cannes" },
       {
         property: "og:description",
         content:
-          "Scores en direct Olympiades 2A, formulaires bénévoles et capitaines, et billetterie BDE.",
+          "Soirées, billetterie BDE et résultats des Olympiades 2A.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -101,11 +101,9 @@ function EventsPage() {
   return (
     <ModuleShell
       title="Événements"
-      intro="Les Olympiades en direct, les soirées et ta place en un clic. Ton billet QR t'attend dans Mes billets."
+      intro="Les soirées et ta place en un clic. Ton billet QR t'attend dans Mes billets."
       aside={session ? <Button asChild variant="outline" className="press rounded-full"><Link to="/billets">Mes billets</Link></Button> : null}
     >
-      {/* Olympiades 2A Live Hub & Native Forms */}
-      <OlympiadesHub />
 
       {/* Billetterie Événements */}
       <section>
@@ -237,6 +235,7 @@ function EventsPage() {
           })}
         </div>
       </section>
+      <FinalResults />
     </ModuleShell>
   );
 }

@@ -4,13 +4,16 @@ import { toast } from "sonner";
 import { SiteFooter, SiteHeader } from "@/components/bde/SiteHeader";
 import { useAuth } from "@/lib/auth";
 import { tracks } from "@/lib/bde-modules-mock";
+import { PullPromoForm } from "@/components/bde/forms/PullPromoForm";
 import { FILIERES_2A, SPORTS_META, submitOlympiadesForm, type Filiere2ACode, type OlympiadesSportCode } from "@/lib/olympiades";
 
 export const Route = createFileRoute("/formulaires/$slug")({
   staticData: { sitemap: false },
   head: ({ params }) => {
     const s = params.slug.toLowerCase();
-    const t = CAPTAIN_SLUGS.includes(s)
+    const t = PULL_SLUGS.includes(s)
+      ? "Pull de promo"
+      : CAPTAIN_SLUGS.includes(s)
       ? "Inscris ton équipe · Olympiades 2A"
       : VOLUNTEER_SLUGS.includes(s)
         ? "Bénévoles · Olympiades 2A"
@@ -31,6 +34,31 @@ export const Route = createFileRoute("/formulaires/$slug")({
 
 const VOLUNTEER_SLUGS = ["benevoles", "olympiades-2a-benevoles", "benevolat"];
 const CAPTAIN_SLUGS = ["capitaines", "olympiades-2a-capitaines", "equipes-2a"];
+const PULL_SLUGS = ["pull-promo", "pull", "pulls"];
+
+function DirectFormPage() {
+  const { slug } = Route.useParams();
+  const s = slug.toLowerCase();
+  const isPull = PULL_SLUGS.includes(s);
+  const isOlympiades = CAPTAIN_SLUGS.includes(s) || VOLUNTEER_SLUGS.includes(s);
+  return (
+    <div className="min-h-screen bg-background">
+      <SiteHeader />
+      <main className="mx-auto max-w-2xl px-5 pb-24 pt-12 sm:pt-16">
+        {isPull ? <PullPromoForm /> : isOlympiades ? (
+          <div className="space-y-6 py-10">
+            <h1 className="font-heading text-4xl sm:text-5xl">Les Olympiades 2A sont terminées</h1>
+            <p className="text-lg text-muted-foreground">Ce formulaire est fermé. Merci à toutes les équipes et aux bénévoles !</p>
+            <Link to="/evenements" hash="olympiades-resultats" className="press inline-flex h-12 items-center rounded-full bg-foreground px-6 text-base font-medium text-background">
+              Voir les résultats
+            </Link>
+          </div>
+        ) : <GenericForm />}
+      </main>
+      <SiteFooter />
+    </div>
+  );
+}
 
 const POSTES = [
   "Arbitre de basket (14h00 – 15h30)",
@@ -59,7 +87,7 @@ function Field({ id, label, error, children }: { id: string; label: string; erro
   );
 }
 
-function DirectFormPage() {
+function GenericForm() {
   const { slug } = Route.useParams();
   const { session, profile } = useAuth();
   const s = slug.toLowerCase();
@@ -149,9 +177,7 @@ function DirectFormPage() {
   const sportLabel = SPORTS_META.find((sp) => sp.code === sport)?.label ?? sport;
 
   return (
-    <div className="min-h-screen bg-background">
-      <SiteHeader />
-      <main className="mx-auto max-w-2xl px-5 pb-24 pt-12 sm:pt-16">
+    <>
         {submitted ? (
           <div className="space-y-6 py-10">
             <h1 className="font-heading text-4xl sm:text-5xl">
@@ -245,8 +271,6 @@ function DirectFormPage() {
             </form>
           </>
         )}
-      </main>
-      <SiteFooter />
-    </div>
+    </>
   );
 }

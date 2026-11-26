@@ -4,17 +4,10 @@ import { ModuleShell } from "@/components/bde/ModuleShell";
 
 export const PUBLIC_FORM_CATALOG = [
   {
-    slug: "benevoles",
-    formId: "olympiades-2a-benevoles",
-    title: "Bénévoles & Arbitres — Olympiades 2A",
-    subtitle: "Sans connexion · 13h30 – 19h00 · Arbitres Basket, Foot, Volley, Juge Tir à la corde & Table de marque.",
-    badge: "Ouvert · Sans login",
-  },
-  {
-    slug: "capitaines",
-    formId: "olympiades-2a-capitaines",
-    title: "Capitaines & Équipes 2A (BTS, BL, MPSI, PCSI, ECG)",
-    subtitle: "Facultatif · Sans connexion · Relais (2F+2G : F-G-F-G), Corde (4F+4G), sports co (mixité miroir). Compositions annoncées à l'arbitre avant chaque match.",
+    slug: "pull-promo",
+    formId: "pull-promo-2026",
+    title: "Pull de promo",
+    subtitle: "Classe, nom, taille, mot au dos et couleur. Une minute, sans compte.",
     badge: "Ouvert · Sans login",
   },
 ] as const;
@@ -48,7 +41,7 @@ function FormulairesIndexPage() {
   return (
     <ModuleShell
       title="Formulaires rapides"
-      intro="Accès direct sans connexion aux formulaires de bénévolat et d'organisation du BDE."
+      intro="Accès direct sans connexion aux formulaires du BDE."
     >
       <div className="grid gap-4 md:grid-cols-2">
         {PUBLIC_FORM_CATALOG.map((f) => (

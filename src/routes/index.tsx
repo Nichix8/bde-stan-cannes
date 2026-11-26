@@ -1,38 +1,34 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
-import { ArrowRight, Calendar, MapPin } from "lucide-react";
+import { useState } from "react";
+import { ArrowRight } from "lucide-react";
 import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { SiteFooter, SiteHeader } from "@/components/bde/SiteHeader";
 import { PollList } from "@/components/bde/polls/PollList";
-import { useOlympiadesState, useWellbeing } from "@/hooks/use-bde-data";
+import { useWellbeing } from "@/hooks/use-bde-data";
 import { useAuth } from "@/lib/auth";
-import {
-  computeGeneralStandings,
-  createInitialOlympiadesState,
-  OLYMPIADES_EVENT_META,
-} from "@/lib/olympiades";
+import { OLYMPIADES_2A_FINAL } from "@/lib/olympiades-results";
 import { supabase } from "@/lib/supabase";
 
 export const Route = createFileRoute("/")({
   staticData: { sitemap: true },
   head: () => ({
     meta: [
-      { title: "BDE Stan Cannes · Olympiades 2A, Votes & Ressources" },
+      { title: "BDE Stan Cannes · Pull de promo, Votes & Ressources" },
       {
         name: "description",
         content:
-          "Espace officiel des étudiants de Stanislas Cannes : Olympiades 2A en direct, formulaires, votes, ressources et forum.",
+          "Espace officiel des étudiants de Stanislas Cannes : pull de promo, événements, votes, ressources et forum.",
       },
       {
         property: "og:title",
-        content: "BDE Stan Cannes · Olympiades 2A, Votes & Ressources",
+        content: "BDE Stan Cannes · Pull de promo, Votes & Ressources",
       },
       {
         property: "og:description",
         content:
-          "Espace officiel des étudiants de Stanislas Cannes : Olympiades 2A en direct, formulaires, votes, ressources et forum.",
+          "Espace officiel des étudiants de Stanislas Cannes : pull de promo, événements, votes, ressources et forum.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -41,48 +37,13 @@ export const Route = createFileRoute("/")({
   component: BdeHome,
 });
 
-function downloadOlympiadesIcs() {
-  const icsData = [
-    "BEGIN:VCALENDAR",
-    "VERSION:2.0",
-    "PRODID:-//BDE Stanislas Cannes//FR",
-    "BEGIN:VEVENT",
-    "UID:olympiades-2a-20261121@bdestancannes.com",
-    "DTSTAMP:20261109T120000Z",
-    "DTSTART:20261121T123000Z",
-    "DTEND:20261121T180000Z",
-    "SUMMARY:Olympiades 2e Annee BDE Stanislas",
-    "DESCRIPTION:Tournoi multi-sports 2A (BL, MPSI, PCSI, ECG) - 13h30 a 19h00 : Accueil (13h30), Relais (13h45), Basket (14h00, finale 15h30), Foot (15h45, finale 16h30), Volley (16h45, finale 17h30), Tir a la corde (17h45, 12 duels), remise des prix (18h35-19h00). Bareme 3/1/0 + finales +3, Relais 6/4/3/2, Corde 1 pt/duel.",
-    "LOCATION:Complexe Sportif Stanislas Cannes",
-    "END:VEVENT",
-    "END:VCALENDAR",
-  ].join("\r\n");
-
-  const blob = new Blob([icsData], { type: "text/calendar;charset=utf-8" });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.setAttribute("download", "olympiades-2a-bde-stan.ics");
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
-  URL.revokeObjectURL(url);
-  toast.success("Calendrier (.ics) telecharge.");
-}
-
 function BentoDashboard() {
   const { session, access } = useAuth();
   const { data: wellbeingData = [] } = useWellbeing();
-  const { data: olympiadesState } = useOlympiadesState();
   const qc = useQueryClient();
   const [submitted, setSubmitted] = useState(false);
 
-  const state = olympiadesState ?? createInitialOlympiadesState();
-  const standings = useMemo(() => computeGeneralStandings(state), [state]);
-  const completedMatches = useMemo(
-    () => state.matches.filter((m) => m.status === "completed").length,
-    [state.matches],
-  );
+  const winner = OLYMPIADES_2A_FINAL.rows[0]!;
 
   const averageScore = wellbeingData.length
     ? Math.round(
@@ -123,63 +84,36 @@ function BentoDashboard() {
   return (
     <>
       <section className="border-b border-border bg-background">
-        <div className="mx-auto max-w-7xl px-4 pb-16 pt-16 sm:px-6 sm:pb-24 sm:pt-24 lg:px-8">
+        <div className="mx-auto max-w-7xl px-4 pb-16 pt-16 sm:px-6 sm:pb-20 sm:pt-24 lg:px-8">
           <div className="reveal grid gap-10 lg:grid-cols-12 lg:items-end">
             <div className="lg:col-span-8">
-              <p className="text-sm font-medium text-muted-foreground">
-                Samedi 21 novembre · 13h30 – 19h00 (Accueil à 13h30, Relais à 13h45)
-              </p>
-              <h1 className="mt-4 text-balance font-heading text-5xl font-semibold leading-[1.02] tracking-[-0.03em] text-foreground sm:text-7xl">
-                Olympiades 2e Année
+              <h1 className="text-balance font-heading text-5xl font-semibold leading-[1.02] tracking-[-0.03em] text-foreground sm:text-7xl">
+                Pull de promo
               </h1>
               <p className="mt-6 max-w-xl text-pretty text-lg leading-relaxed text-muted-foreground">
-                5 classes, 5 épreuves.{" "}
-                <span className="inline-flex items-center gap-1 whitespace-nowrap">
-                  <MapPin className="size-4" /> {OLYMPIADES_EVENT_META.venueLabel.split("(")[0]?.trim()}
-                </span>
+                Choisis ta taille, ta couleur et le mot au dos. Une minute, sans compte.
               </p>
             </div>
             <div className="flex flex-wrap gap-3 lg:col-span-4 lg:justify-end">
               <Button asChild size="lg" className="press rounded-full px-6">
-                <Link to="/evenements">
-                  Scores et organisation <ArrowRight className="ml-1 size-4" />
+                <Link to="/formulaires/$slug" params={{ slug: "pull-promo" }}>
+                  Commander mon pull <ArrowRight className="ml-1 size-4" />
                 </Link>
-              </Button>
-              <Button asChild variant="outline" size="lg" className="press rounded-full px-5">
-                <Link to="/formulaires/$slug" params={{ slug: "benevoles" }}>
-                  Formulaire bénévoles
-                </Link>
-              </Button>
-              <Button
-                onClick={downloadOlympiadesIcs}
-                variant="ghost"
-                size="lg"
-                className="press rounded-full px-5 text-muted-foreground"
-              >
-                <Calendar className="mr-1.5 size-4" /> Calendrier (.ics)
               </Button>
             </div>
           </div>
-
-          <div className="reveal mt-16 sm:mt-20" style={{ animationDelay: "80ms" }}>
-            <div className="flex items-baseline justify-between border-b border-border pb-3 text-sm">
-              <span className="font-medium text-foreground">Classement en direct</span>
-              <span className="tabular-nums text-muted-foreground">
-                {completedMatches}/{state.matches.length} matchs
-              </span>
-            </div>
-            <ol className="grid grid-cols-5 divide-x divide-border">
-              {standings.map((r) => (
-                <li key={r.team} className="px-2 py-6 text-center sm:px-4">
-                  <div className="text-xs tabular-nums text-muted-foreground">#{r.rank}</div>
-                  <div className="mt-1 text-base font-semibold text-foreground sm:text-lg">{r.team}</div>
-                  <div className="mt-2 font-heading text-2xl font-semibold tabular-nums text-foreground sm:text-4xl">
-                    {r.totalPts}
-                  </div>
-                </li>
-              ))}
-            </ol>
-          </div>
+          <Link
+            to="/evenements"
+            hash="olympiades-resultats"
+            className="reveal group mt-14 flex items-baseline justify-between gap-4 border-y border-border py-5 text-base"
+            style={{ animationDelay: "80ms" }}
+          >
+            <span>
+              Olympiades 2A terminées : <strong className="font-semibold">{winner.team} vainqueur</strong>
+              <span className="text-muted-foreground"> · {winner.total} pts</span>
+            </span>
+            <span className="shrink-0 text-sm text-muted-foreground group-hover:text-foreground">Résultats →</span>
+          </Link>
         </div>
       </section>
 
@@ -230,22 +164,13 @@ function BentoDashboard() {
 function AgendaSection() {
   const milestones = [
     {
-      date: "21 nov.",
-      day: "Samedi · 13h30 – 19h00",
-      title: "Olympiades 2e Année",
-      desc: "BL, MPSI, PCSI, ECG. Relais 13h45, Basket 14h00, Foot 15h45, Volley 16h45, Tir à la corde 17h45.",
-      active: true,
-      badge: "Scores & Formulaires",
-      href: "/evenements",
-    },
-    {
       date: "Nov–Déc",
       day: "Boutique",
       title: "Pulls de Promo 2026–2027",
-      desc: "Sweat officiel Stanislas Cannes. Choix de la taille et du coloris en ligne.",
-      active: false,
+      desc: "Taille, couleur et mot au dos, en ligne.",
+      active: true,
       badge: "Commander",
-      href: "/boutique",
+      href: "/formulaires/pull-promo",
     },
     {
       date: "17 déc.",
@@ -308,7 +233,7 @@ export function BdeHome() {
 }
 
 const quickLinks = [
-  { to: "/evenements", label: "Événements", text: "Agenda, billets et Olympiades." },
+  { to: "/evenements", label: "Événements", text: "Agenda, billets et résultats." },
   { to: "/votes", label: "Votes", text: "Sondages et décisions du BDE." },
   { to: "/boutique", label: "Boutique", text: "Le pull BDE et tes commandes." },
   { to: "/ressources", label: "Ressources", text: "Cours et fiches par filière." },

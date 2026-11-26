@@ -10,6 +10,7 @@ import { rowsToCsv, rowsToXlsx, type ExportRow } from "@/lib/admin-exports";
 type Submission = { id: string; form_id: string; answers: Record<string, unknown> | null; created_at: string };
 
 const FORM_LABELS: Record<string, string> = {
+  "pull-promo-2026": "Pull de promo",
   "olympiades-2a-capitaines": "Équipes inscrites",
   "olympiades-2a-benevoles": "Bénévoles",
 };
@@ -17,7 +18,7 @@ const COLUMN_LABELS: Record<string, string> = {
   firstName: "Prénom", lastName: "Nom", classTrack: "Classe", phone: "Téléphone", email: "Email",
   shift: "Créneau", choice1: "Choix 1", choice2: "Choix 2", notes: "Remarques", filiere: "Classe",
   captainName: "Capitaine", captainPhone: "Tél. capitaine", volleyRef: "Volley", footRef: "Foot",
-  basketRef: "Basket", cordeSquad: "Tir à la corde", relaisRunners: "Relais", players: "Joueurs", sport: "Épreuve",
+  basketRef: "Basket", cordeSquad: "Tir à la corde", relaisRunners: "Relais", players: "Joueurs", sport: "Épreuve", size: "Taille", word: "Mot au dos", color: "Couleur",
 };
 const HIDDEN = new Set(["id", "createdAt", "pingRef"]);
 const KNOWN = Object.keys(FORM_LABELS);

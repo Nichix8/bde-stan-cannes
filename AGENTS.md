@@ -15,3 +15,5 @@
 - Use the connected external Supabase project as the single persistent backend; account approval lives in profiles.status, admin rights live in user_roles and are checked via has_role(), and voting/posting enforcement remains in RLS rather than the UI.
 - Every page renders the shared SiteHeader/SiteFooter (via ModuleShell or directly on the home page); add new nav entries only in NAV_LINKS so menus stay identical everywhere.
 - Public statistics come only from the `public_stats()` security-definer SQL function (docs/sql/stats.sql), which returns aggregates and suppresses groups under 5; never query personal rows for the public /stats page.
+- Pull de promo orders save to form_submissions first, then mirror to the Google Sheet via appendPullToSheet (src/lib/pull-promo.functions.ts); the DB stays the source of truth so a Sheets outage never loses an order.
+- Olympiades 2A are over: final results live in src/lib/olympiades-results.ts (copied from the BDE score sheet), and the old Olympiades form links show a closed message.

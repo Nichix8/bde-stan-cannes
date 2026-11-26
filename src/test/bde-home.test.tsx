@@ -30,7 +30,7 @@ import { OlympiadesHub } from "@/components/bde/olympiades/OlympiadesHub";
 import { OlympiadesAdmin } from "@/components/bde/olympiades/OlympiadesAdmin";
 
 describe("BDE home & Olympiades 2A live system", () => {
-  it("shows Olympiades 2e Annee starting at 13h30 with the 4 classes and zero hallucinated names", () => {
+  it("shows the finished Olympiades 2A winner and zero hallucinated names", () => {
     const Component = Route.options.component;
     if (!Component) throw new Error("Home component is missing");
     render(
@@ -39,14 +39,8 @@ describe("BDE home & Olympiades 2A live system", () => {
       </QueryClientProvider>,
     );
 
-    expect(screen.getAllByText(/21 novembre/i).length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/13h30/i).length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/Olympiades 2e Année/i).length).toBeGreaterThan(0);
-
-    // All 4 2A classes are displayed in the live scoreboard
-    for (const team of ["MP", "PSI", "ECG2", "BL2"]) {
-      expect(screen.getAllByText(new RegExp(team)).length).toBeGreaterThan(0);
-    }
+    expect(screen.getByText(/Olympiades 2A terminées/i)).toBeTruthy();
+    expect(screen.getByText(/ECG vainqueur/i)).toBeTruthy();
 
     // Verifies absence of personal names in public UI
     expect(screen.queryByText(/yann|lenna|moreau|sassi/i)).toBeNull();
