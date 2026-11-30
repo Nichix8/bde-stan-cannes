@@ -27,14 +27,13 @@ export function PullPromoForm() {
   const [firstName, setFirstName] = useState(profile?.first_name ?? "");
   const [size, setSize] = useState("");
   const [word, setWord] = useState("");
-  const [color, setColor] = useState("");
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState(false);
   const [done, setDone] = useState(false);
 
   const onSubmit = async (ev: React.FormEvent) => {
     ev.preventDefault();
-    const order = { classTrack, lastName: lastName.trim(), firstName: firstName.trim(), size, word: word.trim(), color: color.trim() };
+    const order = { classTrack, lastName: lastName.trim(), firstName: firstName.trim(), size, word: word.trim() };
     const e = validatePullOrder(order);
     setErrors(e);
     if (Object.keys(e).length) { toast.error("Il manque une information, regarde en rouge."); return; }
@@ -57,7 +56,7 @@ export function PullPromoForm() {
       <div className="space-y-6 py-10">
         <h1 className="font-heading text-4xl sm:text-5xl">C'est noté, merci !</h1>
         <p className="text-lg text-muted-foreground">
-          Pull {size}, couleur {color}, avec « {word} » au dos. Le BDE te recontacte pour le paiement et le retrait.
+          Pull {size}, avec « {word} » au dos. Le BDE te recontacte pour le paiement et le retrait.
         </p>
       </div>
     );
@@ -89,9 +88,6 @@ export function PullPromoForm() {
         </Field>
         <Field id="pp-word" label="Mot au dos du pull" error={errors["word"]}>
           <input id="pp-word" className={inputCls} value={word} onChange={(e) => setWord(e.target.value)} />
-        </Field>
-        <Field id="pp-color" label="Couleur" error={errors["color"]}>
-          <input id="pp-color" className={inputCls} value={color} onChange={(e) => setColor(e.target.value)} placeholder="ex. bleu marine" />
         </Field>
         <button type="submit" disabled={submitting}
           className="press h-14 w-full rounded-full bg-foreground px-6 text-lg font-medium text-background disabled:opacity-50">

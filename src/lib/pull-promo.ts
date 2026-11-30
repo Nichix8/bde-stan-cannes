@@ -11,7 +11,6 @@ export type PullPromoOrder = {
   firstName: string;
   size: string;
   word: string;
-  color: string;
 };
 
 /** Returns an error message for the back word, or null when valid. */
@@ -28,6 +27,5 @@ export function validatePullOrder(o: PullPromoOrder): Record<string, string> {
   if (!(PULL_SIZES as readonly string[]).includes(o.size)) e["size"] = "Choisis ta taille.";
   const w = validatePullWord(o.word);
   if (w) e["word"] = w;
-  if (!o.color.trim()) e["color"] = "Écris la couleur voulue.";
   return e;
 }

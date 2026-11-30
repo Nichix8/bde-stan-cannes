@@ -12,8 +12,7 @@ export const appendPullToSheet = createServerFn({ method: "POST" })
       lastName: clip(d?.lastName, 80),
       firstName: clip(d?.firstName, 80),
       size: clip(d?.size, 5),
-      word: clip(d?.word, 24),
-      color: clip(d?.color, 40),
+      word: clip(d?.word, 200),
     };
     if (Object.keys(validatePullOrder(o)).length) throw new Error("Commande invalide");
     return o;
@@ -26,12 +25,12 @@ export const appendPullToSheet = createServerFn({ method: "POST" })
     const safe = (v: string) => (/^[=+\-@]/.test(v) ? `'${v}` : v);
     const date = new Date().toLocaleString("fr-FR", { timeZone: "Europe/Paris" });
     const res = await fetch(
-      `${GATEWAY_URL}/spreadsheets/${PULL_PROMO_SHEET_ID}/values/Reponses!A:G:append?valueInputOption=USER_ENTERED&insertDataOption=INSERT_ROWS`,
+      `${GATEWAY_URL}/spreadsheets/${PULL_PROMO_SHEET_ID}/values/Reponses!A:F:append?valueInputOption=USER_ENTERED&insertDataOption=INSERT_ROWS`,
       {
         method: "POST",
         headers: { Authorization: `Bearer ${lk}`, "X-Connection-Api-Key": sk, "Content-Type": "application/json" },
         body: JSON.stringify({
-          values: [[date, data.classTrack, data.lastName, data.firstName, data.size, data.word, data.color].map(safe)],
+          values: [[date, data.classTrack, data.lastName, data.firstName, data.size, data.word].map(safe)],
         }),
       },
     );
