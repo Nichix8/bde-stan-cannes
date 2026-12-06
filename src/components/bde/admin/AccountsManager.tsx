@@ -169,6 +169,7 @@ export function AccountsManager() {
                 </TableCell>
                 <TableCell>{labels[p.status]}</TableCell>
                 <TableCell className="space-x-2 text-right">
+                  {p.status === "pending" ? <RosterLink profileId={p.id} /> : null}
                   {p.status !== "approved" ? <Button size="sm" onClick={() => setStatus(p.id, "approved")}>Accepter</Button> : null}
                   {p.status !== "rejected" ? <Button size="sm" variant="outline" onClick={() => setStatus(p.id, "rejected")}>{p.status === "approved" ? "Révoquer" : "Refuser"}</Button> : null}
                 </TableCell>
@@ -178,5 +179,40 @@ export function AccountsManager() {
         </TableBody>
       </Table>
     </div>
+  );
+}
+
+type Candidate = { id: number; first_name: string; last_name: string; class_track: string; score: number; taken: boolean };
+
+/** Suggests the closest roster rows for a pending account; one click links and approves it. */
+function RosterLink({ profileId }: { profileId: string }) {
+  const qc = useQueryClient();
+  const [open, setOpen] = useState(false);
+  const { data = [], isLoading } = useQuery<Candidate[]>({
+    queryKey: ["roster_candidates", profileId],
+    enabled: open,
+    queryFn: async () => {
+      const { data, error } = await (supabase as any).rpc("admin_roster_candidates", { _profile: profileId });
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
+  async function link(rosterId: number) {
+    const { error } = await (supabase as any).rpc("admin_link_roster", { _profile: profileId, _roster: rosterId });
+    if (error) return void toast.error(error.message.includes("ROSTER_TAKEN") ? "Cet élève est déjà lié à un autre compte." : error.message);
+    toast.success("Compte lié au Sheet et validé.");
+    setOpen(false);
+    qc.invalidateQueries({ queryKey: ["accounts"] });
+  }
+  if (!open) return <Button size="sm" variant="outline" onClick={() => setOpen(true)}>Lier au Sheet</Button>;
+  return (
+    <span className="inline-flex flex-col items-end gap-1 align-top">
+      {isLoading ? <span className="text-xs text-muted-foreground">…</span> : data.map((c) => (
+        <Button key={c.id} size="sm" variant="ghost" disabled={c.taken} onClick={() => link(c.id)}>
+          {c.first_name} {c.last_name} · {c.class_track}{c.taken ? " (déjà lié)" : ""}
+        </Button>
+      ))}
+      <button type="button" className="text-xs text-muted-foreground underline" onClick={() => setOpen(false)}>Fermer</button>
+    </span>
   );
 }

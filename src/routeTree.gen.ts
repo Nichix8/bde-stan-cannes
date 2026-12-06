@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AdminRouteImport } from './routes/admin'
+import { Route as AfterclassRouteImport } from './routes/afterclass'
 import { Route as BienvenueRouteImport } from './routes/bienvenue'
 import { Route as BilletsRouteImport } from './routes/billets'
 import { Route as BoutiqueRouteImport } from './routes/boutique'
@@ -38,6 +39,11 @@ const IndexRoute = IndexRouteImport.update({
 const AdminRoute = AdminRouteImport.update({
   id: '/admin',
   path: '/admin',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AfterclassRoute = AfterclassRouteImport.update({
+  id: '/afterclass',
+  path: '/afterclass',
   getParentRoute: () => rootRouteImport,
 } as any)
 const BienvenueRoute = BienvenueRouteImport.update({
@@ -134,6 +140,7 @@ const FormulairesSlugRoute = FormulairesSlugRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
+  '/afterclass': typeof AfterclassRoute
   '/bienvenue': typeof BienvenueRoute
   '/billets': typeof BilletsRoute
   '/boutique': typeof BoutiqueRoute
@@ -156,6 +163,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
+  '/afterclass': typeof AfterclassRoute
   '/bienvenue': typeof BienvenueRoute
   '/billets': typeof BilletsRoute
   '/boutique': typeof BoutiqueRoute
@@ -179,6 +187,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
+  '/afterclass': typeof AfterclassRoute
   '/bienvenue': typeof BienvenueRoute
   '/billets': typeof BilletsRoute
   '/boutique': typeof BoutiqueRoute
@@ -203,6 +212,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/admin'
+    | '/afterclass'
     | '/bienvenue'
     | '/billets'
     | '/boutique'
@@ -225,6 +235,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/admin'
+    | '/afterclass'
     | '/bienvenue'
     | '/billets'
     | '/boutique'
@@ -247,6 +258,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/admin'
+    | '/afterclass'
     | '/bienvenue'
     | '/billets'
     | '/boutique'
@@ -270,6 +282,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AdminRoute: typeof AdminRoute
+  AfterclassRoute: typeof AfterclassRoute
   BienvenueRoute: typeof BienvenueRoute
   BilletsRoute: typeof BilletsRoute
   BoutiqueRoute: typeof BoutiqueRoute
@@ -304,6 +317,13 @@ declare module '@tanstack/react-router' {
       path: '/admin'
       fullPath: '/admin'
       preLoaderRoute: typeof AdminRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/afterclass': {
+      id: '/afterclass'
+      path: '/afterclass'
+      fullPath: '/afterclass'
+      preLoaderRoute: typeof AfterclassRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/bienvenue': {
@@ -438,6 +458,7 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AdminRoute: AdminRoute,
+  AfterclassRoute: AfterclassRoute,
   BienvenueRoute: BienvenueRoute,
   BilletsRoute: BilletsRoute,
   BoutiqueRoute: BoutiqueRoute,
