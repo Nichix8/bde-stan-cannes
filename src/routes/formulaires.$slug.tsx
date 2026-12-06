@@ -21,9 +21,9 @@ export const Route = createFileRoute("/formulaires/$slug")({
     return {
       meta: [
         { title: `${t} · BDE Stan Cannes` },
-        { name: "description", content: "Formulaire du BDE Stanislas Cannes, sans connexion." },
+        { name: "description", content: "Formulaire rapide du BDE Stanislas Cannes, sans connexion." },
         { property: "og:title", content: t },
-        { property: "og:description", content: "Formulaire du BDE Stanislas Cannes, sans connexion." },
+        { property: "og:description", content: "Formulaire rapide du BDE Stanislas Cannes, sans connexion." },
         { property: "og:type", content: "website" },
         { name: "twitter:card", content: "summary" },
       ],
@@ -48,8 +48,8 @@ function DirectFormPage() {
         {isPull ? <PullPromoForm /> : isOlympiades ? (
           <div className="space-y-6 py-10">
             <h1 className="font-heading text-4xl sm:text-5xl">Les Olympiades 2A sont terminées</h1>
-            <p className="text-lg text-muted-foreground">Ce formulaire est fermé. Les résultats restent disponibles sur la page Événements.</p>
-            <Link to="/evenements" hash="olympiades-resultats" className="press inline-flex h-12 items-center rounded-md bg-foreground px-6 text-base font-medium text-background">
+            <p className="text-lg text-muted-foreground">Ce formulaire est fermé. Merci à toutes les équipes et aux bénévoles !</p>
+            <Link to="/evenements" hash="olympiades-resultats" className="press inline-flex h-12 items-center rounded-full bg-foreground px-6 text-base font-medium text-background">
               Voir les résultats
             </Link>
           </div>
@@ -171,7 +171,7 @@ function GenericForm() {
   const intro = isCaptain
     ? "Olympiades 2A (facultatif : équipes appelées au micro sur place). Un seul formulaire par classe si vous souhaitez déclarer vos équipes à l'avance."
     : isVolunteer
-      ? "Olympiades 2A. Inscription pour l'arbitrage ou l'accueil, sans compte."
+      ? "Olympiades 2A. Aide-nous à arbitrer ou à l'accueil. Ça prend une minute, sans compte."
       : "Formulaire rapide du BDE Stanislas Cannes, sans compte.";
   const filiereLabel = filiere;
   const sportLabel = SPORTS_META.find((sp) => sp.code === sport)?.label ?? sport;
@@ -190,7 +190,7 @@ function GenericForm() {
                   ? `Rendez-vous à 13h30 au Complexe Sportif Stanislas pour le brief (fin impérative à 19h00). Poste : ${choice1}.`
                   : "Le BDE a bien reçu ta réponse."}
             </p>
-            <Link to="/evenements" className="press inline-flex h-12 items-center rounded-md bg-foreground px-6 text-base font-medium text-background">
+            <Link to="/evenements" className="press inline-flex h-12 items-center rounded-full bg-foreground px-6 text-base font-medium text-background">
               Voir les Olympiades
             </Link>
           </div>
@@ -265,7 +265,7 @@ function GenericForm() {
               )}
 
               <button type="submit" disabled={submitting}
-                className="press h-14 w-full rounded-md bg-foreground px-6 text-lg font-medium text-background disabled:opacity-50">
+                className="press h-14 w-full rounded-full bg-foreground px-6 text-lg font-medium text-background disabled:opacity-50">
                 {submitting ? "Envoi…" : isCaptain ? "Inscrire mon équipe" : isVolunteer ? "Je m'inscris" : "Envoyer"}
               </button>
             </form>

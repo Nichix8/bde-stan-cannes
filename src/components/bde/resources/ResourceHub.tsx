@@ -1,6 +1,11 @@
 import { useState } from "react";
-import { Download } from "lucide-react";
+import { Download, Upload } from "lucide-react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useResources } from "@/hooks/use-bde-data";
 import { subjects, tracks, type Resource, type Subject, type Track } from "@/lib/bde-modules-mock";
@@ -53,6 +58,41 @@ export function ResourceFilters({
   );
 }
 
+function ShareDialog() {
+  const [open, setOpen] = useState(false);
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
+        <Button variant="outline" className="press rounded-full"><Upload /> Partager un document</Button>
+      </DialogTrigger>
+      <DialogContent>
+        <DialogHeader><DialogTitle>Partager un document</DialogTitle></DialogHeader>
+        <form
+          className="space-y-4"
+          onSubmit={(e) => {
+            e.preventDefault();
+            setOpen(false);
+            toast.info("Le partage de documents arrive bientôt : envoie-le au BDE en attendant.");
+          }}
+        >
+          <div className="space-y-1.5"><Label htmlFor="file">Fichier</Label><Input id="file" type="file" required /></div>
+          <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-1.5"><Label>Filière</Label>
+              <Select required><SelectTrigger><SelectValue placeholder="Choisir" /></SelectTrigger>
+                <SelectContent>{tracks.map((t) => <SelectItem key={t} value={t}>{t}</SelectItem>)}</SelectContent></Select>
+            </div>
+            <div className="space-y-1.5"><Label>Matière</Label>
+              <Select required><SelectTrigger><SelectValue placeholder="Choisir" /></SelectTrigger>
+                <SelectContent>{subjects.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent></Select>
+            </div>
+          </div>
+          <DialogFooter><Button type="submit">Envoyer</Button></DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 export function ResourceList({ resources }: { resources: Resource[] }) {
   return (
     <div className="border-y border-border">
@@ -82,20 +122,23 @@ export function ResourceHub() {
   const filtered = data.filter((r) => (!track || r.track === track) && (!subject || r.subject === subject));
   return (
     <div className="space-y-12">
-      <ResourceFilters track={track} subject={subject} onTrack={setTrack} onSubject={setSubject} />
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <ResourceFilters track={track} subject={subject} onTrack={setTrack} onSubject={setSubject} />
+        <ShareDialog />
+      </div>
       {(!track || track === "MPSI") && (!subject || subject === ("Mathématiques" as Subject)) ? (
         <a
           href="https://foroagora.org/maths"
           target="_blank"
           rel="noreferrer"
-          className="group flex flex-wrap items-baseline justify-between gap-4 border-y border-border py-6"
+          className="press group flex flex-wrap items-end justify-between gap-6 rounded-xl bg-foreground px-8 py-10 text-background"
         >
           <div>
-            <p className="text-sm text-muted-foreground">MPSI · Mathématiques</p>
-            <p className="mt-1 font-heading text-3xl font-semibold tracking-tight group-hover:underline">Foro Agora Maths</p>
-            <p className="mt-1 max-w-[50ch] text-sm text-muted-foreground">Exercices et cours de mathématiques pour la MPSI.</p>
+            <p className="text-sm opacity-70">MPSI · Mathématiques</p>
+            <p className="mt-2 text-3xl font-semibold tracking-tight">Foro Agora Maths</p>
+            <p className="mt-2 max-w-[50ch] opacity-80">Exercices, cours et entraide en mathématiques pour la MPSI.</p>
           </div>
-          <span className="text-sm font-medium underline underline-offset-4">foroagora.org/maths</span>
+          <span className="text-sm font-medium underline underline-offset-4 transition-transform group-hover:translate-x-0.5">foroagora.org/maths ↗</span>
         </a>
       ) : null}
       <ResourceList resources={filtered} />

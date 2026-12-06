@@ -106,7 +106,7 @@ function Onboarding() {
     const isApprovedNow = match.matched || serverMatched || access === "approved";
     toast.success(
       match.matched || serverMatched
-        ? `Compte reconnu (${serverTrack}${serverAdherent ? " · Adhérent BDE" : ""}) — accès activé.`
+        ? `Compte reconnu (${serverTrack}${serverAdherent ? " · Adhérent BDE" : ""}) — accès activé !`
         : "Profil enregistré."
     );
     void navigate({ to: (isApprovedNow ? (redirectTo ?? "/evenements") : "/en-attente") as any });

@@ -58,7 +58,7 @@ export function RadarChartWidget() {
             <XAxis dataKey="week" tick={{ fontSize: 11, fill: "var(--muted-foreground)" }} />
             <YAxis domain={[1, 5]} ticks={[1, 2, 3, 4, 5]} tick={{ fontSize: 11, fill: "var(--muted-foreground)" }} />
             <Tooltip />
-            <Line type="monotone" dataKey="score" name="Moyenne" stroke="var(--foreground)" strokeWidth={2} dot={{ r: 3 }} />
+            <Line type="monotone" dataKey="score" name="Moyenne" stroke="var(--accent)" strokeWidth={2} dot={{ r: 3 }} />
           </LineChart>
         </ResponsiveContainer>
       </div>

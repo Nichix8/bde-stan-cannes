@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
-import { ArrowRight, Calendar, MapPin, QrCode, Ticket } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { ArrowRight, Calendar, MapPin, QrCode, Sparkles, Ticket } from "lucide-react";
 import { toast } from "sonner";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -22,20 +22,20 @@ export const Route = createFileRoute("/")({
   staticData: { sitemap: true },
   head: () => ({
     meta: [
-      { title: "After-Class du 17 décembre · BDE Stanislas Cannes" },
+      { title: "BDE Stan Cannes · After-Class Bal Masqué, Billetterie & Vie Étudiante" },
       {
         name: "description",
         content:
-          "Événements, billetterie, votes, ressources et formulaires du BDE de Stanislas Cannes.",
+          "Espace officiel des étudiants de Stanislas Cannes : After-Class du 17 décembre (Bal Masqué), billets QR, Olympiades 2A, votes et ressources.",
       },
       {
         property: "og:title",
-        content: "After-Class du 17 décembre · BDE Stanislas Cannes",
+        content: "BDE Stan Cannes · After-Class Bal Masqué (17 décembre)",
       },
       {
         property: "og:description",
         content:
-          "After-Class Bal Masqué, résultats des Olympiades 2A, votes et formulaires.",
+          "Réserve ta place et récupère ton billet QR pour l'After-Class Bal Masqué du 17 décembre.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -75,9 +75,10 @@ function AfterclassCountdown({ targetIso }: { targetIso: string }) {
 
   if (parts?.isLive) {
     return (
-      <p className="text-sm font-semibold text-foreground">
+      <div className="inline-flex items-center gap-2 rounded-2xl border border-primary/30 bg-primary/10 px-4 py-3 text-sm font-semibold text-primary">
+        <span className="size-2 animate-pulse rounded-full bg-primary" />
         Ce soir · Présente ton billet QR à l'entrée
-      </p>
+      </div>
     );
   }
 
@@ -93,9 +94,9 @@ function AfterclassCountdown({ targetIso }: { targetIso: string }) {
       {units.map((u) => (
         <div
           key={u.label}
-          className="rounded-md border border-border/80 bg-card px-3 py-3 text-center sm:px-4 sm:py-4"
+          className="rounded-2xl border border-border/80 bg-card px-3 py-3 text-center sm:px-4 sm:py-4"
         >
-          <div className="font-heading text-2xl font-semibold tabular-nums tracking-tight text-foreground sm:text-3xl">
+          <div className="font-heading text-2xl font-bold tabular-nums tracking-tight text-foreground sm:text-4xl">
             {u.value}
           </div>
           <div className="mt-1 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
@@ -154,7 +155,7 @@ function BentoDashboard() {
     { score: 2, label: "Difficile" },
     { score: 3, label: "Moyen" },
     { score: 4, label: "Bien" },
-    { score: 5, label: "Très bien" },
+    { score: 5, label: "Top" },
   ];
 
   return (
@@ -164,12 +165,18 @@ function BentoDashboard() {
         <div className="mx-auto max-w-7xl px-4 pb-12 pt-10 sm:px-6 sm:pb-16 sm:pt-14 lg:px-8">
           <div className="reveal grid gap-8 lg:grid-cols-12 lg:items-center">
             <div className="lg:col-span-7">
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
-                <span className="workspace-kicker text-foreground">Prochain événement</span>
-                <span>{formatEventDate(targetStartsAt)}</span>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary/[0.06] px-3 py-1 text-xs font-semibold text-primary">
+                  <Sparkles className="size-3.5" />
+                  {AFTERCLASS_BAL_MASQUE_META.themeBadge}
+                </span>
+                <span className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-3 py-1 text-xs font-medium text-muted-foreground">
+                  <span className="size-1.5 rounded-full bg-primary" />
+                  {formatEventDate(targetStartsAt)}
+                </span>
               </div>
 
-              <h1 className="mt-4 text-balance font-heading text-4xl font-semibold leading-[1.04] tracking-[-0.03em] text-foreground sm:text-5xl">
+              <h1 className="mt-4 text-balance font-heading text-4xl font-bold leading-[1.04] tracking-[-0.03em] text-foreground sm:text-6xl">
                 {eventTitle}
               </h1>
 
@@ -183,17 +190,17 @@ function BentoDashboard() {
                   {eventLocation}
                 </span>
                 <span aria-hidden="true">·</span>
-                <span>Tarif selon le statut d'adhésion</span>
+                <span>Tarif Adhérent & Non-adhérent automatique</span>
               </p>
 
               <div className="mt-6 flex flex-wrap items-center gap-2.5">
-                <Button asChild size="lg" className="press rounded-md px-5">
+                <Button asChild size="lg" className="press rounded-full px-5">
                   <Link to="/evenements">
                     <Ticket className="mr-1 size-4" />
                     Prendre ma place <ArrowRight className="ml-1 size-4" />
                   </Link>
                 </Button>
-                <Button asChild variant="outline" size="lg" className="press rounded-md bg-card px-4">
+                <Button asChild variant="outline" size="lg" className="press rounded-full bg-card px-4">
                   <Link to="/billets">
                     <QrCode className="mr-1.5 size-4" />
                     Mon billet QR
@@ -210,7 +217,7 @@ function BentoDashboard() {
                   }}
                   variant="ghost"
                   size="icon"
-                  className="press size-10 rounded-md border border-border bg-card text-muted-foreground hover:text-foreground"
+                  className="press size-10 rounded-full border border-border bg-card text-muted-foreground hover:text-foreground"
                   aria-label="Télécharger le calendrier (.ics)"
                   title="Ajouter l'After-Class au calendrier (.ics)"
                 >
@@ -220,14 +227,14 @@ function BentoDashboard() {
             </div>
 
             <div className="lg:col-span-5">
-              <div className="rounded-lg border border-border/80 bg-muted/30 p-4 sm:p-5">
+              <div className="rounded-2xl border border-border/80 bg-muted/30 p-4 sm:p-5">
                 <div className="mb-3 flex items-center justify-between text-xs">
-                  <span className="workspace-kicker text-muted-foreground">Compte à rebours</span>
-                  <span className="font-mono-meta text-muted-foreground">17 décembre · 20 h</span>
+                  <span className="workspace-kicker text-muted-foreground">Compte à rebours · 17 décembre</span>
+                  <span className="font-mono-meta text-primary">Bal Masqué</span>
                 </div>
                 <AfterclassCountdown targetIso={targetStartsAt} />
                 <p className="mt-3 text-xs text-muted-foreground">
-                  Un compte validé est nécessaire. Le billet QR est nominatif.
+                  1 compte Stanislas = 1 billet QR nominatif. Connecte-toi pour voir automatiquement ton tarif.
                 </p>
               </div>
             </div>
@@ -247,7 +254,7 @@ function BentoDashboard() {
               {OLYMPIADES_2A_FINAL.rows.map((r) => (
                 <li
                   key={r.team}
-                  className={`rounded-lg border px-3 py-3.5 text-center transition-colors ${
+                  className={`rounded-2xl border px-3 py-3.5 text-center transition-colors ${
                     r.rank === 1
                       ? "border-primary/40 bg-primary/[0.04]"
                       : "border-border/80 bg-card"
@@ -269,9 +276,9 @@ function BentoDashboard() {
 
       <section className="border-b border-border/80 bg-muted/40">
         <div className="mx-auto grid max-w-7xl gap-6 px-4 py-10 sm:px-6 sm:py-14 lg:grid-cols-12 lg:px-8">
-          <div id="sondages" className="reveal scroll-mt-24 rounded-lg border border-border/80 bg-card p-6 lg:col-span-7">
+          <div id="sondages" className="reveal scroll-mt-24 rounded-2xl border border-border/80 bg-card p-6 lg:col-span-7">
             <div className="flex items-baseline justify-between">
-              <h2 className="text-xl font-semibold tracking-tight sm:text-2xl">Vote en cours</h2>
+              <h2 className="text-xl font-semibold tracking-tight sm:text-2xl">Le vote du moment</h2>
               <Link to="/votes" className="text-xs font-medium text-primary hover:underline">
                 Tous les votes →
               </Link>
@@ -281,13 +288,13 @@ function BentoDashboard() {
             </div>
           </div>
 
-          <div className="reveal flex flex-col justify-between rounded-lg border border-border/80 bg-card p-6 lg:col-span-5" style={{ animationDelay: "60ms" }}>
+          <div className="reveal flex flex-col justify-between rounded-2xl border border-border/80 bg-card p-6 lg:col-span-5" style={{ animationDelay: "60ms" }}>
             <div>
               <div className="flex items-baseline justify-between">
-                <h2 className="text-xl font-semibold tracking-tight sm:text-2xl">Note de la semaine</h2>
+                <h2 className="text-xl font-semibold tracking-tight sm:text-2xl">Ta semaine ?</h2>
                 {averageScore !== null ? (
-                  <span className="font-mono-meta rounded-md bg-muted px-2.5 py-0.5 text-xs tabular-nums text-muted-foreground">
-                    Moyenne {averageScore}/5
+                  <span className="font-mono-meta rounded-full bg-muted px-2.5 py-0.5 text-xs tabular-nums text-muted-foreground">
+                    Moy. {averageScore}/5
                   </span>
                 ) : null}
               </div>
@@ -317,7 +324,7 @@ function BentoDashboard() {
               })}
             </div>
             {submitted ? (
-              <p className="mt-3 text-xs font-medium text-foreground">Réponse enregistrée pour cette semaine.</p>
+              <p className="mt-3 text-xs font-medium text-primary">Merci, c'est noté pour cette semaine.</p>
             ) : null}
           </div>
         </div>
@@ -332,6 +339,7 @@ function AgendaSection() {
       date: "17 déc.",
       day: "Jeudi · Thème : Bal Masqué",
       title: "After-Class #2 — Bal Masqué",
+      desc: "Soirée de fin du premier semestre avant les vacances de Noël. Réservation et billet QR en ligne.",
       active: true,
       badge: "Billetterie ouverte",
       href: "/evenements",
@@ -340,6 +348,7 @@ function AgendaSection() {
       date: "Nov–Déc",
       day: "Boutique",
       title: "Pulls de Promo 2026–2027",
+      desc: "Taille, couleur et mot au dos, en ligne.",
       active: true,
       badge: "Commander",
       href: "/formulaires/pull-promo",
@@ -348,6 +357,7 @@ function AgendaSection() {
       date: "Jan–Mars",
       day: "Semestre 2",
       title: "J-100 Concours, SDE & Olympiades 1A",
+      desc: "Goûter J-100 (3 janv.), Soirée Des Étoiles (13-27 janv.) et Olympiades 1A (20 mars).",
       active: false,
       badge: "Calendrier 26–27",
       href: "/evenements",
@@ -368,7 +378,7 @@ function AgendaSection() {
             <Link
               key={m.title}
               to={m.href}
-              className={`group flex flex-col justify-between rounded-lg border p-5 transition-colors hover:border-primary/40 ${
+              className={`group flex flex-col justify-between rounded-2xl border p-5 transition-colors hover:border-primary/40 ${
                 m.active ? "border-primary/35 bg-primary/[0.03]" : "border-border/80 bg-card"
               }`}
             >
@@ -378,7 +388,7 @@ function AgendaSection() {
                     {m.date}
                   </span>
                   <span
-                    className={`rounded-md px-2.5 py-0.5 text-[11px] font-medium ${
+                    className={`rounded-full px-2.5 py-0.5 text-[11px] font-medium ${
                       m.active ? "bg-primary/15 text-primary" : "bg-muted text-muted-foreground"
                     }`}
                   >

@@ -15,8 +15,3 @@
 - [x] Admin split into tabs
 - [x] New /stats page with real aggregated data
 - [ ] Visual check of Admin signed in (no test session available in sandbox)
-
-## Dec 2026 — content and visual cleanup
-- [x] Remove decorative emoji-like icons and promotional filler
-- [x] Remove the non-functional resource upload dialog
-- [x] Verify public pages, existing tests, and production build

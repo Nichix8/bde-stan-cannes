@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
-import { CheckCircle2, Clock, MapPin, QrCode, Users } from "lucide-react";
+import { CheckCircle2, Clock, MapPin, QrCode, Sparkles, Users } from "lucide-react";
 import { ModuleShell } from "@/components/bde/ModuleShell";
 import { FinalResults } from "@/components/bde/olympiades/FinalResults";
 import { Button } from "@/components/ui/button";
@@ -90,7 +90,7 @@ function EventsPage() {
     const { error } = await db.rpc("reserve_ticket", { _tier: tierId });
     setBusy(null);
     if (error) return void toast.error(ticketError(error.message));
-    toast.success("Place réservée. Ta réservation et ton QR sont dans « Mes billets ».");
+    toast.success("Place réservée ! Retrouve ta réservation et ton QR dans « Mes billets ».");
     qc.invalidateQueries({ queryKey: ["events"] });
     qc.invalidateQueries({ queryKey: ["my_tickets"] });
     qc.invalidateQueries({ queryKey: ["my_tickets_full"] });
@@ -115,17 +115,17 @@ function EventsPage() {
   return (
     <ModuleShell
       title="Événements & Billetterie"
-      intro="Réservation pour l'After-Class du 17 décembre. Le tarif affiché dépend de ton statut d'adhérent."
+      intro="Réserve ta place en un clic pour l'After-Class du 17 décembre. Ton tarif (Adhérent ou Non-adhérent) est appliqué automatiquement."
       aside={
         session ? (
-          <Button asChild variant="outline" className="press rounded-md">
+          <Button asChild variant="outline" className="press rounded-full">
             <Link to="/billets">
               <QrCode className="mr-1.5 size-4" />
               Mes billets QR
             </Link>
           </Button>
         ) : (
-          <Button asChild className="press rounded-md">
+          <Button asChild className="press rounded-full">
             <Link to="/connexion" search={{ redirect: "/evenements" }}>
               Se connecter
             </Link>
@@ -135,10 +135,10 @@ function EventsPage() {
     >
       {/* 1. Billetterie Soirées (After-Class 17 Décembre — Bal Masqué en tête de page) */}
       <section id="afterclass" className="mb-16">
-        <div className="mb-6 grid gap-3 rounded-lg border border-border/80 bg-muted/30 p-4 sm:grid-cols-3 sm:p-5">
+        <div className="mb-6 grid gap-3 rounded-2xl border border-border/80 bg-muted/30 p-4 sm:grid-cols-3 sm:p-5">
           {AFTERCLASS_BAL_MASQUE_META.steps.map((s) => (
             <div key={s.step} className="flex items-start gap-3">
-              <span className="inline-flex size-6 shrink-0 items-center justify-center rounded-md bg-primary/15 font-mono-meta text-xs font-bold text-primary">
+              <span className="inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-primary/15 font-mono-meta text-xs font-bold text-primary">
                 {s.step}
               </span>
               <div>
@@ -158,13 +158,13 @@ function EventsPage() {
               </strong>
               {profile?.class_track ? ` (${profile.class_track})` : ""}
             </span>
-            <span className="rounded-md bg-primary/15 px-3 py-0.5 text-xs font-semibold text-primary">
+            <span className="rounded-full bg-primary/15 px-3 py-0.5 text-xs font-semibold text-primary">
               {isAdherent ? "Statut : Adhérent BDE · Tarif réduit activé" : "Statut : Non-adhérent · Tarif standard"}
             </span>
           </div>
         ) : null}
 
-        {isLoading ? <div className="h-48 animate-pulse rounded-lg bg-muted" /> : null}
+        {isLoading ? <div className="h-48 animate-pulse rounded-2xl bg-muted" /> : null}
         {error ? (
           <p className="rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">
             Impossible de charger les événements. Rafraîchis la page.
@@ -189,13 +189,14 @@ function EventsPage() {
             return (
               <article
                 key={ev.id}
-                className="rounded-lg border border-border/80 bg-card p-6 shadow-2xs sm:p-8"
+                className="rounded-2xl border border-border/80 bg-card p-6 shadow-2xs sm:p-8"
               >
                 <div className="grid gap-8 lg:grid-cols-12">
                   <div className="lg:col-span-5">
                     <div className="flex flex-wrap items-center gap-2">
                       {isBalMasque ? (
-                        <span className="workspace-kicker text-foreground">
+                        <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
+                          <Sparkles className="size-3.5" />
                           {AFTERCLASS_BAL_MASQUE_META.themeBadge}
                         </span>
                       ) : null}
@@ -232,7 +233,7 @@ function EventsPage() {
 
                   <div className="lg:col-span-7">
                     {myTicket ? (
-                      <div className="rounded-lg border border-primary/30 bg-primary/[0.04] p-5 sm:p-6">
+                      <div className="rounded-2xl border border-primary/30 bg-primary/[0.04] p-5 sm:p-6">
                         <div className="flex flex-wrap items-start justify-between gap-3">
                           <div>
                             <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-primary">
@@ -253,9 +254,9 @@ function EventsPage() {
                         {myTicket.status === "paid" ? (
                           <div className="mt-4 space-y-3">
                             <p className="text-sm text-muted-foreground">
-                              Paiement confirmé. Ton billet QR personnel est actif pour le contrôle à l'entrée.
+                              Ton paiement est confirmé ! Ton billet QR personnel est actif et prêt pour le contrôle à l'entrée.
                             </p>
-                            <Button asChild size="lg" className="press rounded-md">
+                            <Button asChild size="lg" className="press rounded-full">
                               <Link to="/billets">
                                 <QrCode className="mr-1.5 size-4" />
                                 Ouvrir mon QR code
@@ -265,7 +266,7 @@ function EventsPage() {
                         ) : myTicket.status === "reserved" ? (
                           <div className="mt-4 space-y-3">
                             <p className="text-sm text-muted-foreground">
-                              Ta place est réservée à ton nom. Après validation du règlement par le BDE, ton QR code sera disponible dans{" "}
+                              Ta place est réservée à ton nom. Dès que ton règlement est validé par le BDE, ton QR code s'activera automatiquement dans{" "}
                               <Link to="/billets" className="font-medium text-foreground underline">
                                 Mes billets
                               </Link>
@@ -295,12 +296,12 @@ function EventsPage() {
                       <div className="space-y-4">
                         <div className="rounded-xl border border-border bg-muted/40 p-4 text-sm">
                           <p className="font-medium text-foreground">
-                            Connecte-toi avec ton compte Stanislas pour réserver
+                            Connecte-toi avec ton compte Stanislas pour réserver en 1 clic
                           </p>
                           <p className="mt-1 text-muted-foreground">
-                            Le tarif correspond au statut d'adhérent associé à ton nom et ton prénom.
+                            Ton statut (Adhérent BDE ou Non-adhérent) est reconnu automatiquement avec ton nom et prénom.
                           </p>
-                          <Button asChild className="mt-3 rounded-md">
+                          <Button asChild className="mt-3 rounded-full">
                             <Link to="/connexion" search={{ redirect: "/evenements" }}>
                               Se connecter / Créer mon compte
                             </Link>
@@ -324,7 +325,7 @@ function EventsPage() {
                       <div className="rounded-xl border border-border bg-muted/50 p-5 text-sm">
                         <p className="font-semibold text-foreground">Vérification de ton profil élève</p>
                         <p className="mt-1 text-muted-foreground">
-                          Renseigne ton prénom et ton nom officiels pour faire vérifier ton compte.
+                          Assure-toi d'avoir renseigné ton vrai prénom et nom sur ta fiche pour débloquer la réservation immédiate.
                         </p>
                         <Button asChild size="sm" className="mt-3">
                           <Link to="/bienvenue" search={{ redirect: "/evenements" }}>
@@ -355,7 +356,7 @@ function EventsPage() {
                                     {formatPrice(t.price_cents)}
                                   </span>
                                   {av.open ? (
-                                    <span className="rounded-md bg-primary/15 px-2.5 py-0.5 text-[11px] font-semibold text-primary">
+                                    <span className="rounded-full bg-primary/15 px-2.5 py-0.5 text-[11px] font-semibold text-primary">
                                       Ton tarif
                                     </span>
                                   ) : null}
@@ -373,7 +374,7 @@ function EventsPage() {
                               </div>
                               <Button
                                 size="default"
-                                className="rounded-md px-5"
+                                className="rounded-full px-5"
                                 variant={av.open ? "default" : "outline"}
                                 disabled={!av.open || busy === t.id}
                                 onClick={() => reserve(t.id)}

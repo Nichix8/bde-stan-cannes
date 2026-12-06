@@ -136,7 +136,7 @@ export function tierAvailability(
 const ERRORS: Record<string, string> = {
   NOT_APPROVED: "Ton compte doit être validé par le BDE.",
   ADHERENT_ONLY: "Ce tarif est réservé aux adhérents BDE.",
-  USE_ADHERENT_TIER: "Tu es adhérent BDE : sélectionne le tarif Adhérent.",
+  USE_ADHERENT_TIER: "Tu es adhérent BDE : sélectionne le tarif Adhérent !",
   EVENT_FULL: "L'événement est complet.",
   TIER_FULL: "Ce tarif est épuisé.",
   TIER_CLOSED: "Les ventes de ce tarif sont closes.",

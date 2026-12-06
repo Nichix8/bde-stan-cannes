@@ -107,7 +107,7 @@ function CreatePostDialog({ defaultAnonymous = false }: { defaultAnonymous?: boo
         toast.success(anonymous ? "Message anonyme publié." : "Message publié.");
         qc.invalidateQueries({ queryKey: ["forum_posts"] });
       } else {
-        throw new Error("Le forum est momentanément indisponible.");
+        toast.info("Message simulé (configure Supabase pour persister en ligne).");
       }
       setContent("");
       setOpen(false);
@@ -136,7 +136,7 @@ function CreatePostDialog({ defaultAnonymous = false }: { defaultAnonymous?: boo
               id="post-content"
               required
               rows={4}
-              placeholder="Écris ta question, ta remarque ou ton annonce."
+              placeholder="Partage une question, une remarque ou une annonce..."
               value={content}
               onChange={(e) => setContent(e.target.value)}
               className="rounded-xl"

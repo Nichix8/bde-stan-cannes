@@ -58,7 +58,7 @@ function ShopPage() {
   });
 
   return (
-    <ModuleShell title="Sweat BDE" intro="Choisis ta taille et le texte au dos. Le paiement se règle auprès du BDE.">
+    <ModuleShell title="Sweat BDE" intro="Choisis ta taille et ton surnom au dos. Le paiement se règle auprès du BDE ; ta commande avance ensuite étape par étape.">
       {isLoading ? <p className="text-sm text-muted-foreground">Chargement…</p> : null}
       {!isLoading && !products.length ? (
         <p className="rounded-xl bg-muted/60 px-6 py-10 text-muted-foreground">Les commandes ne sont pas encore ouvertes.</p>
