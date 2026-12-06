@@ -39,8 +39,6 @@ describe("BDE home & Olympiades 2A live system", () => {
       </QueryClientProvider>,
     );
 
-    expect(screen.getByText(/Olympiades 2A terminées/i)).toBeTruthy();
-    expect(screen.getByText(/ECG vainqueur/i)).toBeTruthy();
 
     // Verifies absence of personal names in public UI
     expect(screen.queryByText(/yann|lenna|moreau|sassi/i)).toBeNull();

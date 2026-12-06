@@ -1,3 +1,4 @@
+import { createPortal } from "react-dom";
 import { Link, useRouter } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import {
@@ -174,8 +175,8 @@ export function SiteHeader() {
         </CommandList>
       </CommandDialog>
 
-      {open ? (
-        <div id="mobile-menu" className="fixed inset-0 z-50 bg-background lg:hidden" role="dialog" aria-modal="true" aria-label="Menu">
+      {open && typeof document !== "undefined" ? createPortal(
+        <div id="mobile-menu" className="fixed inset-0 z-50 overflow-y-auto bg-background lg:hidden" role="dialog" aria-modal="true" aria-label="Menu">
           <div className="flex h-14 items-center justify-between border-b border-border px-4">
             <BdeLogo className="h-7 w-auto max-w-[150px]" />
             <button
@@ -204,7 +205,8 @@ export function SiteHeader() {
               ))}
             </ul>
           </nav>
-        </div>
+        </div>,
+        document.body,
       ) : null}
     </header>
   );

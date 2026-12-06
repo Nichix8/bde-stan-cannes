@@ -1,3 +1,4 @@
+import { isMinor } from "@/lib/minor";
 import { useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -40,6 +41,7 @@ type P = {
   last_name: string | null;
   class_track: string | null;
   adhesion_status?: boolean | null;
+  age?: number | null;
 };
 
 type RosterEntry = {
@@ -61,7 +63,7 @@ function useProfiles() {
     queryFn: async () => {
       const { data, error } = await db
         .from("profiles")
-        .select("id,email,first_name,last_name,class_track,adhesion_status");
+        .select("id,email,first_name,last_name,class_track,adhesion_status,age");
       if (error) throw error;
       return new Map((data ?? []).map((p: P) => [p.id, p]));
     },
@@ -919,9 +921,10 @@ function EventBlock({
               {filteredTickets.map((t) => {
                 const p = profiles?.get(t.user_id);
                 return (
-                  <TableRow key={t.id}>
+                  <TableRow key={t.id} className={isMinor(p?.age) ? "bg-yellow-100 dark:bg-yellow-400/20" : ""}>
                     <TableCell className="font-medium">
-                      {fullName(p)}
+                      <span className={isMinor(p?.age) ? "rounded bg-yellow-300 px-1.5 text-slate-950" : ""}>{fullName(p)}</span>
+                      {isMinor(p?.age) ? <span className="ml-2 text-[10px] font-bold uppercase text-yellow-700">Mineur {p?.age}</span> : null}
                       {p?.adhesion_status ? (
                         <span className="ml-2 rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-semibold text-primary">
                           Adhérent

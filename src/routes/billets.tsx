@@ -2,6 +2,7 @@ import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";
 import QRCode from "qrcode";
+import { playClick } from "@/lib/minor";
 import { toast } from "sonner";
 import { CheckCircle2, Clock, Maximize2, RefreshCw, ShieldCheck, WifiOff } from "lucide-react";
 import { ModuleShell } from "@/components/bde/ModuleShell";
@@ -72,8 +73,35 @@ function TicketsPage() {
       if (error) throw error;
       return data ?? [];
     },
-    refetchInterval: 15_000,
+    refetchInterval: 5_000,
   });
+
+  // Live "scanned" confirmation: realtime push, with the 5s poll as fallback.
+  const [scannedAt, setScannedAt] = useState<string | null>(null);
+  const prevStatus = useRef<Map<string, string>>(new Map());
+  useEffect(() => {
+    for (const t of data) {
+      const before = prevStatus.current.get(t.id);
+      if (before && before !== "used" && t.status === "used") {
+        setScannedAt(t.used_at ?? new Date().toISOString());
+        playClick();
+        navigator.vibrate?.([60, 40, 120]);
+      }
+      prevStatus.current.set(t.id, t.status);
+    }
+  }, [data]);
+  useEffect(() => {
+    if (!session) return;
+    const ch = db
+      .channel(`my-tickets-${session.user.id}`)
+      .on(
+        "postgres_changes",
+        { event: "UPDATE", schema: "public", table: "tickets", filter: `user_id=eq.${session.user.id}` },
+        () => void qc.invalidateQueries({ queryKey: ["my_tickets_full"] }),
+      )
+      .subscribe();
+    return () => void db.removeChannel(ch);
+  }, [session, qc]);
 
   async function cancel(id: string) {
     const { error } = await db.from("tickets").update({ status: "cancelled" }).eq("id", id);
@@ -102,6 +130,19 @@ function TicketsPage() {
         </Button>
       }
     >
+      {scannedAt ? (
+        <button
+          type="button"
+          onClick={() => setScannedAt(null)}
+          className="fixed inset-0 z-[60] flex flex-col items-center justify-center gap-3 bg-emerald-500 p-6 text-center text-white"
+          aria-label="Fermer"
+        >
+          <ShieldCheck className="size-20" />
+          <span className="font-display text-4xl font-bold">Billet scanné avec succès</span>
+          <span className="font-mono-meta text-lg">{new Date(scannedAt).toLocaleTimeString("fr-FR")}</span>
+          <span className="text-sm opacity-90">Bonne soirée !</span>
+        </button>
+      ) : null}
       {isLoading ? (
         <div className="grid gap-5 md:grid-cols-2">
           <div className="h-80 animate-pulse rounded-2xl bg-muted" />

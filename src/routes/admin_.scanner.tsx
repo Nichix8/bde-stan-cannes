@@ -14,6 +14,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { toast } from "sonner";
+import { isMinor, playClick } from "@/lib/minor";
 import { SiteFooter, SiteHeader } from "@/components/bde/SiteHeader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -56,6 +57,8 @@ type ScanResult = {
   event?: string;
   event_id?: string;
   used_at?: string;
+  age?: number | null;
+  gender?: string | null;
 };
 
 type RecentScan = ScanResult & { id: string; at: string };
@@ -66,6 +69,7 @@ type ProfileSummary = {
   first_name: string | null;
   last_name: string | null;
   class_track: string | null;
+  age: number | null;
 };
 
 const VIEW: Record<ScanResult["result"], { title: string; tone: string; badge: string }> = {
@@ -146,6 +150,8 @@ function playFeedbackTone(kind: ScanResult["result"], enabled: boolean) {
 function ScannerPage() {
   const qc = useQueryClient();
   const [result, setResult] = useState<ScanResult | null>(null);
+  const [overlay, setOverlay] = useState<ScanResult | null>(null);
+  const overlayTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [history, setHistory] = useState<RecentScan[]>([]);
   const [sessionCount, setSessionCount] = useState(0);
   const [soundOn, setSoundOn] = useState(true);
@@ -166,7 +172,7 @@ function ScannerPage() {
         db.from("events").select("*").order("starts_at", { ascending: false }),
         db.from("ticket_tiers").select("*"),
         db.from("tickets").select("*").neq("status", "cancelled"),
-        db.from("profiles").select("id,email,first_name,last_name,class_track"),
+        db.from("profiles").select("id,email,first_name,last_name,class_track,age"),
       ]);
       if (evRes.error || tierRes.error || tkRes.error || profRes.error) {
         throw evRes.error ?? tierRes.error ?? tkRes.error ?? profRes.error;
@@ -193,6 +199,10 @@ function ScannerPage() {
 
   const recordOutcome = (r: ScanResult) => {
     setResult(r);
+    setOverlay(r);
+    if (overlayTimer.current) clearTimeout(overlayTimer.current);
+    overlayTimer.current = setTimeout(() => setOverlay(null), isMinor(r.age) ? 4500 : 2500);
+    if (soundOnRef.current) playClick();
     setHistory((prev) => [
       {
         ...r,
@@ -373,6 +383,41 @@ function ScannerPage() {
               <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
                 <div className="size-52 rounded-2xl border-2 border-white/25" />
               </div>
+              {overlay ? (() => {
+                const minor = isMinor(overlay.age);
+                const ok = overlay.result === "valid";
+                const tone = ok
+                  ? minor
+                    ? "bg-yellow-400/95 text-slate-950"
+                    : "bg-emerald-500/95 text-white"
+                  : overlay.result === "expired" || overlay.result === "error"
+                    ? "bg-amber-500/95 text-slate-950"
+                    : "bg-rose-600/95 text-white";
+                return (
+                  <button
+                    type="button"
+                    onClick={() => setOverlay(null)}
+                    aria-label="Fermer le résultat"
+                    className={`absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 p-5 text-center ${tone}`}
+                  >
+                    {minor ? (
+                      <span className="rounded-md bg-slate-950 px-3 py-1 font-mono-meta text-sm font-bold uppercase tracking-wider text-yellow-300">
+                        Mineur · {overlay.age} ans
+                      </span>
+                    ) : null}
+                    <span className="font-display text-3xl font-bold tracking-tight">{VIEW[overlay.result].title}</span>
+                    {overlay.name ? (
+                      <span className={`text-2xl font-bold ${minor ? "rounded bg-yellow-200 px-2" : ""}`}>{overlay.name}</span>
+                    ) : null}
+                    <span className="text-sm font-medium opacity-90">
+                      {[overlay.class_track, overlay.age != null ? `${overlay.age} ans` : null, overlay.tier].filter(Boolean).join(" · ")}
+                    </span>
+                    {overlay.result === "used" && overlay.used_at ? (
+                      <span className="font-mono-meta text-xs">Déjà entré à {new Date(overlay.used_at).toLocaleTimeString("fr-FR")}</span>
+                    ) : null}
+                  </button>
+                );
+              })() : null}
             </div>
 
             {camError ? (
@@ -399,7 +444,7 @@ function ScannerPage() {
                   </span>
                 </div>
                 {result.name ? (
-                  <p className="mt-4 text-2xl font-bold text-white">{result.name}</p>
+                  <p className={`mt-4 text-2xl font-bold ${isMinor(result.age) ? "text-yellow-300" : "text-white"}`}>{result.name}{isMinor(result.age) ? ` · MINEUR (${result.age} ans)` : ""}</p>
                 ) : null}
                 {[result.class_track, result.tier, result.event].filter(Boolean).length ? (
                   <p className="mt-1 text-sm font-medium text-white/85">
@@ -452,8 +497,8 @@ function ScannerPage() {
                     manualMatches.map(({ tk, p, tier, full }) => (
                       <li key={tk.id} className="flex items-center justify-between gap-3 py-2.5 text-xs">
                         <div>
-                          <p className="font-semibold text-white">
-                            {full} {p?.class_track ? <span className="text-slate-400">· {p.class_track}</span> : null}
+                          <p className={`font-semibold ${isMinor(p?.age) ? "text-yellow-300" : "text-white"}`}>
+                            {full}{isMinor(p?.age) ? <span className="ml-1.5 rounded bg-yellow-400 px-1.5 text-[10px] font-bold text-slate-950">MINEUR {p?.age}</span> : null} {p?.class_track ? <span className="text-slate-400">· {p.class_track}</span> : null}
                           </p>
                           <p className="text-slate-400">
                             {tier?.name ?? "Billet"} · {TICKET_STATUS_LABEL[tk.status]}
