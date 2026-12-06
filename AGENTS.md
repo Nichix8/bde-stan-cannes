@@ -17,3 +17,4 @@
 - Public statistics come only from the `public_stats()` security-definer SQL function (docs/sql/stats.sql), which returns aggregates and suppresses groups under 5; never query personal rows for the public /stats page.
 - Pull de promo orders save to form_submissions first, then mirror to the Google Sheet via appendPullToSheet (src/lib/pull-promo.functions.ts); the DB stays the source of truth so a Sheets outage never loses an order.
 - Olympiades 2A are over: final results live in src/lib/olympiades-results.ts (copied from the BDE score sheet), and the old Olympiades form links show a closed message.
+- The student roster (class, adhesion, age, gender) syncs from the "BDE 26-27" Google Sheet via syncRosterFromSheet → admin_sync_roster (docs/sql/roster-sync.sql); the Sheet is the source of truth and Bureau members are forced adherent in SQL.

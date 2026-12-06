@@ -9,12 +9,15 @@ import { supabase } from "@/lib/supabase";
 import type { AccountStatus, Profile } from "@/lib/auth";
 import { verifyStudentInRoster } from "@/lib/student-roster";
 import { isBdeAdminMember } from "@/lib/bde-team";
+import { useServerFn } from "@tanstack/react-start";
+import { syncRosterFromSheet } from "@/lib/roster-sheet.functions";
 
 const labels: Record<AccountStatus, string> = { pending: "En attente", approved: "Validé", rejected: "Refusé" };
 
 export function AccountsManager() {
   const qc = useQueryClient();
   const [syncing, setSyncing] = useState(false);
+  const syncSheet = useServerFn(syncRosterFromSheet);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<"all" | AccountStatus>("all");
 
@@ -51,33 +54,19 @@ export function AccountsManager() {
   async function syncWithOfficialRoster() {
     if (!supabase) return;
     setSyncing(true);
-    let updatedCount = 0;
-    for (const p of data) {
-      const m = verifyStudentInRoster(p.first_name, p.last_name);
-      if (!m.matched) continue;
-      const targetStatus: AccountStatus = p.status === "rejected" ? "rejected" : "approved";
-      const targetTrack = p.class_track || m.classTrack;
-      const targetAdh = Boolean(p.adhesion_status || m.adhesionStatus);
-      if (p.status !== targetStatus || p.class_track !== targetTrack || Boolean(p.adhesion_status) !== targetAdh) {
-        const { error } = await (supabase as any)
-          .from("profiles")
-          .update({
-            status: targetStatus,
-            class_track: targetTrack,
-            adhesion_status: targetAdh,
-          })
-          .eq("id", p.id);
-        if (!error) updatedCount++;
-      }
+    try {
+      const { data: sess } = await supabase.auth.getSession();
+      const token = sess.session?.access_token;
+      if (!token) return void toast.error("Reconnecte-toi pour synchroniser.");
+      const r = await syncSheet({ data: { accessToken: token } });
+      if (!r.ok) return void toast.error(r.error);
+      toast.success(`Google Sheet synchronisé : ${r.total} élèves, ${r.adherents} adhérents, ${r.profilesMatched} compte(s) mis à jour.`);
+      qc.invalidateQueries({ queryKey: ["accounts"] });
+    } finally {
+      setSyncing(false);
     }
-    setSyncing(false);
-    qc.invalidateQueries({ queryKey: ["accounts"] });
-    toast.success(
-      updatedCount > 0
-        ? `${updatedCount} compte(s) synchronisé(s) avec la liste officielle (349 élèves).`
-        : "Tous les comptes inscrits sur la liste officielle sont déjà à jour."
-    );
   }
+
 
   const pending = data.filter((p) => p.status === "pending").length;
   const adherentsCount = data.filter((p) => p.adhesion_status || isBdeAdminMember(p.first_name, p.last_name) || verifyStudentInRoster(p.first_name, p.last_name).adhesionStatus).length;
@@ -99,10 +88,10 @@ export function AccountsManager() {
           <p className="text-sm text-muted-foreground">
             <span className="font-mono-meta font-semibold text-foreground">{pending}</span> en attente ·{" "}
             <span className="font-mono-meta font-semibold text-foreground">{adherentsCount}</span> adhérents ·{" "}
-            Liste officielle 349 élèves active
+            Liste officielle : Google Sheet « BDE 26-27 »
           </p>
           <Button size="sm" variant="outline" className="rounded-full" disabled={syncing} onClick={syncWithOfficialRoster}>
-            {syncing ? "Synchronisation…" : "Synchroniser liste officielle"}
+            {syncing ? "Synchronisation…" : "Synchroniser avec le Google Sheet"}
           </Button>
         </div>
         <div className="flex flex-wrap items-center justify-between gap-3">
