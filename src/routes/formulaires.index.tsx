@@ -7,8 +7,8 @@ export const PUBLIC_FORM_CATALOG = [
     slug: "pull-promo",
     formId: "pull-promo-2026",
     title: "Pull de promo",
-    subtitle: "Classe, nom, taille, mot au dos et couleur. Une minute, sans compte.",
-    badge: "Ouvert · Sans login",
+    subtitle: "Classe, coordonnées, taille et mot au dos.",
+    badge: "Ouvert · Sans compte",
   },
 ] as const;
 
@@ -19,7 +19,7 @@ export const Route = createFileRoute("/formulaires/")({
       { title: "Formulaires · BDE Stan Cannes" },
       {
         name: "description",
-        content: "Formulaires rapides du BDE Stanislas Cannes (bénévolat, inscriptions, équipes) accessibles sans connexion.",
+        content: "Formulaires du BDE Stanislas Cannes accessibles sans connexion.",
       },
     ],
   }),
@@ -40,8 +40,8 @@ function FormulairesIndexPage() {
 
   return (
     <ModuleShell
-      title="Formulaires rapides"
-      intro="Accès direct sans connexion aux formulaires du BDE."
+      title="Formulaires"
+      intro="Formulaires du BDE accessibles sans connexion."
     >
       <div className="grid gap-4 md:grid-cols-2">
         {PUBLIC_FORM_CATALOG.map((f) => (
@@ -67,16 +67,16 @@ function FormulairesIndexPage() {
               <Link
                 to="/formulaires/$slug"
                 params={{ slug: f.slug }}
-                className="press inline-flex h-9 items-center rounded-full bg-foreground px-4 text-xs font-medium text-background"
+                className="press inline-flex h-9 items-center rounded-md bg-foreground px-4 text-xs font-medium text-background"
               >
-                Répondre au formulaire
+                Ouvrir le formulaire
               </Link>
               <button
                 type="button"
                 onClick={() => copyLink(f.slug)}
-                className="press inline-flex h-9 items-center rounded-full border border-border bg-background px-4 text-xs font-medium text-foreground hover:bg-muted"
+                className="press inline-flex h-9 items-center rounded-md border border-border bg-background px-4 text-xs font-medium text-foreground hover:bg-muted"
               >
-                Copier le lien direct
+                Copier le lien
               </button>
             </div>
           </div>

@@ -17,7 +17,7 @@ export const Route = createFileRoute("/galerie")({
     ],
   }),
   component: () => (
-    <ModuleShell title="Galerie" intro="Les photos des soirées et des Olympiades, directement depuis le Drive du BDE.">
+    <ModuleShell title="Galerie" intro="Albums photo des événements du BDE.">
       <section aria-labelledby="albums" className="mb-16">
         <h2 id="albums" className="font-heading text-2xl sm:text-3xl">Albums</h2>
         <ul className="mt-6 divide-y divide-border border-y border-border">

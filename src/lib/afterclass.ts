@@ -14,7 +14,7 @@ export const AFTERCLASS_BAL_MASQUE_META = {
   title: "After-Class #2 — Bal Masqué",
   shortTitle: "After-Class · Bal Masqué",
   subtitle:
-    "Soirée de fin du premier semestre avant les vacances de Noël. Masque ou tenue de soirée recommandée — réservation nominative et billet QR personnel à l'entrée.",
+    "Jeudi 17 décembre à 20 h. Masque ou tenue de soirée recommandé. Billet QR nominatif demandé à l'entrée.",
   defaultStartsAt: "2026-12-17T20:00:00+01:00",
   defaultEndsAt: "2026-12-18T01:00:00+01:00",
   defaultLocation: "Cannes · Lieu communiqué par le BDE",
@@ -23,17 +23,17 @@ export const AFTERCLASS_BAL_MASQUE_META = {
     {
       step: "1",
       title: "Réserve ta place",
-      detail: "Ton tarif (Adhérent BDE ou Non-adhérent) est détecté automatiquement.",
+      detail: "Le tarif correspond à ton statut d'adhérent.",
     },
     {
       step: "2",
       title: "Validation du paiement",
-      detail: "Dès réception du règlement par le BDE, ton billet passe automatiquement en statut Payé.",
+      detail: "Le BDE confirme ton paiement avant d'activer le billet.",
     },
     {
       step: "3",
       title: "QR personnel à l'entrée",
-      detail: "Ouvre « Mes billets » sur ton téléphone : le QR code fonctionne même sans réseau dans la file.",
+      detail: "Ouvre « Mes billets » sur ton téléphone. Le QR reste disponible hors connexion après un premier chargement.",
     },
   ],
 } as const;

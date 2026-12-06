@@ -219,7 +219,7 @@ export function SiteFooter() {
             <BdeLogo variant="principal" className="size-8" />
             <div>
               <p className="text-sm font-medium text-foreground">BDE Stanislas Cannes</p>
-              <p className="text-xs text-muted-foreground">Mandat 2026–2027 · Espace étudiant</p>
+              <p className="text-xs text-muted-foreground">Mandat 2026–2027</p>
             </div>
           </div>
           <nav className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-muted-foreground" aria-label="Liens de bas de page">

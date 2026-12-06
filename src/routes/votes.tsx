@@ -46,7 +46,7 @@ function VotesPage() {
   return (
     <ModuleShell
       title="Votes"
-      intro="Les décisions du BDE se prennent ici. Ton vote est secret, et tu peux le changer pendant une heure."
+      intro="Votes et sondages du BDE. Ton vote est secret et modifiable pendant une heure."
       aside={<RadarModal onSubmit={submitRadar} />}
     >
       <PollList />

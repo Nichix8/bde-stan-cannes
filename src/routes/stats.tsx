@@ -19,7 +19,7 @@ import { biggestWin, pct, entriesSorted, matchProgress, playedMatches, rate, tea
 import { formatPrice, ORDER_STEPS } from "@/lib/ticketing";
 
 const TITLE = "Stats · BDE Stan Cannes";
-const DESC = "Tous les chiffres du BDE Stanislas Cannes : Olympiades, votes, événements, boutique, bien-être et ressources.";
+const DESC = "Statistiques publiques du BDE Stanislas Cannes : Olympiades, votes, événements, boutique, bien-être et ressources.";
 
 export const Route = createFileRoute("/stats")({
   staticData: { sitemap: true },
@@ -50,7 +50,7 @@ function usePublicStats() {
 
 const SECTIONS = [
   ["olympiades", "Olympiades"],
-  ["communaute", "Communauté"],
+  ["communaute", "Comptes"],
   ["votes", "Votes"],
   ["evenements", "Événements"],
   ["boutique", "Boutique"],
@@ -62,8 +62,8 @@ function StatsPage() {
   const { data, isLoading, isError, refetch } = usePublicStats();
   return (
     <ModuleShell
-      title="Les chiffres du BDE"
-      intro="Tout ce qui se passe à Stan, compté en direct. Seuls des totaux et des moyennes sont publiés, jamais de noms ; les groupes de moins de 5 personnes sont masqués."
+      title="Statistiques"
+      intro="Données publiques des votes, événements, commandes et activité du site. Aucun nom n'est publié ; les groupes de moins de 5 personnes sont masqués."
       aside={
         data ? (
           <p className="text-sm text-muted-foreground">
@@ -308,7 +308,7 @@ function CommunityStats({ s }: { s: PublicStats }) {
   return (
     <section id="communaute" className="scroll-mt-24 grid gap-12 lg:grid-cols-12">
       <div className="lg:col-span-5">
-        <SectionTitle title="Communauté">Les comptes d'élèves validés par le BDE.</SectionTitle>
+        <SectionTitle title="Comptes">Comptes d'élèves validés par le BDE.</SectionTitle>
         <div className="grid grid-cols-2 gap-10">
           <Figure label="Élèves inscrits" value={m.approved} />
           <Figure label="Adhérents" value={m.adherents} note={rate(m.adherents, m.approved) !== null ? `${pct(rate(m.adherents, m.approved))} des inscrits` : undefined} />
