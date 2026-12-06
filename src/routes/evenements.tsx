@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { useAuth } from "@/lib/auth";
 import { AFTERCLASS_BAL_MASQUE_META } from "@/lib/afterclass";
 import { supabase } from "@/lib/supabase";
+import { payForTicket } from "@/lib/pay-ticket";
 import {
   formatEventDate,
   formatPrice,
@@ -86,13 +87,22 @@ function EventsPage() {
 
   async function reserve(tierId: string) {
     setBusy(tierId);
-    const { error } = await db.rpc("reserve_ticket", { _tier: tierId });
-    setBusy(null);
-    if (error) return void toast.error(ticketError(error.message));
-    toast.success("Place réservée ! Retrouve ta réservation et ton QR dans « Mes billets ».");
+    const { data: ticketId, error } = await db.rpc("reserve_ticket", { _tier: tierId });
     qc.invalidateQueries({ queryKey: ["events"] });
     qc.invalidateQueries({ queryKey: ["my_tickets"] });
     qc.invalidateQueries({ queryKey: ["my_tickets_full"] });
+    if (error) {
+      setBusy(null);
+      return void toast.error(ticketError(error.message));
+    }
+    const tier = data?.tiers.find((t) => t.id === tierId);
+    if (tier && tier.price_cents > 0 && session) {
+      // Billet payant : on enchaîne directement sur la page de paiement HelloAsso.
+      const r = await payForTicket(session.access_token, ticketId as string);
+      if (r) return;
+    }
+    setBusy(null);
+    toast.success("Place réservée ! Retrouve ton billet dans « Mes billets ».");
   }
 
   async function cancelTicket(ticketId: string) {
@@ -235,11 +245,11 @@ function EventsPage() {
                         ) : myTicket.status === "reserved" ? (
                           <div className="mt-4 space-y-3">
                             <p className="text-sm text-muted-foreground">
-                              Réservé. Le QR apparaît après paiement.
+                              Place bloquée 30 min : paie pour activer ton QR.
                             </p>
                             <div className="flex flex-wrap gap-2">
                               <Button asChild size="sm" variant="default">
-                                <Link to="/billets">Voir ma réservation</Link>
+                                <Link to="/billets">Payer ma place</Link>
                               </Button>
                               <Button
                                 size="sm"
@@ -335,7 +345,7 @@ function EventsPage() {
                                 disabled={!av.open || busy === t.id}
                                 onClick={() => reserve(t.id)}
                               >
-                                {busy === t.id ? "Réservation…" : av.open ? "Réserver ma place" : "Non applicable"}
+                                {busy === t.id ? "Redirection…" : av.open ? (t.price_cents > 0 ? "Réserver et payer" : "Réserver ma place") : "Non applicable"}
                               </Button>
                             </li>
                           );

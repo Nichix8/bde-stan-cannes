@@ -19,3 +19,4 @@
 - Olympiades 2A are over: final results live in src/lib/olympiades-results.ts (copied from the BDE score sheet), and the old Olympiades form links show a closed message.
 - The student roster (class, adhesion, age, gender) syncs from the "BDE 26-27" Google Sheet via syncRosterFromSheet → admin_sync_roster (docs/sql/roster-sync.sql); the Sheet is the source of truth and Bureau members are forced adherent in SQL.
 - Check-ins go through private.check_in (docs/sql/checkins.sql) so QR and manual entry record the same fields; admin lists read them via admin_event_checkins() and update with realtime on tickets.
+- Paid tickets: reserve_ticket holds the seat 30 min as `reserved`, then HelloAsso checkout (src/lib/helloasso.functions.ts); status becomes `paid` only after the server verifies the checkout with HelloAsso and calls ticket_mark_paid (shared TICKET_PAYMENT_SECRET, docs/sql/helloasso-payments.sql). Prices come from ticket_tiers, never the client.

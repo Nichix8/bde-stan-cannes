@@ -54,7 +54,7 @@ export type HoodieOrderRow = {
 };
 
 export const TICKET_STATUS_LABEL: Record<TicketStatus, string> = {
-  reserved: "Réservé · paiement en attente",
+  reserved: "Paiement en attente",
   paid: "Payé",
   used: "Utilisé",
   cancelled: "Annulé",

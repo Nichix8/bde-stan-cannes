@@ -1,0 +1,154 @@
+import { createServerFn } from "@tanstack/react-start";
+import { createClient } from "@supabase/supabase-js";
+
+const API = "https://api.helloasso.com";
+const ORG = "bde-stanislas-cannes";
+const supabaseUrl = () =>
+  (process.env["VITE_SUPABASE_URL"] as string | undefined) ??
+  "https://pxabjrkyzmtcwbbbvmvo.supabase.co";
+const anonKey = () =>
+  (process.env["VITE_SUPABASE_PUBLISHABLE_KEY"] as string | undefined) ??
+  "sb_publishable_1QWe1HbCD4M3fiWnpEqQLw_t8B5nERq";
+
+async function haToken(): Promise<string> {
+  const id = process.env["HELLOASSO_CLIENT_ID"];
+  const secret = process.env["HELLOASSO_CLIENT_SECRET"];
+  if (!id || !secret) throw new Error("Paiement non configuré");
+  const res = await fetch(`${API}/oauth2/token`, {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({
+      client_id: id,
+      client_secret: secret,
+      grant_type: "client_credentials",
+    }),
+  });
+  if (!res.ok) throw new Error(`HelloAsso auth ${res.status}`);
+  return ((await res.json()) as { access_token: string }).access_token;
+}
+
+function userClient(accessToken: string) {
+  return createClient(supabaseUrl(), anonKey(), {
+    global: { headers: { Authorization: `Bearer ${accessToken}` } },
+    auth: { persistSession: false },
+  });
+}
+
+type TicketCtx = {
+  id: string;
+  status: string;
+  user_id: string;
+  payment_ref: string | null;
+  events: { title: string };
+  ticket_tiers: { name: string; price_cents: number };
+};
+
+/** Loads the caller's own ticket (RLS) with the price taken from the DB, never from the client. */
+async function loadTicket(accessToken: string, ticketId: string) {
+  const sb = userClient(accessToken);
+  const { data: u } = await sb.auth.getUser(accessToken);
+  if (!u.user) throw new Error("Connexion requise");
+  const { data, error } = await sb
+    .from("tickets")
+    .select("id,status,user_id,payment_ref,events(title),ticket_tiers(name,price_cents)")
+    .eq("id", ticketId)
+    .eq("user_id", u.user.id)
+    .maybeSingle();
+  if (error || !data) throw new Error("Billet introuvable");
+  return { sb, user: u.user, ticket: data as unknown as TicketCtx };
+}
+
+const paymentSecret = () => {
+  const s = process.env["TICKET_PAYMENT_SECRET"];
+  if (!s) throw new Error("Paiement non configuré");
+  return s;
+};
+
+/** Creates a HelloAsso checkout for a reserved ticket and returns the payment page URL. */
+export const startTicketCheckout = createServerFn({ method: "POST" })
+  .inputValidator((d: { accessToken: string; ticketId: string; origin: string }) => {
+    if (!d?.accessToken || !/^[0-9a-f-]{36}$/i.test(d.ticketId ?? ""))
+      throw new Error("Requête invalide");
+    if (!/^https:\/\/[^/]+$/.test(d.origin ?? "")) throw new Error("Origine invalide");
+    return d;
+  })
+  .handler(async ({ data }) => {
+    const { sb, user, ticket } = await loadTicket(data.accessToken, data.ticketId);
+    if (ticket.status !== "reserved") throw new Error("Ce billet n'est plus à payer");
+    const amount = ticket.ticket_tiers.price_cents;
+    if (amount <= 0) throw new Error("Billet gratuit");
+    const { data: prof } = await sb
+      .from("profiles")
+      .select("first_name,last_name")
+      .eq("id", user.id)
+      .maybeSingle();
+    const token = await haToken();
+    const res = await fetch(`${API}/v5/organizations/${ORG}/checkout-intents`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        totalAmount: amount,
+        initialAmount: amount,
+        itemName: `${ticket.events.title} · ${ticket.ticket_tiers.name}`.slice(0, 250),
+        backUrl: `${data.origin}/billets`,
+        errorUrl: `${data.origin}/billets?paiement=erreur`,
+        returnUrl: `${data.origin}/billets?paiement=ok&ticket=${ticket.id}`,
+        containsDonation: false,
+        payer: {
+          email: user.email,
+          firstName: prof?.first_name ?? undefined,
+          lastName: prof?.last_name ?? undefined,
+        },
+        metadata: { ticketId: ticket.id },
+      }),
+    });
+    if (!res.ok) {
+      console.error(`HelloAsso checkout failed [${res.status}]: ${await res.text()}`);
+      throw new Error("Impossible d'ouvrir le paiement");
+    }
+    const intent = (await res.json()) as { id: number; redirectUrl: string };
+    await sb.rpc("ticket_attach_payment", {
+      _ticket: ticket.id,
+      _ref: String(intent.id),
+      _secret: paymentSecret(),
+    });
+    return { redirectUrl: intent.redirectUrl };
+  });
+
+type Intent = { order?: { id: number; payments?: { state?: string }[] } };
+
+/** Checks with HelloAsso whether the ticket's checkout was paid and, if so, marks it paid. */
+export const confirmTicketPayment = createServerFn({ method: "POST" })
+  .inputValidator((d: { accessToken: string; ticketId: string }) => {
+    if (!d?.accessToken || !/^[0-9a-f-]{36}$/i.test(d.ticketId ?? ""))
+      throw new Error("Requête invalide");
+    return d;
+  })
+  .handler(async ({ data }) => {
+    const { sb, ticket } = await loadTicket(data.accessToken, data.ticketId);
+    if (ticket.status === "paid" || ticket.status === "used") return { status: "paid" as const };
+    if (!ticket.payment_ref) return { status: "pending" as const };
+    const token = await haToken();
+    const res = await fetch(
+      `${API}/v5/organizations/${ORG}/checkout-intents/${ticket.payment_ref}`,
+      {
+        headers: { Authorization: `Bearer ${token}` },
+      },
+    );
+    if (!res.ok) return { status: "pending" as const };
+    const intent = (await res.json()) as Intent;
+    const paid = !!intent.order?.payments?.some(
+      (p) => p.state === "Authorized" || p.state === "Registered",
+    );
+    if (!paid) return { status: "pending" as const };
+    const { error } = await sb.rpc("ticket_mark_paid", {
+      _ticket: ticket.id,
+      _ref: String(intent.order!.id),
+      _secret: paymentSecret(),
+    });
+    if (error) {
+      console.error(`ticket_mark_paid ${ticket.id}: ${error.message}`);
+      return { status: "refund" as const };
+    }
+    return { status: "paid" as const };
+  });

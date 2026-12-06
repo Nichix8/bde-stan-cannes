@@ -17,6 +17,8 @@ import {
   type CachedQrBundle,
 } from "@/lib/qr-crypto";
 import { supabase } from "@/lib/supabase";
+import { payForTicket } from "@/lib/pay-ticket";
+import { confirmTicketPayment } from "@/lib/helloasso.functions";
 import {
   formatEventDate,
   formatPrice,
@@ -101,6 +103,34 @@ function TicketsPage() {
       )
       .subscribe();
     return () => void db.removeChannel(ch);
+  }, [session, qc]);
+
+  // Retour de HelloAsso : on vérifie le paiement auprès d'eux (quelques essais, le temps que ça se confirme).
+  useEffect(() => {
+    if (!session) return;
+    const q = new URLSearchParams(window.location.search);
+    const ticket = q.get("ticket");
+    if (q.get("paiement") === "erreur") toast.error("Paiement annulé ou refusé. Ton billet reste bloqué quelques minutes.");
+    if (q.get("paiement") !== "ok" || !ticket) return;
+    window.history.replaceState(null, "", "/billets");
+    let tries = 0;
+    const check = async () => {
+      tries++;
+      try {
+        const r = await confirmTicketPayment({ data: { accessToken: session.access_token, ticketId: ticket } });
+        if (r.status === "paid") {
+          toast.success("Paiement confirmé, ton billet est prêt !");
+          qc.invalidateQueries({ queryKey: ["my_tickets_full"] });
+          return;
+        }
+        if (r.status === "refund") return void toast.error("Paiement reçu mais place indisponible : contacte le BDE pour un remboursement.");
+      } catch {
+        /* on réessaie */
+      }
+      if (tries < 6) setTimeout(check, 3000);
+      else toast.message("Paiement en cours de validation, la page se mettra à jour toute seule.");
+    };
+    void check();
   }, [session, qc]);
 
   async function cancel(id: string) {
@@ -213,9 +243,16 @@ function TicketsPage() {
                 <div className="space-y-4">
                   <div className="flex items-start gap-2.5 rounded-xl bg-amber-500/10 p-3.5 text-xs text-amber-800 dark:text-amber-200">
                     <p>
-                      Réservé. Le QR apparaît après paiement.
+                      Place bloquée 30 minutes. Paie en ligne : ton QR apparaît ici dès que le paiement est validé.
                     </p>
                   </div>
+                  <Button
+                    size="lg"
+                    className="press w-full rounded-full"
+                    onClick={() => session && payForTicket(session.access_token, t.id)}
+                  >
+                    Payer {formatPrice(t.ticket_tiers.price_cents)}
+                  </Button>
                   <Button size="sm" variant="outline" className="press rounded-full" onClick={() => cancel(t.id)}>
                     Annuler la réservation
                   </Button>

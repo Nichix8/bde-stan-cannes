@@ -33,3 +33,8 @@ dist-ssr
 
 # Testing artifacts
 .playwright-cli/
+
+# Secrets
+.env
+.env.*
+!.env.example
