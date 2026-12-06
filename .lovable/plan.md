@@ -25,8 +25,8 @@ Si la personne a déjà un billet, la page affiche directement son QR.
   - si plusieurs élèves correspondent, on prend le meilleur score seulement s'il est nettement devant ; sinon pas de rapprochement automatique.
 - Si ça correspond : compte approuvé, statut adhérent, âge et genre copiés du Sheet, et le profil est lié à la ligne du Sheet (une ligne ne peut être revendiquée que par un seul compte).
 - La personne ne voit rien de tout ça : pas de message « reconnu », pas d'attente.
-- Ce qu'il se passe si aucune correspondance n'est trouvée : à confirmer (voir la question).
-- Admin → Comptes : liste « Non rapprochés » avec bouton pour les lier à la bonne ligne du Sheet, pour corriger les rares cas.
+- Aucune correspondance : compte en attente, message court « Tu n'as pas été trouvé dans la liste des élèves. Un membre du BDE va vérifier ton inscription. » Pas d'achat possible tant que ce n'est pas validé (événement privé).
+- Admin → Comptes : liste « Non rapprochés » avec les lignes du Sheet les plus proches suggérées ; un clic lie le compte et l'approuve. Une fois approuvé, la personne retrouve le bouton « Payer » sur le même lien.
 
 ## Google
 Même chemin : après Google, prénom/nom pré-remplis depuis le compte Google (modifiables), classe à choisir, puis paiement. Le lien `/afterclass` est conservé tout au long de la connexion.
