@@ -17,7 +17,7 @@ export const AFTERCLASS_BAL_MASQUE_META = {
     "Soirée de fin du premier semestre avant les vacances de Noël. Masque ou tenue de soirée recommandée — réservation nominative et billet QR personnel à l'entrée.",
   defaultStartsAt: "2026-12-17T20:00:00+01:00",
   defaultEndsAt: "2026-12-18T01:00:00+01:00",
-  defaultLocation: "Cannes · Lieu communiqué par le BDE",
+  defaultLocation: "Naya Club Cannes",
   defaultCapacity: 300,
   steps: [
     {

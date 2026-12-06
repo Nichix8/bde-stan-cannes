@@ -14,7 +14,6 @@ import {
   downloadAfterclassIcs,
   type CountdownParts,
 } from "@/lib/afterclass";
-import { OLYMPIADES_2A_FINAL } from "@/lib/olympiades-results";
 import { supabase } from "@/lib/supabase";
 import { formatEventDate, type EventRow } from "@/lib/ticketing";
 
@@ -180,9 +179,6 @@ function BentoDashboard() {
                 {eventTitle}
               </h1>
 
-              <p className="mt-3 max-w-[58ch] text-sm text-muted-foreground sm:text-base">
-                {AFTERCLASS_BAL_MASQUE_META.subtitle}
-              </p>
 
               <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
                 <span className="inline-flex items-center gap-1.5">
@@ -190,7 +186,7 @@ function BentoDashboard() {
                   {eventLocation}
                 </span>
                 <span aria-hidden="true">·</span>
-                <span>Tarif Adhérent & Non-adhérent automatique</span>
+                <span>Adhérent 13 € · Non-adhérent 23 €</span>
               </p>
 
               <div className="mt-6 flex flex-wrap items-center gap-2.5">
@@ -233,44 +229,10 @@ function BentoDashboard() {
                   <span className="font-mono-meta text-primary">Bal Masqué</span>
                 </div>
                 <AfterclassCountdown targetIso={targetStartsAt} />
-                <p className="mt-3 text-xs text-muted-foreground">
-                  1 compte Stanislas = 1 billet QR nominatif. Connecte-toi pour voir automatiquement ton tarif.
-                </p>
               </div>
             </div>
           </div>
 
-          {/* Récapitulatif compact : Olympiades 2e Année (21 novembre) */}
-          <div className="reveal mt-10 border-t border-border/70 pt-8 sm:mt-12" style={{ animationDelay: "60ms" }}>
-            <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs">
-              <span className="workspace-kicker text-muted-foreground">
-                Olympiades 2A terminées : <strong className="font-semibold text-foreground">{OLYMPIADES_2A_FINAL.rows[0]!.team} vainqueur</strong> · {OLYMPIADES_2A_FINAL.date}
-              </span>
-              <Link to="/evenements" className="font-mono-meta tabular-nums text-muted-foreground hover:text-foreground">
-                Voir le détail →
-              </Link>
-            </div>
-            <ol className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-              {OLYMPIADES_2A_FINAL.rows.map((r) => (
-                <li
-                  key={r.team}
-                  className={`rounded-2xl border px-3 py-3.5 text-center transition-colors ${
-                    r.rank === 1
-                      ? "border-primary/40 bg-primary/[0.04]"
-                      : "border-border/80 bg-card"
-                  }`}
-                >
-                  <div className="font-mono-meta text-xs tabular-nums text-muted-foreground">
-                    #{r.rank}
-                  </div>
-                  <div className="mt-1 text-base font-semibold text-foreground">{r.team}</div>
-                  <div className="mt-1 font-heading text-2xl font-bold tabular-nums text-foreground">
-                    {r.total}
-                  </div>
-                </li>
-              ))}
-            </ol>
-          </div>
         </div>
       </section>
 
@@ -298,9 +260,6 @@ function BentoDashboard() {
                   </span>
                 ) : null}
               </div>
-              <p className="mt-1.5 text-sm text-muted-foreground">
-                Note anonyme pour le suivi bien-être du BDE.
-              </p>
             </div>
             <div className="mt-6 grid grid-cols-5 gap-2">
               {moods.map((m) => {

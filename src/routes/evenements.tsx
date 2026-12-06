@@ -114,8 +114,7 @@ function EventsPage() {
 
   return (
     <ModuleShell
-      title="Événements & Billetterie"
-      intro="Réserve ta place en un clic pour l'After-Class du 17 décembre. Ton tarif (Adhérent ou Non-adhérent) est appliqué automatiquement."
+      title="Événements"
       aside={
         session ? (
           <Button asChild variant="outline" className="press rounded-full">
@@ -135,19 +134,6 @@ function EventsPage() {
     >
       {/* 1. Billetterie Soirées (After-Class 17 Décembre — Bal Masqué en tête de page) */}
       <section id="afterclass" className="mb-16">
-        <div className="mb-6 grid gap-3 rounded-2xl border border-border/80 bg-muted/30 p-4 sm:grid-cols-3 sm:p-5">
-          {AFTERCLASS_BAL_MASQUE_META.steps.map((s) => (
-            <div key={s.step} className="flex items-start gap-3">
-              <span className="inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-primary/15 font-mono-meta text-xs font-bold text-primary">
-                {s.step}
-              </span>
-              <div>
-                <p className="text-sm font-semibold text-foreground">{s.title}</p>
-                <p className="mt-0.5 text-xs text-muted-foreground">{s.detail}</p>
-              </div>
-            </div>
-          ))}
-        </div>
 
         {session && access === "approved" ? (
           <div className="mb-6 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-primary/25 bg-primary/[0.04] px-4 py-3 text-sm">
@@ -159,7 +145,7 @@ function EventsPage() {
               {profile?.class_track ? ` (${profile.class_track})` : ""}
             </span>
             <span className="rounded-full bg-primary/15 px-3 py-0.5 text-xs font-semibold text-primary">
-              {isAdherent ? "Statut : Adhérent BDE · Tarif réduit activé" : "Statut : Non-adhérent · Tarif standard"}
+              {isAdherent ? "Adhérent" : "Non-adhérent"}
             </span>
           </div>
         ) : null}
@@ -295,15 +281,9 @@ function EventsPage() {
                     ) : !session ? (
                       <div className="space-y-4">
                         <div className="rounded-xl border border-border bg-muted/40 p-4 text-sm">
-                          <p className="font-medium text-foreground">
-                            Connecte-toi avec ton compte Stanislas pour réserver en 1 clic
-                          </p>
-                          <p className="mt-1 text-muted-foreground">
-                            Ton statut (Adhérent BDE ou Non-adhérent) est reconnu automatiquement avec ton nom et prénom.
-                          </p>
-                          <Button asChild className="mt-3 rounded-full">
+                          <Button asChild className="rounded-full">
                             <Link to="/connexion" search={{ redirect: "/evenements" }}>
-                              Se connecter / Créer mon compte
+                              Se connecter pour réserver
                             </Link>
                           </Button>
                         </div>
@@ -323,10 +303,7 @@ function EventsPage() {
                       </div>
                     ) : access !== "approved" ? (
                       <div className="rounded-xl border border-border bg-muted/50 p-5 text-sm">
-                        <p className="font-semibold text-foreground">Vérification de ton profil élève</p>
-                        <p className="mt-1 text-muted-foreground">
-                          Assure-toi d'avoir renseigné ton vrai prénom et nom sur ta fiche pour débloquer la réservation immédiate.
-                        </p>
+                        <p className="font-semibold text-foreground">Nom non reconnu</p>
                         <Button asChild size="sm" className="mt-3">
                           <Link to="/bienvenue" search={{ redirect: "/evenements" }}>
                             Vérifier mon nom et prénom
