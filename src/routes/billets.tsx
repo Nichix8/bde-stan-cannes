@@ -1,20 +1,36 @@
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import QRCode from "qrcode";
 import { toast } from "sonner";
+import { CheckCircle2, Clock, Maximize2, RefreshCw, ShieldCheck, WifiOff } from "lucide-react";
 import { ModuleShell } from "@/components/bde/ModuleShell";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useAuth } from "@/lib/auth";
+import {
+  buildBde2QrToken,
+  clearQrBundle,
+  loadQrBundle,
+  saveQrBundle,
+  type CachedQrBundle,
+} from "@/lib/qr-crypto";
 import { supabase } from "@/lib/supabase";
-import { formatEventDate, formatPrice, TICKET_STATUS_LABEL, type EventRow, type TicketRow, type TierRow } from "@/lib/ticketing";
+import {
+  formatEventDate,
+  formatPrice,
+  TICKET_STATUS_LABEL,
+  type EventRow,
+  type TicketRow,
+  type TierRow,
+} from "@/lib/ticketing";
 
 export const Route = createFileRoute("/billets")({
   staticData: { sitemap: false },
   ssr: false,
   beforeLoad: async () => {
     const { data } = await supabase.auth.getUser();
-    if (!data.user) throw redirect({ to: "/connexion" });
+    if (!data.user) throw redirect({ to: "/connexion", search: { redirect: "/billets" } });
   },
   head: () => ({
     meta: [
@@ -33,8 +49,15 @@ export const Route = createFileRoute("/billets")({
 const db = supabase as any;
 type Full = TicketRow & { events: EventRow; ticket_tiers: TierRow };
 
+const STATUS_BADGE: Record<TicketRow["status"], string> = {
+  paid: "bg-emerald-500/12 text-emerald-700 dark:text-emerald-300",
+  reserved: "bg-amber-500/12 text-amber-700 dark:text-amber-300",
+  used: "bg-muted text-muted-foreground",
+  cancelled: "bg-destructive/12 text-destructive",
+};
+
 function TicketsPage() {
-  const { session } = useAuth();
+  const { session, profile } = useAuth();
   const qc = useQueryClient();
   const { data = [], isLoading } = useQuery<Full[]>({
     queryKey: ["my_tickets_full", session?.user.id],
@@ -49,41 +72,124 @@ function TicketsPage() {
       if (error) throw error;
       return data ?? [];
     },
-    refetchInterval: 15000,
+    refetchInterval: 15_000,
   });
 
   async function cancel(id: string) {
     const { error } = await db.from("tickets").update({ status: "cancelled" }).eq("id", id);
     if (error) return void toast.error("Annulation impossible.");
+    clearQrBundle(id);
     toast.success("Réservation annulée.");
     qc.invalidateQueries({ queryKey: ["my_tickets_full"] });
+    qc.invalidateQueries({ queryKey: ["my_tickets"] });
     qc.invalidateQueries({ queryKey: ["events"] });
   }
 
+  const holderLabel = [
+    [profile?.first_name, profile?.last_name].filter(Boolean).join(" "),
+    profile?.class_track,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+
   return (
-    <ModuleShell title="Mes billets" intro="Présente le QR à l'entrée. Il change toutes les 30 secondes : une capture d'écran ne fonctionne pas.">
-      {isLoading ? <p className="text-sm text-muted-foreground">Chargement…</p> : null}
-      {!isLoading && !data.length ? (
-        <p className="rounded-xl bg-muted/60 px-6 py-10 text-muted-foreground">
-          Aucun billet. <Link to="/evenements" className="underline">Voir les événements</Link>
-        </p>
+    <ModuleShell
+      title="Mes billets"
+      intro="Présente ce QR à l'entrée (luminosité au maximum). Il se renouvelle toutes les 30 secondes et continue de fonctionner même sans réseau une fois chargé."
+      aside={
+        <Button asChild variant="outline" className="press rounded-full bg-card">
+          <Link to="/evenements">Voir les soirées</Link>
+        </Button>
+      }
+    >
+      {isLoading ? (
+        <div className="grid gap-5 md:grid-cols-2">
+          <div className="h-80 animate-pulse rounded-2xl bg-muted" />
+        </div>
       ) : null}
-      <div className="grid gap-5 md:grid-cols-2">
+      {!isLoading && !data.length ? (
+        <div className="rounded-2xl border border-border/80 bg-card px-6 py-10 text-sm text-muted-foreground">
+          Aucun billet pour le moment.{" "}
+          <Link to="/evenements" className="font-medium text-primary hover:underline">
+            Réserver une place →
+          </Link>
+        </div>
+      ) : null}
+      <div className="grid gap-6 md:grid-cols-2">
         {data.map((t) => (
-          <article key={t.id} className="rounded-lg border border-border bg-card p-6">
-            <h2 className="font-display text-2xl font-semibold">{t.events.title}</h2>
-            <p className="mt-1 text-xs font-medium text-muted-foreground">{TICKET_STATUS_LABEL[t.status]}</p>
-            <p className="mt-1 text-sm text-muted-foreground">{formatEventDate(t.events.starts_at)} · {t.ticket_tiers.name} · {formatPrice(t.ticket_tiers.price_cents)}</p>
-            {t.status === "paid" ? <DynamicQr ticketId={t.id} /> : null}
-            {t.status === "reserved" ? (
-              <div className="mt-4 space-y-3 text-sm text-muted-foreground">
-                <p>Paiement en attente : le QR apparaîtra dès que le BDE aura confirmé ton paiement.</p>
-                <Button size="sm" variant="outline" onClick={() => cancel(t.id)}>Annuler la réservation</Button>
+          <article
+            key={t.id}
+            className="overflow-hidden rounded-2xl border border-border/80 bg-card shadow-2xs"
+          >
+            <div className="p-6">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <p className="font-mono-meta text-xs tabular-nums text-muted-foreground">
+                    {formatEventDate(t.events.starts_at)}
+                  </p>
+                  <h2 className="mt-1 font-display text-2xl font-bold tracking-tight text-foreground">
+                    {t.events.title}
+                  </h2>
+                </div>
+                <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${STATUS_BADGE[t.status]}`}>
+                  {TICKET_STATUS_LABEL[t.status]}
+                </span>
               </div>
-            ) : null}
-            {t.status === "used" && t.used_at ? (
-              <p className="mt-4 text-sm text-muted-foreground">Scanné le {new Date(t.used_at).toLocaleString("fr-FR")}.</p>
-            ) : null}
+              <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+                {holderLabel ? (
+                  <>
+                    <span className="font-semibold text-foreground">{holderLabel}</span>
+                    <span>·</span>
+                  </>
+                ) : null}
+                <span className="font-medium text-foreground">{t.ticket_tiers.name}</span>
+                <span>·</span>
+                <span className="font-mono-meta tabular-nums">{formatPrice(t.ticket_tiers.price_cents)}</span>
+                {t.events.location ? (
+                  <>
+                    <span>·</span>
+                    <span>{t.events.location}</span>
+                  </>
+                ) : null}
+              </div>
+            </div>
+
+            <div className="relative border-t border-dashed border-border">
+              <span className="absolute -left-2.5 -top-2.5 size-5 rounded-full border border-border/80 bg-background" aria-hidden="true" />
+              <span className="absolute -right-2.5 -top-2.5 size-5 rounded-full border border-border/80 bg-background" aria-hidden="true" />
+            </div>
+
+            <div className="p-6">
+              {t.status === "paid" ? (
+                <DynamicQr
+                  ticketId={t.id}
+                  eventTitle={t.events.title}
+                  holderLabel={holderLabel}
+                  tierLabel={t.ticket_tiers.name}
+                />
+              ) : null}
+              {t.status === "reserved" ? (
+                <div className="space-y-4">
+                  <div className="flex items-start gap-2.5 rounded-xl bg-amber-500/10 p-3.5 text-xs text-amber-800 dark:text-amber-200">
+                    <Clock className="mt-0.5 size-4 shrink-0" />
+                    <p>
+                      Réservation enregistrée. Dès que le BDE valide ton paiement, ton QR personnel apparaîtra automatiquement sur cette page.
+                    </p>
+                  </div>
+                  <Button size="sm" variant="outline" className="press rounded-full" onClick={() => cancel(t.id)}>
+                    Annuler la réservation
+                  </Button>
+                </div>
+              ) : null}
+              {t.status === "used" ? (
+                <div className="flex items-center gap-2.5 rounded-xl bg-muted/60 p-3.5 text-xs text-muted-foreground">
+                  <CheckCircle2 className="size-4 shrink-0 text-emerald-600" />
+                  <span>
+                    Entrée validée{t.used_at ? ` le ${new Date(t.used_at).toLocaleString("fr-FR")}` : ""}.
+                  </span>
+                </div>
+              ) : null}
+            </div>
           </article>
         ))}
       </div>
@@ -91,33 +197,212 @@ function TicketsPage() {
   );
 }
 
-function DynamicQr({ ticketId }: { ticketId: string }) {
+function DynamicQr({
+  ticketId,
+  eventTitle,
+  holderLabel,
+  tierLabel,
+}: {
+  ticketId: string;
+  eventTitle: string;
+  holderLabel: string;
+  tierLabel: string;
+}) {
   const [src, setSrc] = useState<string | null>(null);
+  const [offlineReady, setOfflineReady] = useState(false);
+  const [usingOfflineCache, setUsingOfflineCache] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [secondsLeft, setSecondsLeft] = useState(30);
+  const [fullscreen, setFullscreen] = useState(false);
+
+  const bundleRef = useRef<CachedQrBundle | null>(null);
+  const lastRenderedTokenRef = useRef<string>("");
+
+  const renderTokenImage = useCallback(async (token: string) => {
+    if (lastRenderedTokenRef.current === token) return;
+    lastRenderedTokenRef.current = token;
+    const dataUrl = await QRCode.toDataURL(token, {
+      margin: 2,
+      width: 360,
+      errorCorrectionLevel: "M",
+      color: { dark: "#000000", light: "#ffffff" },
+    });
+    setSrc(dataUrl);
+  }, []);
+
+  const renderFromLocalBundle = useCallback(async () => {
+    const b = bundleRef.current;
+    if (!b) return false;
+    const serverNowSec = (Date.now() + b.clockOffsetMs) / 1000;
+    const { token, secondsRemaining } = buildBde2QrToken(ticketId, b.key, serverNowSec);
+    setSecondsLeft(secondsRemaining);
+    setFailed(false);
+    await renderTokenImage(token);
+    return true;
+  }, [ticketId, renderTokenImage]);
+
+  const syncBundleFromServer = useCallback(async () => {
+    const { data, error } = await db.rpc("ticket_qr_bundle", { _ticket: ticketId });
+    if (!error && data?.key && typeof data.server_epoch === "number") {
+      const saved = saveQrBundle(ticketId, data.key as string, Number(data.server_epoch));
+      bundleRef.current = saved;
+      setOfflineReady(true);
+      setUsingOfflineCache(false);
+      await renderFromLocalBundle();
+      return;
+    }
+
+    // If offline or RPC temporarily unreachable, keep generating valid BDE2 tokens from cached key
+    if (bundleRef.current) {
+      setUsingOfflineCache(true);
+      await renderFromLocalBundle();
+      return;
+    }
+
+    // Legacy BDE1 fallback
+    const legacy = await db.rpc("ticket_qr_token", { _ticket: ticketId });
+    if (!legacy.error && legacy.data) {
+      setFailed(false);
+      setSecondsLeft(15);
+      await renderTokenImage(legacy.data as string);
+      return;
+    }
+
+    setFailed(true);
+  }, [ticketId, renderFromLocalBundle, renderTokenImage]);
+
   useEffect(() => {
     let alive = true;
-    async function tick() {
-      const { data, error } = await db.rpc("ticket_qr_token", { _ticket: ticketId });
-      if (!alive) return;
-      if (error || !data) return setFailed(true);
-      setFailed(false);
-      setSrc(await QRCode.toDataURL(data as string, { margin: 1, width: 320, errorCorrectionLevel: "M" }));
+    const cached = loadQrBundle(ticketId);
+    if (cached) {
+      bundleRef.current = cached;
+      setOfflineReady(true);
+      void renderFromLocalBundle();
     }
-    void tick();
-    const id = setInterval(tick, 10000);
+
+    void syncBundleFromServer();
+
+    const secondTicker = window.setInterval(() => {
+      if (!alive) return;
+      if (bundleRef.current) {
+        void renderFromLocalBundle();
+      } else {
+        setSecondsLeft((s) => (s > 1 ? s - 1 : 15));
+      }
+    }, 1000);
+
+    // Re-sync clock offset periodically when online, or retry legacy every 12s if bundle not available
+    const networkSync = window.setInterval(() => {
+      if (!alive) return;
+      if (!bundleRef.current || navigator.onLine) {
+        void syncBundleFromServer();
+      }
+    }, 60_000);
+
+    const onWake = () => {
+      if (!alive || document.visibilityState === "hidden") return;
+      if (bundleRef.current) {
+        void renderFromLocalBundle();
+      }
+      void syncBundleFromServer();
+    };
+
+    document.addEventListener("visibilitychange", onWake);
+    window.addEventListener("focus", onWake);
+    window.addEventListener("online", onWake);
+
     return () => {
       alive = false;
-      clearInterval(id);
+      window.clearInterval(secondTicker);
+      window.clearInterval(networkSync);
+      document.removeEventListener("visibilitychange", onWake);
+      window.removeEventListener("focus", onWake);
+      window.removeEventListener("online", onWake);
     };
-  }, [ticketId]);
+  }, [ticketId, renderFromLocalBundle, syncBundleFromServer]);
+
+  const pct = Math.max(4, Math.min(100, Math.round((secondsLeft / 30) * 100)));
+
   return (
-    <div className="mt-5 flex flex-col items-center gap-2 rounded-xl border border-border bg-background p-4">
-      {src ? (
-        <img src={src} alt="QR code du billet" className="size-64 [image-rendering:pixelated]" />
-      ) : (
-        <div className="size-64 rounded bg-muted" />
-      )}
-      <p className="text-xs text-muted-foreground">{failed ? "QR indisponible, vérifie ta connexion." : "Augmente la luminosité de l'écran à l'entrée."}</p>
-    </div>
+    <>
+      <div className="flex flex-col items-center gap-4">
+        <button
+          type="button"
+          onClick={() => src && setFullscreen(true)}
+          className="group relative rounded-2xl border border-border bg-white p-3.5 shadow-xs transition-transform active:scale-[0.99]"
+          aria-label="Agrandir le QR code en plein écran"
+        >
+          {src ? (
+            <img src={src} alt="QR code du billet" className="size-56 [image-rendering:pixelated]" />
+          ) : (
+            <div className="size-56 animate-pulse rounded-xl bg-slate-100" />
+          )}
+        </button>
+
+        <div className="w-full max-w-[252px] space-y-2">
+          <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
+            <div
+              className="h-full rounded-full bg-primary transition-[width] duration-700 ease-linear"
+              style={{ width: `${pct}%` }}
+            />
+          </div>
+          <div className="flex items-center justify-between text-xs text-muted-foreground">
+            <span className="inline-flex items-center gap-1 font-mono-meta tabular-nums">
+              {failed && !src ? (
+                <>
+                  <WifiOff className="size-3.5 text-destructive" />
+                  Connexion requise
+                </>
+              ) : usingOfflineCache ? (
+                <>
+                  <ShieldCheck className="size-3.5 text-emerald-600" />
+                  Actif hors-ligne · {secondsLeft}s
+                </>
+              ) : (
+                <>
+                  <RefreshCw className="size-3 text-primary" />
+                  {offlineReady ? `Actif · ${secondsLeft}s` : `Live · ${secondsLeft}s`}
+                </>
+              )}
+            </span>
+            <button
+              type="button"
+              onClick={() => setFullscreen(true)}
+              disabled={!src}
+              className="inline-flex items-center gap-1 font-medium text-primary hover:underline disabled:opacity-40"
+            >
+              <Maximize2 className="size-3" /> Plein écran
+            </button>
+          </div>
+          {failed && !src ? (
+            <Button size="sm" variant="outline" className="w-full" onClick={() => void syncBundleFromServer()}>
+              Réessayer le chargement
+            </Button>
+          ) : null}
+        </div>
+      </div>
+
+      <Dialog open={fullscreen} onOpenChange={setFullscreen}>
+        <DialogContent className="max-w-sm bg-white text-slate-950">
+          <DialogHeader>
+            <DialogTitle className="text-center text-base font-semibold text-slate-950">
+              {eventTitle}
+            </DialogTitle>
+          </DialogHeader>
+          <div className="flex flex-col items-center py-3">
+            {src ? (
+              <img src={src} alt="QR code plein écran" className="size-72 [image-rendering:pixelated]" />
+            ) : null}
+            {holderLabel ? (
+              <p className="mt-3 text-center text-sm font-semibold text-slate-900">{holderLabel}</p>
+            ) : null}
+            <p className="text-center text-xs text-slate-600">{tierLabel}</p>
+            <p className="mt-2 font-mono-meta text-xs tabular-nums text-slate-500">
+              Code anti-capture · renouvellement dans {secondsLeft}s
+            </p>
+          </div>
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }

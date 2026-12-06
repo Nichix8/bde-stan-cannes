@@ -1,15 +1,33 @@
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
-import { useEffect, useRef, useState } from "react";
-import { ModuleShell } from "@/components/bde/ModuleShell";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  AlertTriangle,
+  ArrowLeft,
+  CheckCircle2,
+  QrCode,
+  RefreshCw,
+  Search,
+  UserCheck,
+  Volume2,
+  VolumeX,
+  XCircle,
+} from "lucide-react";
+import { toast } from "sonner";
+import { SiteFooter, SiteHeader } from "@/components/bde/SiteHeader";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { normalizeNameToken } from "@/lib/name-matching";
+import { parseScannedTicketId } from "@/lib/qr-crypto";
 import { supabase } from "@/lib/supabase";
+import { TICKET_STATUS_LABEL, type EventRow, type TicketRow, type TierRow } from "@/lib/ticketing";
 
 export const Route = createFileRoute("/admin_/scanner")({
   staticData: { sitemap: false },
   ssr: false,
   beforeLoad: async () => {
     const { data } = await supabase.auth.getUser();
-    if (!data.user) throw redirect({ to: "/connexion" });
+    if (!data.user) throw redirect({ to: "/connexion", search: { redirect: "/admin/scanner" } });
     const { data: isAdmin } = await (supabase as any).rpc("has_role", { _user_id: data.user.id, _role: "admin" });
     if (isAdmin !== true) throw redirect({ to: "/" });
   },
@@ -27,29 +45,173 @@ export const Route = createFileRoute("/admin_/scanner")({
   component: ScannerPage,
 });
 
+const db = supabase as any;
+
 type ScanResult = {
   result: "valid" | "used" | "unpaid" | "invalid" | "expired" | "error";
+  ticket_id?: string;
   name?: string;
   class_track?: string;
   tier?: string;
   event?: string;
+  event_id?: string;
   used_at?: string;
 };
 
-const VIEW: Record<ScanResult["result"], { title: string; tone: string }> = {
-  valid: { title: "Billet valide", tone: "bg-primary text-primary-foreground" },
-  used: { title: "Déjà utilisé", tone: "bg-destructive text-destructive-foreground" },
-  unpaid: { title: "Non payé", tone: "bg-destructive text-destructive-foreground" },
-  invalid: { title: "QR invalide", tone: "bg-destructive text-destructive-foreground" },
-  expired: { title: "QR expiré : demande de rafraîchir", tone: "bg-muted text-foreground" },
-  error: { title: "Erreur de vérification", tone: "bg-muted text-foreground" },
+type RecentScan = ScanResult & { id: string; at: string };
+
+type ProfileSummary = {
+  id: string;
+  email: string | null;
+  first_name: string | null;
+  last_name: string | null;
+  class_track: string | null;
 };
 
+const VIEW: Record<ScanResult["result"], { title: string; tone: string; badge: string }> = {
+  valid: {
+    title: "Entrée validée",
+    tone: "border-emerald-500/50 bg-emerald-500/20 text-emerald-50",
+    badge: "bg-emerald-400 text-slate-950",
+  },
+  used: {
+    title: "Déjà scanné",
+    tone: "border-rose-500/50 bg-rose-500/20 text-rose-50",
+    badge: "bg-rose-500 text-white",
+  },
+  unpaid: {
+    title: "Billet non payé",
+    tone: "border-rose-500/50 bg-rose-500/20 text-rose-50",
+    badge: "bg-rose-500 text-white",
+  },
+  invalid: {
+    title: "QR invalide",
+    tone: "border-rose-500/50 bg-rose-500/20 text-rose-50",
+    badge: "bg-rose-500 text-white",
+  },
+  expired: {
+    title: "QR expiré",
+    tone: "border-amber-500/50 bg-amber-500/20 text-amber-50",
+    badge: "bg-amber-400 text-slate-950",
+  },
+  error: {
+    title: "Erreur réseau",
+    tone: "border-amber-500/50 bg-amber-500/20 text-amber-50",
+    badge: "bg-amber-400 text-slate-950",
+  },
+};
+
+function ResultIcon({ type }: { type: ScanResult["result"] }) {
+  if (type === "valid") return <CheckCircle2 className="size-8 text-emerald-400" />;
+  if (type === "expired") return <RefreshCw className="size-8 text-amber-400" />;
+  if (type === "error") return <AlertTriangle className="size-8 text-amber-400" />;
+  return <XCircle className="size-8 text-rose-400" />;
+}
+
+function playFeedbackTone(kind: ScanResult["result"], enabled: boolean) {
+  if (!enabled || typeof window === "undefined") return;
+  try {
+    const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+
+    if (kind === "valid") {
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(660, now);
+      osc.frequency.setValueAtTime(880, now + 0.08);
+      gain.gain.setValueAtTime(0.18, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+      osc.start(now);
+      osc.stop(now + 0.25);
+    } else {
+      osc.type = "sawtooth";
+      osc.frequency.setValueAtTime(210, now);
+      osc.frequency.setValueAtTime(160, now + 0.12);
+      gain.gain.setValueAtTime(0.2, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+      osc.start(now);
+      osc.stop(now + 0.31);
+    }
+    setTimeout(() => void ctx.close().catch(() => {}), 450);
+  } catch {
+    // Ignore audio context autoplay restrictions
+  }
+}
+
 function ScannerPage() {
+  const qc = useQueryClient();
   const [result, setResult] = useState<ScanResult | null>(null);
-  const [count, setCount] = useState(0);
+  const [history, setHistory] = useState<RecentScan[]>([]);
+  const [sessionCount, setSessionCount] = useState(0);
+  const [soundOn, setSoundOn] = useState(true);
   const [camError, setCamError] = useState<string | null>(null);
-  const lock = useRef(false);
+  const [manualQuery, setManualQuery] = useState("");
+  const [checkingInId, setCheckingInId] = useState<string | null>(null);
+  const [selectedEventId, setSelectedEventId] = useState<string>("all");
+
+  const busyRef = useRef(false);
+  const recentTicketScansRef = useRef<Map<string, number>>(new Map());
+  const soundOnRef = useRef(soundOn);
+  soundOnRef.current = soundOn;
+
+  const { data: doorData } = useQuery({
+    queryKey: ["scanner_door_list"],
+    queryFn: async () => {
+      const [evRes, tierRes, tkRes, profRes] = await Promise.all([
+        db.from("events").select("*").order("starts_at", { ascending: false }),
+        db.from("ticket_tiers").select("*"),
+        db.from("tickets").select("*").neq("status", "cancelled"),
+        db.from("profiles").select("id,email,first_name,last_name,class_track"),
+      ]);
+      if (evRes.error || tierRes.error || tkRes.error || profRes.error) {
+        throw evRes.error ?? tierRes.error ?? tkRes.error ?? profRes.error;
+      }
+      const events = (evRes.data ?? []) as EventRow[];
+      const tiers = new Map<string, TierRow>((tierRes.data ?? []).map((t: TierRow) => [t.id, t]));
+      const profiles = new Map<string, ProfileSummary>(
+        (profRes.data ?? []).map((p: ProfileSummary) => [p.id, p]),
+      );
+      const tickets = (tkRes.data ?? []) as TicketRow[];
+      return { events, tiers, profiles, tickets };
+    },
+    refetchInterval: 10_000,
+  });
+
+  useEffect(() => {
+    if (selectedEventId === "all" && doorData?.events.length) {
+      const upcoming = doorData.events.find(
+        (e) => new Date(e.starts_at).getTime() >= Date.now() - 24 * 3600 * 1000,
+      );
+      if (upcoming) setSelectedEventId(upcoming.id);
+    }
+  }, [doorData?.events, selectedEventId]);
+
+  const recordOutcome = (r: ScanResult) => {
+    setResult(r);
+    setHistory((prev) => [
+      {
+        ...r,
+        id: `${Date.now()}-${Math.random()}`,
+        at: new Date().toLocaleTimeString("fr-FR", {
+          hour: "2-digit",
+          minute: "2-digit",
+          second: "2-digit",
+        }),
+      },
+      ...prev.slice(0, 7),
+    ]);
+    if (r.result === "valid") {
+      setSessionCount((c) => c + 1);
+      void qc.invalidateQueries({ queryKey: ["scanner_door_list"] });
+    }
+    playFeedbackTone(r.result, soundOnRef.current);
+    navigator.vibrate?.(r.result === "valid" ? 70 : [90, 50, 90]);
+  };
 
   useEffect(() => {
     let scanner: any;
@@ -61,52 +223,307 @@ function ScannerPage() {
       try {
         await scanner.start(
           { facingMode: "environment" },
-          { fps: 10, qrbox: { width: 260, height: 260 } },
+          { fps: 12, qrbox: { width: 250, height: 250 } },
           async (text: string) => {
-            if (lock.current) return;
-            lock.current = true;
-            const { data, error } = await (supabase as any).rpc("scan_ticket", { _token: text });
+            if (busyRef.current) return;
+            const nowMs = Date.now();
+            const parsedId = parseScannedTicketId(text);
+
+            // Prevent holding the camera over the SAME phone from triggering a false "Déjà scanné"
+            if (parsedId) {
+              const prevAt = recentTicketScansRef.current.get(parsedId);
+              if (prevAt && nowMs - prevAt < 8000) return;
+            } else {
+              const prevRawAt = recentTicketScansRef.current.get(text);
+              if (prevRawAt && nowMs - prevRawAt < 3000) return;
+            }
+
+            busyRef.current = true;
+            const { data, error } = await db.rpc("scan_ticket", { _token: text });
             const r: ScanResult = error ? { result: "error" } : (data as ScanResult);
-            setResult(r);
-            if (r.result === "valid") setCount((c) => c + 1);
-            navigator.vibrate?.(r.result === "valid" ? 80 : [80, 60, 80]);
-            setTimeout(() => (lock.current = false), 2500);
+
+            const keyToSuppress = r.ticket_id ?? parsedId ?? text;
+            recentTicketScansRef.current.set(keyToSuppress, Date.now());
+
+            recordOutcome(r);
+            // Fast 600ms unlock so the next student in the 300-person queue scans immediately
+            setTimeout(() => {
+              busyRef.current = false;
+            }, 600);
           },
           () => {},
         );
       } catch {
-        setCamError("Caméra inaccessible : autorise l'accès à la caméra dans le navigateur.");
+        setCamError("Caméra inaccessible : autorise l'accès à la caméra dans ton navigateur (ou utilise la recherche par nom ci-dessous).");
       }
     })();
     return () => {
       stopped = true;
-      if (scanner?.isScanning) void scanner.stop();
+      if (scanner?.isScanning) void scanner.stop().catch(() => {});
     };
   }, []);
 
+  const scopedTickets = useMemo(() => {
+    if (!doorData) return [];
+    return selectedEventId === "all"
+      ? doorData.tickets
+      : doorData.tickets.filter((t) => t.event_id === selectedEventId);
+  }, [doorData, selectedEventId]);
+
+  const stats = useMemo(() => {
+    const paidOrUsed = scopedTickets.filter((t) => t.status === "paid" || t.status === "used").length;
+    const used = scopedTickets.filter((t) => t.status === "used").length;
+    const reserved = scopedTickets.filter((t) => t.status === "reserved").length;
+    return { paidOrUsed, used, reserved };
+  }, [scopedTickets]);
+
+  const manualMatches = useMemo(() => {
+    const q = normalizeNameToken(manualQuery);
+    if (!doorData || q.length < 2) return [];
+    return scopedTickets
+      .map((tk) => {
+        const p = doorData.profiles.get(tk.user_id);
+        const tier = doorData.tiers.get(tk.tier_id);
+        const full = [p?.first_name, p?.last_name].filter(Boolean).join(" ") || p?.email || "Élève";
+        const normFull = normalizeNameToken(`${p?.first_name ?? ""}${p?.last_name ?? ""}${p?.email ?? ""}`);
+        const normSwap = normalizeNameToken(`${p?.last_name ?? ""}${p?.first_name ?? ""}`);
+        return { tk, p, tier, full, hit: normFull.includes(q) || normSwap.includes(q) };
+      })
+      .filter((x) => x.hit)
+      .slice(0, 12);
+  }, [doorData, scopedTickets, manualQuery]);
+
+  async function manualCheckIn(ticketId: string) {
+    setCheckingInId(ticketId);
+    const { data, error } = await db.rpc("manual_check_in_ticket", { _ticket: ticketId });
+    setCheckingInId(null);
+    if (error || !data) {
+      toast.error("Impossible de valider manuellement ce billet.");
+      return;
+    }
+    const r = data as ScanResult;
+    recentTicketScansRef.current.set(ticketId, Date.now());
+    recordOutcome(r);
+    if (r.result === "valid") {
+      toast.success(`Entrée validée pour ${r.name ?? "l'élève"}.`);
+      setManualQuery("");
+    }
+  }
+
   const v = result ? VIEW[result.result] : null;
+
   return (
-    <ModuleShell title="Scanner de billets">
-      <div className="grid gap-6 md:grid-cols-2">
-        <div>
-          <div id="qr-reader" className="overflow-hidden rounded-2xl border border-border bg-card" />
-          {camError ? <p className="mt-3 text-sm text-destructive">{camError}</p> : null}
-          <p className="mt-3 text-sm text-muted-foreground">{count} entrée(s) validée(s) sur cet appareil.</p>
-          <Button asChild variant="outline" size="sm" className="mt-3"><Link to="/admin">Retour admin</Link></Button>
-        </div>
-        <div aria-live="assertive">
-          {v ? (
-            <div className={`rounded-2xl p-8 ${v.tone}`}>
-              <p className="font-display text-4xl font-bold">{v.title}</p>
-              {result?.name ? <p className="mt-4 text-2xl">{result.name}</p> : null}
-              <p className="mt-1 opacity-90">{[result?.class_track, result?.tier, result?.event].filter(Boolean).join(" · ")}</p>
-              {result?.used_at ? <p className="mt-2 opacity-90">Scanné à {new Date(result.used_at).toLocaleTimeString("fr-FR")}</p> : null}
+    <div className="flex min-h-screen flex-col bg-slate-950 text-slate-50">
+      <SiteHeader />
+
+      <main className="flex-1">
+        <div className="border-b border-white/10 bg-slate-900/80">
+          <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-3">
+            <div className="flex items-center gap-2.5">
+              <Link
+                to="/admin"
+                search={{ tab: "billetterie" }}
+                className="press inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-medium text-slate-200 hover:bg-white/10"
+              >
+                <ArrowLeft className="size-3.5" /> Billetterie
+              </Link>
+              <span className="inline-flex items-center gap-1.5 text-sm font-semibold">
+                <QrCode className="size-4 text-sky-400" /> Contrôle Entrée
+              </span>
             </div>
-          ) : (
-            <p className="rounded-xl bg-muted/60 px-6 py-10 text-muted-foreground">Vise le QR du billet avec la caméra.</p>
-          )}
+
+            <div className="flex flex-wrap items-center gap-2">
+              {doorData?.events.length ? (
+                <select
+                  aria-label="Filtrer par événement"
+                  value={selectedEventId}
+                  onChange={(e) => setSelectedEventId(e.target.value)}
+                  className="h-8 rounded-full border border-white/15 bg-slate-950 px-3 text-xs text-slate-200"
+                >
+                  <option value="all">Tous les événements</option>
+                  {doorData.events.map((ev) => (
+                    <option key={ev.id} value={ev.id}>
+                      {ev.title}
+                    </option>
+                  ))}
+                </select>
+              ) : null}
+
+              <span className="font-mono-meta rounded-full bg-emerald-500/15 px-3 py-1 text-xs font-semibold tabular-nums text-emerald-300">
+                Entrés : {stats.used} / {stats.paidOrUsed} payés
+              </span>
+
+              <button
+                type="button"
+                onClick={() => setSoundOn((s) => !s)}
+                className="inline-flex size-8 items-center justify-center rounded-full border border-white/15 bg-white/5 text-slate-200 hover:bg-white/10"
+                aria-label={soundOn ? "Couper le son du scanner" : "Activer le son du scanner"}
+                title={soundOn ? "Son activé" : "Son coupé"}
+              >
+                {soundOn ? <Volume2 className="size-4" /> : <VolumeX className="size-4 text-slate-400" />}
+              </button>
+            </div>
+          </div>
         </div>
-      </div>
-    </ModuleShell>
+
+        <div className="mx-auto grid max-w-5xl gap-5 px-4 py-5 md:grid-cols-12">
+          <div className="space-y-4 md:col-span-6">
+            <div className="relative overflow-hidden rounded-2xl border border-white/15 bg-slate-900">
+              <div id="qr-reader" className="min-h-[280px] w-full" />
+              <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+                <div className="size-52 rounded-2xl border-2 border-white/25" />
+              </div>
+            </div>
+
+            {camError ? (
+              <p className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-xs text-rose-200">
+                {camError}
+              </p>
+            ) : null}
+
+            <p className="text-xs text-slate-400">
+              {sessionCount} scan(s) validé(s) sur cet appareil · Anti-double-scan actif (8s sur le même billet, instantané pour l'élève suivant).
+            </p>
+          </div>
+
+          <div className="space-y-4 md:col-span-6" aria-live="assertive">
+            {v && result ? (
+              <div className={`rounded-2xl border p-6 transition-colors ${v.tone}`}>
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-2.5">
+                    <ResultIcon type={result.result} />
+                    <p className="font-display text-2xl font-bold tracking-tight sm:text-3xl">{v.title}</p>
+                  </div>
+                  <span className={`rounded-full px-2.5 py-0.5 font-mono-meta text-[11px] font-bold uppercase ${v.badge}`}>
+                    {result.result}
+                  </span>
+                </div>
+                {result.name ? (
+                  <p className="mt-4 text-2xl font-bold text-white">{result.name}</p>
+                ) : null}
+                {[result.class_track, result.tier, result.event].filter(Boolean).length ? (
+                  <p className="mt-1 text-sm font-medium text-white/85">
+                    {[result.class_track, result.tier, result.event].filter(Boolean).join(" · ")}
+                  </p>
+                ) : null}
+                {result.result === "used" && result.used_at ? (
+                  <p className="mt-2 font-mono-meta text-xs text-rose-200">
+                    Déjà entré à {new Date(result.used_at).toLocaleTimeString("fr-FR")}
+                  </p>
+                ) : null}
+                {result.result === "expired" ? (
+                  <p className="mt-2 text-xs text-amber-200">
+                    Le code affiché était une ancienne capture : demande à l'élève d'ouvrir la page « Mes billets » en direct.
+                  </p>
+                ) : null}
+              </div>
+            ) : (
+              <div className="flex min-h-[160px] flex-col items-center justify-center rounded-2xl border border-dashed border-white/15 bg-white/[0.03] px-6 py-8 text-center">
+                <QrCode className="size-8 text-slate-500" />
+                <p className="mt-3 text-sm text-slate-300">Vise le QR du billet avec la caméra</p>
+              </div>
+            )}
+
+            {/* Secours : Recherche et validation manuelle par nom (batterie vide / écran fissuré) */}
+            <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-4">
+              <div className="mb-2 flex items-center justify-between">
+                <p className="text-xs font-semibold uppercase tracking-wider text-slate-300">
+                  Secours entrée · Recherche par nom
+                </p>
+                {stats.reserved > 0 ? (
+                  <span className="text-[11px] text-amber-300">{stats.reserved} non payé(s)</span>
+                ) : null}
+              </div>
+              <div className="relative">
+                <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
+                <Input
+                  value={manualQuery}
+                  onChange={(e) => setManualQuery(e.target.value)}
+                  placeholder="Taper prénom ou nom (si téléphone déchargé)…"
+                  className="border-white/15 bg-slate-900 pl-9 text-sm text-white placeholder:text-slate-500"
+                />
+              </div>
+
+              {manualQuery.trim().length >= 2 ? (
+                <ul className="mt-3 max-h-60 divide-y divide-white/10 overflow-y-auto">
+                  {manualMatches.length === 0 ? (
+                    <li className="py-3 text-xs text-slate-400">Aucun billet trouvé pour « {manualQuery} ».</li>
+                  ) : (
+                    manualMatches.map(({ tk, p, tier, full }) => (
+                      <li key={tk.id} className="flex items-center justify-between gap-3 py-2.5 text-xs">
+                        <div>
+                          <p className="font-semibold text-white">
+                            {full} {p?.class_track ? <span className="text-slate-400">· {p.class_track}</span> : null}
+                          </p>
+                          <p className="text-slate-400">
+                            {tier?.name ?? "Billet"} · {TICKET_STATUS_LABEL[tk.status]}
+                            {tk.status === "used" && tk.used_at
+                              ? ` (${new Date(tk.used_at).toLocaleTimeString("fr-FR")})`
+                              : ""}
+                          </p>
+                        </div>
+                        {tk.status === "paid" ? (
+                          <Button
+                            size="sm"
+                            disabled={checkingInId === tk.id}
+                            onClick={() => void manualCheckIn(tk.id)}
+                            className="shrink-0 bg-emerald-500 text-slate-950 hover:bg-emerald-400"
+                          >
+                            <UserCheck className="mr-1 size-3.5" />
+                            Valider l'entrée
+                          </Button>
+                        ) : (
+                          <span
+                            className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-semibold ${
+                              tk.status === "used"
+                                ? "bg-white/10 text-slate-300"
+                                : "bg-rose-500/20 text-rose-300"
+                            }`}
+                          >
+                            {tk.status === "used" ? "Déjà entré" : "Non payé"}
+                          </span>
+                        )}
+                      </li>
+                    ))
+                  )}
+                </ul>
+              ) : null}
+            </div>
+
+            {history.length ? (
+              <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
+                <p className="workspace-kicker mb-2.5 text-slate-400">Derniers passages</p>
+                <ul className="divide-y divide-white/10">
+                  {history.map((item) => (
+                    <li key={item.id} className="flex items-center justify-between gap-3 py-2 text-xs">
+                      <span className="truncate font-medium text-slate-200">
+                        {item.name || VIEW[item.result].title}
+                        {item.class_track ? ` · ${item.class_track}` : ""}
+                      </span>
+                      <span className="flex shrink-0 items-center gap-2">
+                        <span
+                          className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                            item.result === "valid"
+                              ? "bg-emerald-500/20 text-emerald-300"
+                              : item.result === "expired"
+                                ? "bg-amber-500/20 text-amber-300"
+                                : "bg-rose-500/20 text-rose-300"
+                          }`}
+                        >
+                          {item.result === "valid" ? "OK" : VIEW[item.result].title}
+                        </span>
+                        <span className="font-mono-meta tabular-nums text-slate-500">{item.at}</span>
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
+          </div>
+        </div>
+      </main>
+
+      <SiteFooter />
+    </div>
   );
 }

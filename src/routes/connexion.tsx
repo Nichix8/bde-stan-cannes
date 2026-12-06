@@ -10,8 +10,18 @@ import { verifyStudentInRoster } from "@/lib/student-roster";
 import { getSupabase } from "@/lib/supabase";
 import { tracks } from "@/lib/bde-modules-mock";
 
+function sanitizeRedirect(raw: unknown): string | undefined {
+  if (typeof raw !== "string") return undefined;
+  if (!raw.startsWith("/") || raw.startsWith("//") || raw.startsWith("/connexion")) return undefined;
+  return raw;
+}
+
 export const Route = createFileRoute("/connexion")({
   staticData: { sitemap: false },
+  validateSearch: (search: Record<string, unknown>): { redirect?: string } => {
+    const r = sanitizeRedirect(search["redirect"]);
+    return r ? { redirect: r } : {};
+  },
   head: () => ({
     meta: [
       { title: "Connexion · BDE Stan Cannes" },
@@ -27,37 +37,52 @@ export const Route = createFileRoute("/connexion")({
 
 function LoginPage() {
   const { session, profile, loading } = useAuth();
+  const { redirect: redirectTo } = Route.useSearch();
   const navigate = useNavigate();
   const [mode, setMode] = useState<"in" | "up" | "reset">("in");
   const [busy, setBusy] = useState(false);
   const [f, setF] = useState({ email: "", password: "", first_name: "", last_name: "", class_track: "MPSI" });
 
   useEffect(() => {
-    if (loading || !session) return;
-    navigate({ to: profile?.status === "approved" ? "/votes" : "/en-attente", replace: true });
-  }, [loading, session, profile, navigate]);
+    if (loading || !session || !profile) return;
+    if (!profile.onboarded && (!profile.first_name || !profile.last_name)) {
+      void navigate({
+        to: "/bienvenue",
+        search: redirectTo ? { redirect: redirectTo } : undefined,
+        replace: true,
+      } as any);
+      return;
+    }
+    const target = profile.status === "approved" ? (redirectTo ?? "/evenements") : "/en-attente";
+    void navigate({ to: target as any, replace: true });
+  }, [loading, session, profile, navigate, redirectTo]);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
     const auth = getSupabase().auth;
+    const callbackPath = redirectTo ? `/connexion?redirect=${encodeURIComponent(redirectTo)}` : "/connexion";
     try {
       if (mode === "in") {
-        const { error } = await auth.signInWithPassword({ email: f.email, password: f.password });
+        const { error } = await auth.signInWithPassword({ email: f.email.trim(), password: f.password });
         if (error) throw error;
       } else if (mode === "up") {
         const { data, error } = await auth.signUp({
-          email: f.email,
+          email: f.email.trim(),
           password: f.password,
           options: {
-            emailRedirectTo: window.location.origin + "/connexion",
-            data: { first_name: f.first_name, last_name: f.last_name, class_track: f.class_track },
+            emailRedirectTo: window.location.origin + callbackPath,
+            data: {
+              first_name: f.first_name.trim(),
+              last_name: f.last_name.trim(),
+              class_track: f.class_track,
+            },
           },
         });
         if (error) throw error;
         if (!data.session) toast.success("Vérifie ta boîte mail pour confirmer ton adresse.");
       } else {
-        const { error } = await auth.resetPasswordForEmail(f.email, {
+        const { error } = await auth.resetPasswordForEmail(f.email.trim(), {
           redirectTo: window.location.origin + "/reset-password",
         });
         if (error) throw error;
@@ -71,9 +96,10 @@ function LoginPage() {
   }
 
   async function google() {
+    const callbackPath = redirectTo ? `/connexion?redirect=${encodeURIComponent(redirectTo)}` : "/connexion";
     const { error } = await getSupabase().auth.signInWithOAuth({
       provider: "google",
-      options: { redirectTo: window.location.origin + "/connexion" },
+      options: { redirectTo: window.location.origin + callbackPath },
     });
     if (error) toast.error(error.message);
   }
@@ -133,10 +159,10 @@ function LoginPage() {
           </Button>
         </form>
         <div className="mt-4 flex justify-between text-sm text-muted-foreground">
-          <button className="hover:text-foreground" onClick={() => setMode(mode === "up" ? "in" : "up")}>
+          <button type="button" className="hover:text-foreground" onClick={() => setMode(mode === "up" ? "in" : "up")}>
             {mode === "up" ? "J'ai déjà un compte" : "Créer un compte"}
           </button>
-          {mode === "in" ? <button className="hover:text-foreground" onClick={() => setMode("reset")}>Mot de passe oublié</button> : null}
+          {mode === "in" ? <button type="button" className="hover:text-foreground" onClick={() => setMode("reset")}>Mot de passe oublié</button> : null}
         </div>
       </div>
     </ModuleShell>

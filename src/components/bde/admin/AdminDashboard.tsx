@@ -40,12 +40,14 @@ export function AdminDashboard() {
   return (
     <div className="grid gap-4 sm:grid-cols-3">
       {cards.map(({ label, value, icon: Icon }) => (
-        <div key={label} className="rounded-2xl border border-border/80 bg-card p-6 shadow-2xs transition-all hover:border-border hover:shadow-xs">
+        <div key={label} className="rounded-2xl border border-border/80 bg-card p-6 transition-colors hover:border-border">
           <div className="flex items-center justify-between text-muted-foreground">
             <p className="workspace-kicker">{label}</p>
-            <Icon className="size-4" />
+            <span className="inline-flex size-8 items-center justify-center rounded-lg bg-primary/10 text-primary">
+              <Icon className="size-4" />
+            </span>
           </div>
-          <p className="font-display mt-3 text-3xl font-bold text-foreground">{value}</p>
+          <p className="font-display mt-3 text-3xl font-bold tabular-nums text-foreground">{value}</p>
         </div>
       ))}
     </div>

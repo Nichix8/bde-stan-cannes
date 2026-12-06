@@ -13,6 +13,10 @@ import { tracks } from "@/lib/bde-modules-mock";
 export const Route = createFileRoute("/bienvenue")({
   staticData: { sitemap: false },
   ssr: false,
+  validateSearch: (search: Record<string, unknown>): { redirect?: string } => {
+    const r = search["redirect"];
+    return typeof r === "string" && r.startsWith("/") && !r.startsWith("//") ? { redirect: r } : {};
+  },
   head: () => ({
     meta: [
       { title: "Bienvenue · BDE Stan Cannes" },
@@ -29,6 +33,7 @@ export const Route = createFileRoute("/bienvenue")({
 
 function Onboarding() {
   const { session, profile, loading, refresh, access } = useAuth();
+  const { redirect: redirectTo } = Route.useSearch();
   const navigate = useNavigate();
   const [f, setF] = useState({ first_name: "", last_name: "", class_track: tracks[0] as string, age: "" });
   const [busy, setBusy] = useState(false);
@@ -76,12 +81,20 @@ function Onboarding() {
       })
       .eq("id", session.user.id);
 
-    if (!error && match.matched) {
+    let serverMatched = false;
+    let serverAdherent = match.adhesionStatus;
+    let serverTrack = finalTrack;
+    if (!error) {
       try {
-        await db.rpc("claim_student_roster_status", {
+        const { data: claim } = await db.rpc("claim_student_roster_status", {
           _first_name: f.first_name.trim(),
           _last_name: f.last_name.trim(),
         });
+        if (claim?.matched) {
+          serverMatched = true;
+          serverAdherent = Boolean(claim.adhesion_status);
+          serverTrack = claim.class_track || finalTrack;
+        }
       } catch {
         // Trigger or client verifier handles approval fallback
       }
@@ -90,13 +103,13 @@ function Onboarding() {
     setBusy(false);
     if (error) return void toast.error("Impossible d'enregistrer ton profil.");
     await refresh();
-    const isApprovedNow = match.matched || access === "approved";
+    const isApprovedNow = match.matched || serverMatched || access === "approved";
     toast.success(
-      match.matched
-        ? `Compte reconnu (${finalTrack}${match.adhesionStatus ? " · Adhérent BDE" : ""}) — accès activé !`
+      match.matched || serverMatched
+        ? `Compte reconnu (${serverTrack}${serverAdherent ? " · Adhérent BDE" : ""}) — accès activé !`
         : "Profil enregistré."
     );
-    void navigate({ to: isApprovedNow ? "/votes" : "/en-attente" });
+    void navigate({ to: (isApprovedNow ? (redirectTo ?? "/evenements") : "/en-attente") as any });
   }
 
   return (

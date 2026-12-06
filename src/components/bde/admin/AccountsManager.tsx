@@ -1,7 +1,9 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { toast } from "sonner";
+import { Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { supabase } from "@/lib/supabase";
 import type { AccountStatus, Profile } from "@/lib/auth";
@@ -13,6 +15,8 @@ const labels: Record<AccountStatus, string> = { pending: "En attente", approved:
 export function AccountsManager() {
   const qc = useQueryClient();
   const [syncing, setSyncing] = useState(false);
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState<"all" | AccountStatus>("all");
 
   const { data = [] } = useQuery<(Profile & { created_at?: string })[]>({
     queryKey: ["accounts"],
@@ -78,15 +82,56 @@ export function AccountsManager() {
   const pending = data.filter((p) => p.status === "pending").length;
   const adherentsCount = data.filter((p) => p.adhesion_status || isBdeAdminMember(p.first_name, p.last_name) || verifyStudentInRoster(p.first_name, p.last_name).adhesionStatus).length;
 
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return data.filter((p) => {
+      if (statusFilter !== "all" && p.status !== statusFilter) return false;
+      if (!q) return true;
+      const hay = [p.first_name, p.last_name, p.email, p.class_track].filter(Boolean).join(" ").toLowerCase();
+      return hay.includes(q);
+    });
+  }, [data, search, statusFilter]);
+
   return (
     <div className="overflow-hidden rounded-2xl border border-border/80 bg-card shadow-2xs">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/80 p-5">
-        <p className="text-sm text-muted-foreground">
-          {pending} demande(s) en attente · {adherentsCount} adhérent(s) BDE · Liste officielle 349 élèves active (auto-acceptation)
-        </p>
-        <Button size="sm" variant="outline" disabled={syncing} onClick={syncWithOfficialRoster}>
-          {syncing ? "Synchronisation…" : "Synchroniser liste officielle"}
-        </Button>
+      <div className="space-y-4 border-b border-border/80 p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-sm text-muted-foreground">
+            <span className="font-mono-meta font-semibold text-foreground">{pending}</span> en attente ·{" "}
+            <span className="font-mono-meta font-semibold text-foreground">{adherentsCount}</span> adhérents ·{" "}
+            Liste officielle 349 élèves active
+          </p>
+          <Button size="sm" variant="outline" className="rounded-full" disabled={syncing} onClick={syncWithOfficialRoster}>
+            {syncing ? "Synchronisation…" : "Synchroniser liste officielle"}
+          </Button>
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="relative w-full sm:max-w-xs">
+            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Chercher un élève, email, filière…"
+              className="h-9 pl-9"
+            />
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            {([["all", "Tous"], ["pending", "En attente"], ["approved", "Validés"], ["rejected", "Refusés"]] as const).map(([k, lbl]) => (
+              <button
+                key={k}
+                type="button"
+                onClick={() => setStatusFilter(k)}
+                className={`rounded-full px-3 py-1 text-xs font-medium transition-colors ${
+                  statusFilter === k
+                    ? "bg-primary text-primary-foreground"
+                    : "bg-muted text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                {lbl}
+              </button>
+            ))}
+          </div>
+        </div>
       </div>
       <Table>
         <TableHeader>
@@ -100,7 +145,7 @@ export function AccountsManager() {
           </TableRow>
         </TableHeader>
         <TableBody>
-          {data.map((p) => {
+          {filtered.map((p) => {
             const roster = verifyStudentInRoster(p.first_name, p.last_name);
             const isBde = isBdeAdminMember(p.first_name, p.last_name);
             const isAdh = Boolean(isBde || p.adhesion_status || roster.adhesionStatus);

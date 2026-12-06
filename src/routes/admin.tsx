@@ -1,4 +1,5 @@
 import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
+import { ScanLine } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ModuleShell } from "@/components/bde/ModuleShell";
 import { AdminDashboard, ExportManager } from "@/components/bde/admin/AdminDashboard";
@@ -65,9 +66,10 @@ function AdminPage() {
   return (
     <ModuleShell
       title="Espace BDE"
-      intro="Comptes, Olympiades, sondages, billetterie et boutique, rangés par onglet."
+      intro="Comptes, Olympiades, billetterie et boutique."
       aside={
-        <Link to="/admin/scanner" className="press inline-flex h-11 items-center rounded-full bg-foreground px-5 text-sm font-medium text-background">
+        <Link to="/admin/scanner" className="press inline-flex h-10 items-center gap-2 rounded-full bg-primary px-4 text-sm font-medium text-primary-foreground shadow-2xs hover:bg-primary/90">
+          <ScanLine className="size-4" />
           Ouvrir le scanner
         </Link>
       }
@@ -78,7 +80,7 @@ function AdminPage() {
             <TabsTrigger
               key={id}
               value={id}
-              className="relative shrink-0 rounded-none border-0 bg-transparent px-3 py-3 text-sm text-muted-foreground shadow-none data-[state=active]:bg-transparent data-[state=active]:text-foreground data-[state=active]:shadow-none data-[state=active]:after:absolute data-[state=active]:after:inset-x-3 data-[state=active]:after:-bottom-px data-[state=active]:after:h-0.5 data-[state=active]:after:bg-foreground"
+              className="relative shrink-0 rounded-none border-0 bg-transparent px-3 py-3 text-sm text-muted-foreground shadow-none data-[state=active]:bg-transparent data-[state=active]:font-medium data-[state=active]:text-foreground data-[state=active]:shadow-none data-[state=active]:after:absolute data-[state=active]:after:inset-x-3 data-[state=active]:after:-bottom-px data-[state=active]:after:h-0.5 data-[state=active]:after:rounded-full data-[state=active]:after:bg-primary"
             >
               {label}
             </TabsTrigger>

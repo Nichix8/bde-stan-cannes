@@ -9,6 +9,7 @@ export type EventRow = {
   capacity: number | null;
   published: boolean;
 };
+export type TierEligibility = "all" | "adherent" | "non_adherent";
 export type TierRow = {
   id: string;
   event_id: string;
@@ -17,6 +18,7 @@ export type TierRow = {
   quota: number | null;
   sales_end: string | null;
   position: number;
+  eligibility?: TierEligibility;
 };
 export type TicketStatus = "reserved" | "paid" | "used" | "cancelled";
 export type TicketRow = {
@@ -89,25 +91,52 @@ export function validateNickname(value: string, max: number): string | null {
   return null;
 }
 
-export type TierAvailability = { open: boolean; reason?: string; left: number | null };
+export const TIER_ELIGIBILITY_LABEL: Record<TierEligibility, string> = {
+  all: "Ouvert à tous",
+  adherent: "Adhérents BDE uniquement",
+  non_adherent: "Non-adhérents uniquement",
+};
+
+export type TierAvailability = { open: boolean; reason?: string; left: number | null; eligible: boolean };
 export function tierAvailability(
   tier: TierRow,
   event: EventRow,
   tierTaken: number,
   eventTaken: number,
   now = new Date(),
+  isAdherent?: boolean | null,
 ): TierAvailability {
-  if (new Date(event.starts_at) < now) return { open: false, reason: "Événement passé", left: 0 };
-  if (tier.sales_end && new Date(tier.sales_end) < now) return { open: false, reason: "Ventes closes", left: 0 };
+  const elig = tier.eligibility ?? "all";
+  const eligible =
+    isAdherent == null
+      ? true
+      : elig === "all"
+        ? true
+        : elig === "adherent"
+          ? isAdherent === true
+          : isAdherent === false;
+
+  if (new Date(event.starts_at) < now) return { open: false, reason: "Événement passé", left: 0, eligible };
+  if (tier.sales_end && new Date(tier.sales_end) < now) return { open: false, reason: "Ventes closes", left: 0, eligible };
   const eventLeft = event.capacity == null ? null : event.capacity - eventTaken;
   const tierLeft = tier.quota == null ? null : tier.quota - tierTaken;
   const left = eventLeft == null ? tierLeft : tierLeft == null ? eventLeft : Math.min(eventLeft, tierLeft);
-  if (left != null && left <= 0) return { open: false, reason: "Complet", left: 0 };
-  return { open: true, left };
+  if (left != null && left <= 0) return { open: false, reason: "Complet", left: 0, eligible };
+  if (!eligible) {
+    return {
+      open: false,
+      reason: elig === "adherent" ? "Réservé aux adhérents BDE" : "Tu bénéficies déjà du tarif Adhérent BDE",
+      left,
+      eligible: false,
+    };
+  }
+  return { open: true, left, eligible: true };
 }
 
 const ERRORS: Record<string, string> = {
   NOT_APPROVED: "Ton compte doit être validé par le BDE.",
+  ADHERENT_ONLY: "Ce tarif est réservé aux adhérents BDE.",
+  USE_ADHERENT_TIER: "Tu es adhérent BDE : sélectionne le tarif Adhérent !",
   EVENT_FULL: "L'événement est complet.",
   TIER_FULL: "Ce tarif est épuisé.",
   TIER_CLOSED: "Les ventes de ce tarif sont closes.",

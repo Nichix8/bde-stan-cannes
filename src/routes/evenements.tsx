@@ -2,11 +2,12 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
-import { MapPin, Users } from "lucide-react";
+import { CheckCircle2, Clock, MapPin, QrCode, Sparkles, Users } from "lucide-react";
 import { ModuleShell } from "@/components/bde/ModuleShell";
 import { FinalResults } from "@/components/bde/olympiades/FinalResults";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/lib/auth";
+import { AFTERCLASS_BAL_MASQUE_META } from "@/lib/afterclass";
 import { supabase } from "@/lib/supabase";
 import {
   formatEventDate,
@@ -23,17 +24,17 @@ export const Route = createFileRoute("/evenements")({
   staticData: { sitemap: true },
   head: () => ({
     meta: [
-      { title: "Événements · BDE Stan Cannes" },
+      { title: "After-Class Bal Masqué & Événements · BDE Stan Cannes" },
       {
         name: "description",
         content:
-          "Soirées, billetterie BDE et résultats des Olympiades 2A.",
+          "Réserve ta place pour l'After-Class du 17 décembre (Bal Masqué), récupère ton billet QR personnel et consulte les résultats des Olympiades 2A.",
       },
-      { property: "og:title", content: "Événements · BDE Stan Cannes" },
+      { property: "og:title", content: "After-Class Bal Masqué & Événements · BDE Stan Cannes" },
       {
         property: "og:description",
         content:
-          "Soirées, billetterie BDE et résultats des Olympiades 2A.",
+          "Billetterie QR nominative pour l'After-Class Bal Masqué du 17 décembre et archives Olympiades 2A.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -49,7 +50,7 @@ export function useEventsData() {
     queryKey: ["events"],
     queryFn: async () => {
       const [e, t, c] = await Promise.all([
-        db.from("events").select("*").order("starts_at"),
+        db.from("events").select("*").eq("published", true).order("starts_at"),
         db.from("ticket_tiers").select("*").order("position"),
         db.rpc("tier_counts"),
       ]);
@@ -66,7 +67,7 @@ export function useEventsData() {
 }
 
 function EventsPage() {
-  const { session, access } = useAuth();
+  const { session, profile, isAdherent, access } = useAuth();
   const qc = useQueryClient();
   const [busy, setBusy] = useState<string | null>(null);
   const { data, isLoading, error } = useEventsData();
@@ -81,6 +82,7 @@ function EventsPage() {
       if (error) throw error;
       return data ?? [];
     },
+    refetchInterval: 15_000,
   });
 
   async function reserve(tierId: string) {
@@ -88,9 +90,21 @@ function EventsPage() {
     const { error } = await db.rpc("reserve_ticket", { _tier: tierId });
     setBusy(null);
     if (error) return void toast.error(ticketError(error.message));
-    toast.success("Place réservée. Retrouve ton billet dans « Mes billets ».");
+    toast.success("Place réservée ! Retrouve ta réservation et ton QR dans « Mes billets ».");
     qc.invalidateQueries({ queryKey: ["events"] });
     qc.invalidateQueries({ queryKey: ["my_tickets"] });
+    qc.invalidateQueries({ queryKey: ["my_tickets_full"] });
+  }
+
+  async function cancelTicket(ticketId: string) {
+    setBusy(ticketId);
+    const { error } = await db.from("tickets").update({ status: "cancelled" }).eq("id", ticketId);
+    setBusy(null);
+    if (error) return void toast.error("Impossible d'annuler cette réservation.");
+    toast.success("Réservation annulée.");
+    qc.invalidateQueries({ queryKey: ["events"] });
+    qc.invalidateQueries({ queryKey: ["my_tickets"] });
+    qc.invalidateQueries({ queryKey: ["my_tickets_full"] });
   }
 
   const now = new Date();
@@ -100,142 +114,294 @@ function EventsPage() {
 
   return (
     <ModuleShell
-      title="Événements"
-      intro="Les soirées et ta place en un clic. Ton billet QR t'attend dans Mes billets."
-      aside={session ? <Button asChild variant="outline" className="press rounded-full"><Link to="/billets">Mes billets</Link></Button> : null}
+      title="Événements & Billetterie"
+      intro="Réserve ta place en un clic pour l'After-Class du 17 décembre. Ton tarif (Adhérent ou Non-adhérent) est appliqué automatiquement."
+      aside={
+        session ? (
+          <Button asChild variant="outline" className="press rounded-full">
+            <Link to="/billets">
+              <QrCode className="mr-1.5 size-4" />
+              Mes billets QR
+            </Link>
+          </Button>
+        ) : (
+          <Button asChild className="press rounded-full">
+            <Link to="/connexion" search={{ redirect: "/evenements" }}>
+              Se connecter
+            </Link>
+          </Button>
+        )
+      }
     >
-
-      {/* Billetterie Événements */}
-      <section>
-        <div className="mb-8">
-          <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">Soirées et sorties</h2>
-          <p className="mt-2 text-muted-foreground">Réservation nominative, billet QR personnel.</p>
+      {/* 1. Billetterie Soirées (After-Class 17 Décembre — Bal Masqué en tête de page) */}
+      <section id="afterclass" className="mb-16">
+        <div className="mb-6 grid gap-3 rounded-2xl border border-border/80 bg-muted/30 p-4 sm:grid-cols-3 sm:p-5">
+          {AFTERCLASS_BAL_MASQUE_META.steps.map((s) => (
+            <div key={s.step} className="flex items-start gap-3">
+              <span className="inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-primary/15 font-mono-meta text-xs font-bold text-primary">
+                {s.step}
+              </span>
+              <div>
+                <p className="text-sm font-semibold text-foreground">{s.title}</p>
+                <p className="mt-0.5 text-xs text-muted-foreground">{s.detail}</p>
+              </div>
+            </div>
+          ))}
         </div>
 
-        {isLoading ? (
-          <div className="h-40 animate-pulse rounded-xl bg-muted" />
+        {session && access === "approved" ? (
+          <div className="mb-6 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-primary/25 bg-primary/[0.04] px-4 py-3 text-sm">
+            <span>
+              Connecté en tant que{" "}
+              <strong className="font-semibold">
+                {[profile?.first_name, profile?.last_name].filter(Boolean).join(" ") || profile?.email}
+              </strong>
+              {profile?.class_track ? ` (${profile.class_track})` : ""}
+            </span>
+            <span className="rounded-full bg-primary/15 px-3 py-0.5 text-xs font-semibold text-primary">
+              {isAdherent ? "Statut : Adhérent BDE · Tarif réduit activé" : "Statut : Non-adhérent · Tarif standard"}
+            </span>
+          </div>
         ) : null}
+
+        {isLoading ? <div className="h-48 animate-pulse rounded-2xl bg-muted" /> : null}
         {error ? (
-          <p className="text-sm text-destructive">
-            Impossible de charger les événements.
+          <p className="rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">
+            Impossible de charger les événements. Rafraîchis la page.
           </p>
         ) : null}
         {data && !upcoming.length ? (
           <p className="rounded-xl bg-muted/60 px-6 py-8 text-muted-foreground">
-            Aucune soirée en vente pour l'instant. Les prochaines dates seront annoncées par le bureau.
+            Aucune soirée ouverte pour l'instant. Les prochaines dates seront annoncées par le bureau.
           </p>
         ) : null}
 
-        <div className="divide-y divide-border border-y border-border">
+        <div className="space-y-6">
           {upcoming.map((ev) => {
             const tiers = data!.tiers.filter((t) => t.event_id === ev.id);
             const eventTaken = data!.counts
               .filter((c) => c.event_id === ev.id)
               .reduce((a, c) => a + Number(c.taken), 0);
-            const myTicket = mine.find(
-              (t) => t.event_id === ev.id && t.status !== "cancelled",
-            );
+            const myTicket = mine.find((t) => t.event_id === ev.id && t.status !== "cancelled");
+            const myTier = myTicket ? tiers.find((t) => t.id === myTicket.tier_id) : null;
+            const isBalMasque = /bal\s*masqu|after/i.test(ev.title + " " + (ev.description ?? ""));
+
             return (
               <article
                 key={ev.id}
-                className="grid gap-8 py-10 lg:grid-cols-12"
+                className="rounded-2xl border border-border/80 bg-card p-6 shadow-2xs sm:p-8"
               >
-                <div className="lg:col-span-5">
-                  <div>
-                    <p className="font-heading text-lg font-medium tabular-nums text-muted-foreground">{formatEventDate(ev.starts_at)}</p>
-                    <h3 className="mt-2 text-balance text-3xl font-semibold tracking-tight">
+                <div className="grid gap-8 lg:grid-cols-12">
+                  <div className="lg:col-span-5">
+                    <div className="flex flex-wrap items-center gap-2">
+                      {isBalMasque ? (
+                        <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
+                          <Sparkles className="size-3.5" />
+                          {AFTERCLASS_BAL_MASQUE_META.themeBadge}
+                        </span>
+                      ) : null}
+                      <span className="font-mono-meta text-xs font-medium text-muted-foreground">
+                        {formatEventDate(ev.starts_at)}
+                      </span>
+                    </div>
+
+                    <h2 className="mt-3 text-balance font-heading text-3xl font-semibold tracking-tight sm:text-4xl">
                       {ev.title}
-                    </h3>
+                    </h2>
+
                     {ev.description ? (
-                      <p className="mt-3 max-w-[50ch] text-muted-foreground">
+                      <p className="mt-3 max-w-[52ch] text-sm leading-relaxed text-muted-foreground sm:text-base">
                         {ev.description}
                       </p>
                     ) : null}
-                    <div className="mt-4 flex flex-wrap gap-x-5 gap-y-1 text-sm text-muted-foreground">
+
+                    <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm text-muted-foreground">
                       {ev.location ? (
                         <span className="inline-flex items-center gap-1.5">
-                          <MapPin className="size-3.5" />
+                          <MapPin className="size-4 text-primary" />
                           {ev.location}
                         </span>
                       ) : null}
                       {ev.capacity ? (
                         <span className="inline-flex items-center gap-1.5">
-                          <Users className="size-3.5" />
-                          {Math.max(ev.capacity - eventTaken, 0)} / {ev.capacity} places
+                          <Users className="size-4 text-primary" />
+                          {Math.max(ev.capacity - eventTaken, 0)} / {ev.capacity} places disponibles
                         </span>
                       ) : null}
                     </div>
                   </div>
-                  {myTicket ? (
-                    <Link
-                      to="/billets"
-                      className="mt-5 inline-flex rounded-md bg-primary/10 px-3 py-1.5 text-sm font-medium text-primary"
-                    >
-                      Billet : {TICKET_STATUS_LABEL[myTicket.status]}
-                    </Link>
-                  ) : null}
-                </div>
-                <div className="lg:col-span-7">
-                {tiers.length ? (
-                  <ul className="space-y-3">
-                    {tiers.map((t) => {
-                      const taken = Number(
-                        data!.counts.find((c) => c.tier_id === t.id)?.taken ?? 0,
-                      );
-                      const av = tierAvailability(t, ev, taken, eventTaken, now);
-                      return (
-                        <li
-                          key={t.id}
-                          className="flex flex-wrap items-center justify-between gap-4 rounded-xl bg-muted/60 px-5 py-4"
-                        >
+
+                  <div className="lg:col-span-7">
+                    {myTicket ? (
+                      <div className="rounded-2xl border border-primary/30 bg-primary/[0.04] p-5 sm:p-6">
+                        <div className="flex flex-wrap items-start justify-between gap-3">
                           <div>
-                            <p className="text-base font-medium">
-                              {t.name} <span className="ml-2 font-heading text-xl font-semibold tabular-nums">{formatPrice(t.price_cents)}</span>
-                            </p>
-                            <p className="mt-1 text-sm text-muted-foreground">
-                              {av.open
-                                ? av.left != null
-                                  ? `${av.left} place(s) restante(s)`
-                                  : "Places disponibles"
-                                : av.reason}
-                              {t.sales_end
-                                ? ` · jusqu'au ${new Date(t.sales_end).toLocaleDateString("fr-FR")}`
-                                : ""}
-                            </p>
-                          </div>
-                          {!session ? (
-                            <Button asChild size="sm" variant="outline">
-                              <Link to="/connexion">Se connecter</Link>
-                            </Button>
-                          ) : access !== "approved" ? (
-                            <span className="text-sm text-muted-foreground">
-                              Compte à valider par le BDE
+                            <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-primary">
+                              {myTicket.status === "paid" || myTicket.status === "used" ? (
+                                <CheckCircle2 className="size-4" />
+                              ) : (
+                                <Clock className="size-4" />
+                              )}
+                              {TICKET_STATUS_LABEL[myTicket.status]}
                             </span>
-                          ) : (
-                            <Button
-                              size="sm"
-                              disabled={!av.open || !!myTicket || busy === t.id}
-                              onClick={() => reserve(t.id)}
-                            >
-                              {busy === t.id ? "…" : "Réserver"}
+                            <h3 className="mt-1 text-xl font-semibold text-foreground">
+                              Ta place est enregistrée
+                              {myTier ? ` · ${myTier.name} (${formatPrice(myTier.price_cents)})` : ""}
+                            </h3>
+                          </div>
+                        </div>
+
+                        {myTicket.status === "paid" ? (
+                          <div className="mt-4 space-y-3">
+                            <p className="text-sm text-muted-foreground">
+                              Ton paiement est confirmé ! Ton billet QR personnel est actif et prêt pour le contrôle à l'entrée.
+                            </p>
+                            <Button asChild size="lg" className="press rounded-full">
+                              <Link to="/billets">
+                                <QrCode className="mr-1.5 size-4" />
+                                Ouvrir mon QR code
+                              </Link>
                             </Button>
-                          )}
-                        </li>
-                      );
-                    })}
-                  </ul>
-                ) : (
-                  <p className="rounded-xl bg-muted/60 px-5 py-6 text-muted-foreground">
-                    Billetterie bientôt ouverte.
-                  </p>
-                )}
+                          </div>
+                        ) : myTicket.status === "reserved" ? (
+                          <div className="mt-4 space-y-3">
+                            <p className="text-sm text-muted-foreground">
+                              Ta place est réservée à ton nom. Dès que ton règlement est validé par le BDE, ton QR code s'activera automatiquement dans{" "}
+                              <Link to="/billets" className="font-medium text-foreground underline">
+                                Mes billets
+                              </Link>
+                              .
+                            </p>
+                            <div className="flex flex-wrap gap-2">
+                              <Button asChild size="sm" variant="default">
+                                <Link to="/billets">Voir ma réservation</Link>
+                              </Button>
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                disabled={busy === myTicket.id}
+                                onClick={() => cancelTicket(myTicket.id)}
+                              >
+                                Annuler ma réservation
+                              </Button>
+                            </div>
+                          </div>
+                        ) : (
+                          <p className="mt-3 text-sm text-muted-foreground">
+                            Billet déjà scanné à l'entrée.
+                          </p>
+                        )}
+                      </div>
+                    ) : !session ? (
+                      <div className="space-y-4">
+                        <div className="rounded-xl border border-border bg-muted/40 p-4 text-sm">
+                          <p className="font-medium text-foreground">
+                            Connecte-toi avec ton compte Stanislas pour réserver en 1 clic
+                          </p>
+                          <p className="mt-1 text-muted-foreground">
+                            Ton statut (Adhérent BDE ou Non-adhérent) est reconnu automatiquement avec ton nom et prénom.
+                          </p>
+                          <Button asChild className="mt-3 rounded-full">
+                            <Link to="/connexion" search={{ redirect: "/evenements" }}>
+                              Se connecter / Créer mon compte
+                            </Link>
+                          </Button>
+                        </div>
+                        <ul className="space-y-2.5">
+                          {tiers.map((t) => (
+                            <li
+                              key={t.id}
+                              className="flex items-center justify-between rounded-xl border border-border/70 bg-background px-4 py-3 text-sm"
+                            >
+                              <span className="font-medium text-foreground">{t.name}</span>
+                              <span className="font-heading text-lg font-semibold tabular-nums">
+                                {formatPrice(t.price_cents)}
+                              </span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    ) : access !== "approved" ? (
+                      <div className="rounded-xl border border-border bg-muted/50 p-5 text-sm">
+                        <p className="font-semibold text-foreground">Vérification de ton profil élève</p>
+                        <p className="mt-1 text-muted-foreground">
+                          Assure-toi d'avoir renseigné ton vrai prénom et nom sur ta fiche pour débloquer la réservation immédiate.
+                        </p>
+                        <Button asChild size="sm" className="mt-3">
+                          <Link to="/bienvenue" search={{ redirect: "/evenements" }}>
+                            Vérifier mon nom et prénom
+                          </Link>
+                        </Button>
+                      </div>
+                    ) : tiers.length ? (
+                      <ul className="space-y-3">
+                        {tiers.map((t) => {
+                          const taken = Number(
+                            data!.counts.find((c) => c.tier_id === t.id)?.taken ?? 0,
+                          );
+                          const av = tierAvailability(t, ev, taken, eventTaken, now, isAdherent);
+                          return (
+                            <li
+                              key={t.id}
+                              className={`flex flex-wrap items-center justify-between gap-4 rounded-xl border px-5 py-4 transition-colors ${
+                                av.open
+                                  ? "border-primary/40 bg-primary/[0.04]"
+                                  : "border-border/60 bg-muted/40 opacity-75"
+                              }`}
+                            >
+                              <div>
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <p className="text-base font-semibold text-foreground">{t.name}</p>
+                                  <span className="font-heading text-xl font-bold tabular-nums text-foreground">
+                                    {formatPrice(t.price_cents)}
+                                  </span>
+                                  {av.open ? (
+                                    <span className="rounded-full bg-primary/15 px-2.5 py-0.5 text-[11px] font-semibold text-primary">
+                                      Ton tarif
+                                    </span>
+                                  ) : null}
+                                </div>
+                                <p className="mt-1 text-sm text-muted-foreground">
+                                  {av.open
+                                    ? av.left != null
+                                      ? `${av.left} place(s) restante(s)`
+                                      : "Places disponibles"
+                                    : av.reason}
+                                  {t.sales_end
+                                    ? ` · jusqu'au ${new Date(t.sales_end).toLocaleDateString("fr-FR")}`
+                                    : ""}
+                                </p>
+                              </div>
+                              <Button
+                                size="default"
+                                className="rounded-full px-5"
+                                variant={av.open ? "default" : "outline"}
+                                disabled={!av.open || busy === t.id}
+                                onClick={() => reserve(t.id)}
+                              >
+                                {busy === t.id ? "Réservation…" : av.open ? "Réserver ma place" : "Non applicable"}
+                              </Button>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    ) : (
+                      <p className="rounded-xl bg-muted/60 px-5 py-6 text-muted-foreground">
+                        Billetterie bientôt ouverte.
+                      </p>
+                    )}
+                  </div>
                 </div>
               </article>
             );
           })}
         </div>
       </section>
-      <FinalResults />
+
+      {/* 2. Résultats & Archive Olympiades 2A */}
+      <div className="border-t border-border pt-12">
+        <FinalResults />
+      </div>
     </ModuleShell>
   );
 }

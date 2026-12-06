@@ -1,8 +1,8 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { ScanLine } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Pencil, ScanLine, Search, Upload, UserPlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -10,30 +10,71 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { supabase } from "@/lib/supabase";
 import { rowsToCsv, rowsToXlsx } from "@/lib/admin-exports";
 import {
+  matchRowsToCandidates,
+  parseSpreadsheetBuffer,
+  type MatchCandidate,
+  type RowMatchResult,
+} from "@/lib/name-matching";
+import {
   formatEventDate,
   formatPrice,
   nextOrderStatus,
   ORDER_STATUS_LABEL,
   readPaidEmails,
   TICKET_STATUS_LABEL,
+  TIER_ELIGIBILITY_LABEL,
   type EventRow,
   type HoodieOrderRow,
   type HoodieProduct,
   type TicketRow,
+  type TierEligibility,
   type TierRow,
 } from "@/lib/ticketing";
 
 const db = supabase as any;
-type P = { id: string; email: string | null; first_name: string | null; last_name: string | null; class_track: string | null };
-const fullName = (p?: P) => (p ? [p.first_name, p.last_name].filter(Boolean).join(" ") || p.email || "—" : "—");
+
+type P = {
+  id: string;
+  email: string | null;
+  first_name: string | null;
+  last_name: string | null;
+  class_track: string | null;
+  adhesion_status?: boolean | null;
+};
+
+type RosterEntry = {
+  id: number;
+  class_track: string;
+  first_name: string;
+  last_name: string;
+  norm_first_name: string;
+  norm_last_name: string;
+  adhesion_status: boolean;
+};
+
+const fullName = (p?: P) =>
+  p ? [p.first_name, p.last_name].filter(Boolean).join(" ") || p.email || "—" : "—";
 
 function useProfiles() {
   return useQuery<Map<string, P>>({
     queryKey: ["admin_profiles_map"],
     queryFn: async () => {
-      const { data, error } = await db.from("profiles").select("id,email,first_name,last_name,class_track");
+      const { data, error } = await db
+        .from("profiles")
+        .select("id,email,first_name,last_name,class_track,adhesion_status");
       if (error) throw error;
       return new Map((data ?? []).map((p: P) => [p.id, p]));
+    },
+  });
+}
+
+function useAdminRoster() {
+  return useQuery<RosterEntry[]>({
+    queryKey: ["admin_roster_list"],
+    queryFn: async () => {
+      const { data, error } = await db.rpc("admin_list_roster");
+      if (error) throw error;
+      return (data ?? []) as RosterEntry[];
     },
   });
 }
@@ -47,11 +88,20 @@ function download(data: BlobPart, type: string, filename: string) {
   URL.revokeObjectURL(url);
 }
 
+function toDatetimeLocalValue(iso: string | null | undefined): string {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
 const box = "rounded-2xl border border-border/80 bg-card p-5 shadow-2xs";
 
 export function EventsAdmin() {
   const qc = useQueryClient();
   const { data: profiles } = useProfiles();
+  const { data: roster = [] } = useAdminRoster();
   const { data, isLoading } = useQuery({
     queryKey: ["admin_events"],
     queryFn: async () => {
@@ -61,13 +111,28 @@ export function EventsAdmin() {
         db.from("tickets").select("*").order("created_at"),
       ]);
       if (e.error || t.error || k.error) throw e.error ?? t.error ?? k.error;
-      return { events: e.data as EventRow[], tiers: t.data as TierRow[], tickets: k.data as TicketRow[] };
+      return {
+        events: e.data as EventRow[],
+        tiers: t.data as TierRow[],
+        tickets: k.data as TicketRow[],
+      };
     },
   });
-  const [form, setForm] = useState({ title: "", starts_at: "", location: "", capacity: "", description: "" });
+
+  const [form, setForm] = useState({
+    title: "",
+    starts_at: "",
+    location: "",
+    capacity: "",
+    description: "",
+  });
+
   const refresh = () => {
-    qc.invalidateQueries({ queryKey: ["admin_events"] });
-    qc.invalidateQueries({ queryKey: ["events"] });
+    void qc.invalidateQueries({ queryKey: ["admin_events"] });
+    void qc.invalidateQueries({ queryKey: ["events"] });
+    void qc.invalidateQueries({ queryKey: ["home_afterclass_event"] });
+    void qc.invalidateQueries({ queryKey: ["admin_profiles_map"] });
+    void qc.invalidateQueries({ queryKey: ["admin_roster_list"] });
   };
 
   async function createEvent() {
@@ -86,22 +151,63 @@ export function EventsAdmin() {
   }
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap gap-2">
-        <Button asChild><Link to="/admin/scanner"><ScanLine /> Ouvrir le scanner</Link></Button>
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="text-xl font-semibold tracking-tight">Billetterie & Liste Adhérents</h2>
+          <p className="text-sm text-muted-foreground">
+            Synchronise les adhérents BDE, pilote les tarifs de l'After-Class et rapproche les paiements sans erreur d'homonyme.
+          </p>
+        </div>
+        <Button asChild>
+          <Link to="/admin/scanner">
+            <ScanLine className="mr-1.5 size-4" /> Ouvrir le scanner d'entrée
+          </Link>
+        </Button>
       </div>
+
+      {/* Synchronisation CSV de la liste des adhérents BDE */}
+      <AdherentsCsvImporter roster={roster} profiles={profiles} onSynced={refresh} />
+
       <div className={box}>
         <p className="mb-3 font-medium">Nouvel événement</p>
         <div className="grid gap-3 sm:grid-cols-2">
-          <Input placeholder="Titre" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} />
-          <Input type="datetime-local" value={form.starts_at} onChange={(e) => setForm({ ...form, starts_at: e.target.value })} />
-          <Input placeholder="Lieu" value={form.location} onChange={(e) => setForm({ ...form, location: e.target.value })} />
-          <Input type="number" min={1} placeholder="Capacité totale (vide = illimitée)" value={form.capacity} onChange={(e) => setForm({ ...form, capacity: e.target.value })} />
-          <Input className="sm:col-span-2" placeholder="Description" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
+          <Input
+            placeholder="Titre (ex. After-Class #2 — Bal Masqué)"
+            value={form.title}
+            onChange={(e) => setForm({ ...form, title: e.target.value })}
+          />
+          <Input
+            type="datetime-local"
+            value={form.starts_at}
+            onChange={(e) => setForm({ ...form, starts_at: e.target.value })}
+          />
+          <Input
+            placeholder="Lieu"
+            value={form.location}
+            onChange={(e) => setForm({ ...form, location: e.target.value })}
+          />
+          <Input
+            type="number"
+            min={1}
+            placeholder="Capacité totale (ex. 300)"
+            value={form.capacity}
+            onChange={(e) => setForm({ ...form, capacity: e.target.value })}
+          />
+          <Input
+            className="sm:col-span-2"
+            placeholder="Description & thème"
+            value={form.description}
+            onChange={(e) => setForm({ ...form, description: e.target.value })}
+          />
         </div>
-        <Button className="mt-3" size="sm" onClick={createEvent}>Créer</Button>
+        <Button className="mt-3" size="sm" onClick={createEvent}>
+          Créer l'événement
+        </Button>
       </div>
+
       {isLoading ? <p className="text-sm text-muted-foreground">Chargement…</p> : null}
+
       {data?.events.map((ev) => (
         <EventBlock
           key={ev.id}
@@ -116,12 +222,286 @@ export function EventsAdmin() {
   );
 }
 
-function EventBlock({ event, tiers, tickets, profiles, onChange }: { event: EventRow; tiers: TierRow[]; tickets: TicketRow[]; profiles: Map<string, P> | undefined; onChange: () => void }) {
-  const [tier, setTier] = useState({ name: "", price: "", quota: "", sales_end: "" });
-  const [preview, setPreview] = useState<TicketRow[] | null>(null);
+function AdherentsCsvImporter({
+  roster,
+  profiles,
+  onSynced,
+}: {
+  roster: RosterEntry[];
+  profiles: Map<string, P> | undefined;
+  onSynced: () => void;
+}) {
+  const [results, setResults] = useState<RowMatchResult[] | null>(null);
+  const [selectedByRow, setSelectedByRow] = useState<Record<number, string>>({});
+  const [replaceAll, setReplaceAll] = useState(false);
+  const [busy, setBusy] = useState(false);
+
+  const candidates = useMemo<MatchCandidate[]>(() => {
+    const out: MatchCandidate[] = roster.map((r) => ({
+      id: `roster:${r.id}`,
+      label: `${r.first_name} ${r.last_name} · ${r.class_track}`,
+      firstName: r.first_name,
+      lastName: r.last_name,
+      classTrack: r.class_track,
+      meta: r.adhesion_status ? "Déjà adhérent" : "Non-adhérent",
+    }));
+
+    // Include any registered profile not already in the roster list
+    if (profiles) {
+      const rosterKeys = new Set(roster.map((r) => `${r.norm_first_name}|${r.norm_last_name}`));
+      for (const p of profiles.values()) {
+        if (!p.first_name || !p.last_name) continue;
+        const k = `${p.first_name.toLowerCase().replace(/[^a-z]/g, "")}|${p.last_name.toLowerCase().replace(/[^a-z]/g, "")}`;
+        if (!rosterKeys.has(k)) {
+          out.push({
+            id: `profile:${p.id}`,
+            label: `${p.first_name} ${p.last_name} · ${p.class_track ?? "Compte inscrit"}`,
+            firstName: p.first_name,
+            lastName: p.last_name,
+            email: p.email,
+            classTrack: p.class_track,
+            meta: p.adhesion_status ? "Déjà adhérent" : "Compte élève",
+          });
+        }
+      }
+    }
+    return out;
+  }, [roster, profiles]);
+
+  const adherentCount = useMemo(() => roster.filter((r) => r.adhesion_status).length, [roster]);
+
+  async function handleFile(file: File) {
+    try {
+      const buf = await file.arrayBuffer();
+      const rows = await parseSpreadsheetBuffer(buf, file.name);
+      if (!rows.length) {
+        toast.error("Aucune ligne d'élève détectée dans ce fichier.");
+        return;
+      }
+      const matched = matchRowsToCandidates(rows, candidates);
+      const initialSel: Record<number, string> = {};
+      matched.forEach((m) => {
+        if ((m.confidence === "exact" || m.confidence === "fuzzy") && m.matchedCandidateId) {
+          initialSel[m.row.rowIndex] = m.matchedCandidateId;
+        }
+      });
+      setResults(matched);
+      setSelectedByRow(initialSel);
+    } catch {
+      toast.error("Impossible de lire ce fichier CSV / Excel.");
+    }
+  }
+
+  async function applyAdherents() {
+    const chosen = Object.values(selectedByRow).filter(Boolean);
+    if (!chosen.length) return void toast.error("Aucun élève sélectionné.");
+    setBusy(true);
+    const rosterIds = chosen
+      .filter((id) => id.startsWith("roster:"))
+      .map((id) => Number(id.slice("roster:".length)));
+    const profileIds = chosen
+      .filter((id) => id.startsWith("profile:"))
+      .map((id) => id.slice("profile:".length));
+
+    const { data, error } = await db.rpc("admin_apply_adherents", {
+      _roster_ids: rosterIds,
+      _profile_ids: profileIds,
+      _replace: replaceAll,
+    });
+    setBusy(false);
+    if (error) return void toast.error("Erreur lors de la mise à jour : " + error.message);
+    toast.success(
+      `Liste adhérents mise à jour (${data?.roster_updated ?? rosterIds.length} élève(s) synchronisé(s)).`,
+    );
+    setResults(null);
+    setSelectedByRow({});
+    onSynced();
+  }
+
+  async function addMissingStudentToRoster(m: RowMatchResult) {
+    let fn = m.row.firstName ?? "";
+    let ln = m.row.lastName ?? "";
+    if ((!fn || !ln) && m.row.fullName) {
+      const parts = m.row.fullName.trim().split(/\s+/);
+      if (parts.length >= 2) {
+        fn = parts[0]!;
+        ln = parts.slice(1).join(" ");
+      }
+    }
+    if (!fn || !ln) {
+      toast.error("Prénom et nom requis pour ajouter un nouvel élève au roster.");
+      return;
+    }
+    const { data: rid, error } = await db.rpc("admin_upsert_roster_adherent", {
+      _first_name: fn,
+      _last_name: ln,
+      _class_track: m.row.classTrack ?? "MPSI",
+      _adherent: true,
+    });
+    if (error) return void toast.error(error.message);
+    toast.success(`${fn} ${ln} ajouté(e) comme adhérent BDE.`);
+    if (rid) {
+      setSelectedByRow((prev) => ({ ...prev, [m.row.rowIndex]: `roster:${rid}` }));
+    }
+    onSynced();
+  }
+
+  return (
+    <div className={box}>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <p className="font-medium text-foreground">
+            Liste officielle des adhérents BDE ({adherentCount} / {roster.length || "…"} adhérents actifs)
+          </p>
+          <p className="mt-0.5 text-xs text-muted-foreground">
+            Importe ton CSV/Excel d'adhérents (colonnes Prénom + Nom, Nom complet ou Email). Tolère majuscules, accents et 1 faute de frappe ; bloque automatiquement les homonymes pour validation manuelle.
+          </p>
+        </div>
+        <label className="press inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-border bg-background px-4 py-2 text-xs font-medium hover:bg-muted">
+          <Upload className="size-3.5" />
+          Importer CSV / XLSX adhérents
+          <input
+            type="file"
+            accept=".csv,.xlsx,.xls,.tsv"
+            className="hidden"
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              if (f) void handleFile(f);
+              e.currentTarget.value = "";
+            }}
+          />
+        </label>
+      </div>
+
+      {results ? (
+        <CsvMatchReviewPanel
+          title="Aperçu de synchronisation des adhérents"
+          results={results}
+          candidates={candidates}
+          selectedByRow={selectedByRow}
+          setSelectedByRow={setSelectedByRow}
+          busy={busy}
+          onCancel={() => {
+            setResults(null);
+            setSelectedByRow({});
+          }}
+          onConfirm={() => void applyAdherents()}
+          confirmLabel={`Valider ${Object.values(selectedByRow).filter(Boolean).length} adhérent(s)`}
+          extraControls={
+            <label className="inline-flex items-center gap-2 text-xs text-muted-foreground">
+              <input
+                type="checkbox"
+                checked={replaceAll}
+                onChange={(e) => setReplaceAll(e.target.checked)}
+              />
+              Remplacer toute la liste actuelle (décocher = ajouter aux adhérents existants)
+            </label>
+          }
+          onAddUnmatched={addMissingStudentToRoster}
+        />
+      ) : null}
+    </div>
+  );
+}
+
+function EventBlock({
+  event,
+  tiers,
+  tickets,
+  profiles,
+  onChange,
+}: {
+  event: EventRow;
+  tiers: TierRow[];
+  tickets: TicketRow[];
+  profiles: Map<string, P> | undefined;
+  onChange: () => void;
+}) {
+  const [editingEvent, setEditingEvent] = useState(false);
+  const [evDraft, setEvDraft] = useState({
+    title: event.title,
+    starts_at: toDatetimeLocalValue(event.starts_at),
+    location: event.location ?? "",
+    capacity: event.capacity ? String(event.capacity) : "",
+    description: event.description ?? "",
+  });
+
+  const [tier, setTier] = useState<{
+    name: string;
+    price: string;
+    quota: string;
+    sales_end: string;
+    eligibility: TierEligibility;
+  }>({
+    name: "",
+    price: "",
+    quota: "",
+    sales_end: "",
+    eligibility: "all",
+  });
+
+  const [editingTierId, setEditingTierId] = useState<string | null>(null);
+  const [tierDraft, setTierDraft] = useState<{
+    name: string;
+    price: string;
+    quota: string;
+    eligibility: TierEligibility;
+  }>({ name: "", price: "", quota: "", eligibility: "all" });
+
+  const [paymentResults, setPaymentResults] = useState<RowMatchResult[] | null>(null);
+  const [selectedTicketsByRow, setSelectedTicketsByRow] = useState<Record<number, string>>({});
+  const [applyingPayments, setApplyingPayments] = useState(false);
+
+  const [ticketQuery, setTicketQuery] = useState("");
+  const [ticketStatus, setTicketStatus] = useState<"all" | "reserved" | "paid" | "used">("all");
+
   const active = tickets.filter((t) => t.status !== "cancelled");
   const counts = { reserved: 0, paid: 0, used: 0 } as Record<string, number>;
   active.forEach((t) => (counts[t.status] = (counts[t.status] ?? 0) + 1));
+
+  const tierById = useMemo(() => new Map(tiers.map((t) => [t.id, t])), [tiers]);
+
+  const paymentCandidates = useMemo<MatchCandidate[]>(() => {
+    return active.map((t) => {
+      const p = profiles?.get(t.user_id);
+      const tr = tierById.get(t.tier_id);
+      return {
+        id: t.id,
+        label: `${fullName(p)}${p?.class_track ? ` · ${p.class_track}` : ""}${tr ? ` · ${tr.name} (${formatPrice(tr.price_cents)})` : ""} · ${TICKET_STATUS_LABEL[t.status]}`,
+        firstName: p?.first_name ?? "",
+        lastName: p?.last_name ?? "",
+        email: p?.email ?? null,
+        classTrack: p?.class_track ?? null,
+        ...(tr ? { meta: `${tr.price_cents}` } : {}),
+      };
+    });
+  }, [active, profiles, tierById]);
+
+  const filteredTickets = active.filter((t) => {
+    if (ticketStatus !== "all" && t.status !== ticketStatus) return false;
+    if (!ticketQuery.trim()) return true;
+    const p = profiles?.get(t.user_id);
+    const hay = `${fullName(p)} ${p?.email ?? ""} ${p?.class_track ?? ""}`.toLowerCase();
+    return hay.includes(ticketQuery.trim().toLowerCase());
+  });
+
+  async function saveEventEdits() {
+    if (!evDraft.title.trim() || !evDraft.starts_at) return void toast.error("Titre et date requis.");
+    const { error } = await db
+      .from("events")
+      .update({
+        title: evDraft.title.trim(),
+        starts_at: new Date(evDraft.starts_at).toISOString(),
+        location: evDraft.location.trim() || null,
+        capacity: evDraft.capacity ? Number(evDraft.capacity) : null,
+        description: evDraft.description.trim() || null,
+      })
+      .eq("id", event.id);
+    if (error) return void toast.error(error.message);
+    toast.success("Événement mis à jour.");
+    setEditingEvent(false);
+    onChange();
+  }
 
   async function addTier() {
     if (!tier.name.trim()) return void toast.error("Nom du tarif requis.");
@@ -132,111 +512,663 @@ function EventBlock({ event, tiers, tickets, profiles, onChange }: { event: Even
       quota: tier.quota ? Number(tier.quota) : null,
       sales_end: tier.sales_end ? new Date(tier.sales_end).toISOString() : null,
       position: tiers.length,
+      eligibility: tier.eligibility,
     });
     if (error) return void toast.error(error.message);
-    setTier({ name: "", price: "", quota: "", sales_end: "" });
+    setTier({ name: "", price: "", quota: "", sales_end: "", eligibility: "all" });
+    toast.success("Tarif ajouté.");
     onChange();
   }
+
+  async function saveTierEdit(id: string) {
+    if (!tierDraft.name.trim()) return void toast.error("Nom du tarif requis.");
+    const { error } = await db
+      .from("ticket_tiers")
+      .update({
+        name: tierDraft.name.trim(),
+        price_cents: Math.round(Number(tierDraft.price || 0) * 100),
+        quota: tierDraft.quota ? Number(tierDraft.quota) : null,
+        eligibility: tierDraft.eligibility,
+      })
+      .eq("id", id);
+    if (error) return void toast.error(error.message);
+    setEditingTierId(null);
+    toast.success("Tarif modifié.");
+    onChange();
+  }
+
   async function delTier(id: string) {
     const { error } = await db.from("ticket_tiers").delete().eq("id", id);
-    if (error) return void toast.error("Impossible : des billets utilisent ce tarif.");
+    if (error) return void toast.error("Impossible : des billets utilisent déjà ce tarif.");
     onChange();
   }
+
   async function setStatus(ids: string[], status: "paid" | "reserved" | "cancelled") {
+    const uniqueIds = [...new Set(ids)];
+    if (!uniqueIds.length) return;
     const { error } = await db
       .from("tickets")
       .update({ status, paid_at: status === "paid" ? new Date().toISOString() : null })
-      .in("id", ids);
+      .in("id", uniqueIds);
     if (error) return void toast.error(error.message);
-    toast.success(`${ids.length} billet(s) mis à jour.`);
+    toast.success(`${uniqueIds.length} billet(s) mis à jour.`);
     onChange();
   }
+
   async function togglePublish() {
     await db.from("events").update({ published: !event.published }).eq("id", event.id);
     onChange();
   }
-  async function importFile(file: File) {
-    const emails = await readPaidEmails(file);
-    const match = tickets.filter((t) => t.status === "reserved" && emails.has((profiles?.get(t.user_id)?.email ?? "").toLowerCase()));
-    setPreview(match);
-    if (!emails.size) toast.error("Aucune colonne « email » trouvée dans le fichier.");
+
+  async function importPaymentsFile(file: File) {
+    try {
+      const buf = await file.arrayBuffer();
+      const rows = await parseSpreadsheetBuffer(buf, file.name);
+      if (!rows.length) {
+        toast.error("Aucune ligne détectée dans ce fichier.");
+        return;
+      }
+      const matched = matchRowsToCandidates(rows, paymentCandidates);
+      const initialSel: Record<number, string> = {};
+      matched.forEach((m) => {
+        if ((m.confidence === "exact" || m.confidence === "fuzzy") && m.matchedCandidateId) {
+          const tk = active.find((x) => x.id === m.matchedCandidateId);
+          // Only pre-select tickets still awaiting payment; already-paid tickets stay visible but not re-applied unnecessarily
+          if (tk && tk.status === "reserved") {
+            initialSel[m.row.rowIndex] = m.matchedCandidateId;
+          }
+        }
+      });
+      setPaymentResults(matched);
+      setSelectedTicketsByRow(initialSel);
+    } catch {
+      toast.error("Lecture du fichier impossible.");
+    }
   }
+
+  async function applyPaymentMatches() {
+    const ids = [...new Set(Object.values(selectedTicketsByRow).filter(Boolean))];
+    if (!ids.length) return void toast.error("Aucun billet en attente sélectionné.");
+    setApplyingPayments(true);
+    await setStatus(ids, "paid");
+    setApplyingPayments(false);
+    setPaymentResults(null);
+    setSelectedTicketsByRow({});
+  }
+
   function exportRows(kind: "csv" | "xlsx") {
     const rows = active.map((t) => {
       const p = profiles?.get(t.user_id);
-      return { Nom: fullName(p), Email: p?.email ?? "", Classe: p?.class_track ?? "", Tarif: tiers.find((x) => x.id === t.tier_id)?.name ?? "", Statut: TICKET_STATUS_LABEL[t.status] };
+      return {
+        Nom: fullName(p),
+        Email: p?.email ?? "",
+        Classe: p?.class_track ?? "",
+        Adhérent: p?.adhesion_status ? "Oui" : "Non",
+        Tarif: tierById.get(t.tier_id)?.name ?? "",
+        Statut: TICKET_STATUS_LABEL[t.status],
+      };
     });
     if (kind === "csv") download(rowsToCsv(rows), "text/csv", `billets-${event.title}.csv`);
-    else download(rowsToXlsx(rows) as BlobPart, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", `billets-${event.title}.xlsx`);
+    else
+      download(
+        rowsToXlsx(rows) as BlobPart,
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        `billets-${event.title}.xlsx`,
+      );
   }
 
   return (
     <article className={box}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="font-display text-xl font-semibold">{event.title}{event.published ? "" : " (masqué)"}</p>
-          <p className="text-sm text-muted-foreground">{formatEventDate(event.starts_at)}{event.capacity ? ` · capacité ${event.capacity}` : ""}</p>
-          <p className="mt-1 text-sm">{counts["reserved"]} réservé(s) · {counts["paid"]} payé(s) · {counts["used"]} entré(s)</p>
+          <p className="font-display text-xl font-semibold">
+            {event.title}
+            {event.published ? "" : " (masqué)"}
+          </p>
+          <p className="text-sm text-muted-foreground">
+            {formatEventDate(event.starts_at)}
+            {event.location ? ` · ${event.location}` : ""}
+            {event.capacity ? ` · capacité ${event.capacity}` : ""}
+          </p>
+          <p className="mt-1 text-sm font-medium">
+            {counts["reserved"]} réservé(s) · {counts["paid"]} payé(s) · {counts["used"]} entré(s)
+          </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Button size="sm" variant="outline" onClick={togglePublish}>{event.published ? "Masquer" : "Publier"}</Button>
-          <Button size="sm" variant="outline" onClick={() => exportRows("csv")}>CSV</Button>
-          <Button size="sm" variant="outline" onClick={() => exportRows("xlsx")}>XLSX</Button>
+          <Button size="sm" variant="outline" onClick={() => setEditingEvent((v) => !v)}>
+            <Pencil className="mr-1 size-3.5" /> Modifier
+          </Button>
+          <Button size="sm" variant="outline" onClick={togglePublish}>
+            {event.published ? "Masquer" : "Publier"}
+          </Button>
+          <Button size="sm" variant="outline" onClick={() => exportRows("csv")}>
+            CSV
+          </Button>
+          <Button size="sm" variant="outline" onClick={() => exportRows("xlsx")}>
+            XLSX
+          </Button>
         </div>
       </div>
 
-      <div className="mt-4 space-y-2">
-        <p className="text-sm font-medium">Tarifs (lots)</p>
-        {tiers.map((t) => (
-          <div key={t.id} className="flex items-center justify-between text-sm">
-            <span>{t.name} · {formatPrice(t.price_cents)}{t.quota ? ` · ${t.quota} places` : ""}{t.sales_end ? ` · jusqu'au ${new Date(t.sales_end).toLocaleString("fr-FR")}` : ""}</span>
-            <Button size="sm" variant="ghost" onClick={() => delTier(t.id)}>Supprimer</Button>
+      {editingEvent ? (
+        <div className="mt-4 grid gap-2.5 rounded-xl border border-border bg-muted/30 p-4 sm:grid-cols-2">
+          <Input
+            placeholder="Titre"
+            value={evDraft.title}
+            onChange={(e) => setEvDraft({ ...evDraft, title: e.target.value })}
+          />
+          <Input
+            type="datetime-local"
+            value={evDraft.starts_at}
+            onChange={(e) => setEvDraft({ ...evDraft, starts_at: e.target.value })}
+          />
+          <Input
+            placeholder="Lieu"
+            value={evDraft.location}
+            onChange={(e) => setEvDraft({ ...evDraft, location: e.target.value })}
+          />
+          <Input
+            type="number"
+            min={1}
+            placeholder="Capacité"
+            value={evDraft.capacity}
+            onChange={(e) => setEvDraft({ ...evDraft, capacity: e.target.value })}
+          />
+          <Input
+            className="sm:col-span-2"
+            placeholder="Description"
+            value={evDraft.description}
+            onChange={(e) => setEvDraft({ ...evDraft, description: e.target.value })}
+          />
+          <div className="flex gap-2 sm:col-span-2">
+            <Button size="sm" onClick={() => void saveEventEdits()}>
+              Enregistrer
+            </Button>
+            <Button size="sm" variant="ghost" onClick={() => setEditingEvent(false)}>
+              Annuler
+            </Button>
           </div>
-        ))}
-        <div className="grid gap-2 sm:grid-cols-5">
-          <Input placeholder="Nom (ex. Early Bird)" value={tier.name} onChange={(e) => setTier({ ...tier, name: e.target.value })} />
-          <Input type="number" min={0} step="0.5" placeholder="Prix €" value={tier.price} onChange={(e) => setTier({ ...tier, price: e.target.value })} />
-          <Input type="number" min={1} placeholder="Quota" value={tier.quota} onChange={(e) => setTier({ ...tier, quota: e.target.value })} />
-          <Input type="datetime-local" value={tier.sales_end} onChange={(e) => setTier({ ...tier, sales_end: e.target.value })} />
-          <Button size="sm" onClick={addTier}>Ajouter</Button>
+        </div>
+      ) : null}
+
+      <div className="mt-5 space-y-2.5">
+        <p className="text-sm font-medium">Tarifs & conditions d'éligibilité</p>
+        {tiers.map((t) => {
+          const elig = (t.eligibility ?? "all") as TierEligibility;
+          const isEditing = editingTierId === t.id;
+          return isEditing ? (
+            <div key={t.id} className="grid gap-2 rounded-xl border border-border bg-muted/30 p-3 sm:grid-cols-5">
+              <Input
+                value={tierDraft.name}
+                onChange={(e) => setTierDraft({ ...tierDraft, name: e.target.value })}
+                placeholder="Nom"
+              />
+              <Input
+                type="number"
+                min={0}
+                step="0.5"
+                value={tierDraft.price}
+                onChange={(e) => setTierDraft({ ...tierDraft, price: e.target.value })}
+                placeholder="Prix €"
+              />
+              <select
+                value={tierDraft.eligibility}
+                onChange={(e) => setTierDraft({ ...tierDraft, eligibility: e.target.value as TierEligibility })}
+                className="h-9 rounded-md border border-input bg-background px-2.5 text-xs"
+              >
+                <option value="all">Ouvert à tous</option>
+                <option value="adherent">Adhérents BDE uniquement</option>
+                <option value="non_adherent">Non-adhérents uniquement</option>
+              </select>
+              <Input
+                type="number"
+                min={1}
+                value={tierDraft.quota}
+                onChange={(e) => setTierDraft({ ...tierDraft, quota: e.target.value })}
+                placeholder="Quota (vide = illimité)"
+              />
+              <div className="flex gap-1.5">
+                <Button size="sm" onClick={() => void saveTierEdit(t.id)}>
+                  OK
+                </Button>
+                <Button size="sm" variant="ghost" onClick={() => setEditingTierId(null)}>
+                  Annuler
+                </Button>
+              </div>
+            </div>
+          ) : (
+            <div
+              key={t.id}
+              className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border/60 bg-background px-3.5 py-2 text-sm"
+            >
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="font-medium">{t.name}</span>
+                <span className="font-mono-meta font-semibold">{formatPrice(t.price_cents)}</span>
+                <span className="rounded-full bg-muted px-2.5 py-0.5 text-xs text-muted-foreground">
+                  {TIER_ELIGIBILITY_LABEL[elig]}
+                </span>
+                {t.quota ? <span className="text-xs text-muted-foreground">· {t.quota} places</span> : null}
+                {t.sales_end ? (
+                  <span className="text-xs text-muted-foreground">
+                    · jusqu'au {new Date(t.sales_end).toLocaleString("fr-FR")}
+                  </span>
+                ) : null}
+              </div>
+              <div className="flex items-center gap-1">
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => {
+                    setEditingTierId(t.id);
+                    setTierDraft({
+                      name: t.name,
+                      price: String(t.price_cents / 100),
+                      quota: t.quota ? String(t.quota) : "",
+                      eligibility: elig,
+                    });
+                  }}
+                >
+                  Modifier
+                </Button>
+                <Button size="sm" variant="ghost" onClick={() => void delTier(t.id)}>
+                  Supprimer
+                </Button>
+              </div>
+            </div>
+          );
+        })}
+
+        <div className="grid gap-2 pt-1 sm:grid-cols-6">
+          <Input
+            placeholder="Nom (ex. Tarif Adhérent)"
+            value={tier.name}
+            onChange={(e) => setTier({ ...tier, name: e.target.value })}
+          />
+          <Input
+            type="number"
+            min={0}
+            step="0.5"
+            placeholder="Prix €"
+            value={tier.price}
+            onChange={(e) => setTier({ ...tier, price: e.target.value })}
+          />
+          <select
+            aria-label="Éligibilité du tarif"
+            value={tier.eligibility}
+            onChange={(e) => setTier({ ...tier, eligibility: e.target.value as TierEligibility })}
+            className="h-9 rounded-md border border-input bg-background px-2.5 text-xs"
+          >
+            <option value="all">Ouvert à tous</option>
+            <option value="adherent">Adhérents BDE</option>
+            <option value="non_adherent">Non-adhérents</option>
+          </select>
+          <Input
+            type="number"
+            min={1}
+            placeholder="Quota optionnel"
+            value={tier.quota}
+            onChange={(e) => setTier({ ...tier, quota: e.target.value })}
+          />
+          <Input
+            type="datetime-local"
+            value={tier.sales_end}
+            onChange={(e) => setTier({ ...tier, sales_end: e.target.value })}
+          />
+          <Button size="sm" onClick={() => void addTier()}>
+            Ajouter tarif
+          </Button>
         </div>
       </div>
 
-      <div className="mt-4 rounded-xl border border-dashed border-border p-3">
-        <Label className="text-sm">Importer les paiements (.xlsx / .csv avec une colonne email)</Label>
-        <Input type="file" accept=".xlsx,.xls,.csv" className="mt-2" onChange={(e) => e.target.files?.[0] && importFile(e.target.files[0])} />
-        {preview ? (
-          <div className="mt-2 flex flex-wrap items-center gap-3 text-sm">
-            <span>{preview.length} réservation(s) correspondante(s) à marquer payées.</span>
-            {preview.length ? <Button size="sm" onClick={() => { void setStatus(preview.map((t) => t.id), "paid"); setPreview(null); }}>Appliquer</Button> : null}
+      {/* Import intelligent des paiements (email ou nom/prénom avec tolérance 1 lettre + garde homonymes) */}
+      <div className="mt-5 rounded-xl border border-dashed border-border p-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <Label className="text-sm font-medium">
+              Rapprocher un fichier de paiements (.csv / .xlsx — par email ou par nom/prénom)
+            </Label>
+            <p className="text-xs text-muted-foreground">
+              Gère les majuscules, accents et écarts d'1 lettre. Les homonymes (même nom ou même prénom) et écarts de montant sont signalés avant validation.
+            </p>
           </div>
+          <Input
+            type="file"
+            accept=".xlsx,.xls,.csv,.tsv"
+            className="max-w-xs"
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              if (f) void importPaymentsFile(f);
+              e.currentTarget.value = "";
+            }}
+          />
+        </div>
+
+        {paymentResults ? (
+          <CsvMatchReviewPanel
+            title="Vérification des paiements avant activation des QR codes"
+            results={paymentResults}
+            candidates={paymentCandidates}
+            selectedByRow={selectedTicketsByRow}
+            setSelectedByRow={setSelectedTicketsByRow}
+            busy={applyingPayments}
+            onCancel={() => {
+              setPaymentResults(null);
+              setSelectedTicketsByRow({});
+            }}
+            onConfirm={() => void applyPaymentMatches()}
+            confirmLabel={`Activer ${[...new Set(Object.values(selectedTicketsByRow).filter(Boolean))].length} billet(s) payé(s)`}
+            checkAmountMismatch={(row, chosenId) => {
+              if (row.amountCents == null || !chosenId) return null;
+              const tk = active.find((t) => t.id === chosenId);
+              if (!tk) return null;
+              const tr = tierById.get(tk.tier_id);
+              if (!tr || tr.price_cents === row.amountCents) return null;
+              return `Montant CSV (${formatPrice(row.amountCents)}) ≠ tarif réservé (${formatPrice(tr.price_cents)})`;
+            }}
+          />
         ) : null}
       </div>
 
       {active.length ? (
-        <Table className="mt-4">
-          <TableHeader><TableRow><TableHead>Nom</TableHead><TableHead>Classe</TableHead><TableHead>Tarif</TableHead><TableHead>Statut</TableHead><TableHead className="text-right">Actions</TableHead></TableRow></TableHeader>
+        <div className="mt-5 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="relative w-full sm:max-w-xs">
+              <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                value={ticketQuery}
+                onChange={(e) => setTicketQuery(e.target.value)}
+                placeholder="Chercher un élève…"
+                className="h-9 pl-9"
+              />
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {(
+                [
+                  ["all", "Tous"],
+                  ["reserved", "Réservés"],
+                  ["paid", "Payés"],
+                  ["used", "Entrés"],
+                ] as const
+              ).map(([k, lbl]) => (
+                <button
+                  key={k}
+                  type="button"
+                  onClick={() => setTicketStatus(k)}
+                  className={`rounded-full px-3 py-1 text-xs font-medium transition-colors ${
+                    ticketStatus === k
+                      ? "bg-primary text-primary-foreground"
+                      : "bg-muted text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  {lbl}
+                </button>
+              ))}
+            </div>
+          </div>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Nom</TableHead>
+                <TableHead>Classe</TableHead>
+                <TableHead>Tarif</TableHead>
+                <TableHead>Statut</TableHead>
+                <TableHead className="text-right">Actions</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {filteredTickets.map((t) => {
+                const p = profiles?.get(t.user_id);
+                return (
+                  <TableRow key={t.id}>
+                    <TableCell className="font-medium">
+                      {fullName(p)}
+                      {p?.adhesion_status ? (
+                        <span className="ml-2 rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-semibold text-primary">
+                          Adhérent
+                        </span>
+                      ) : null}
+                    </TableCell>
+                    <TableCell>{p?.class_track ?? "—"}</TableCell>
+                    <TableCell>{tierById.get(t.tier_id)?.name}</TableCell>
+                    <TableCell>{TICKET_STATUS_LABEL[t.status]}</TableCell>
+                    <TableCell className="space-x-2 text-right">
+                      {t.status === "reserved" ? (
+                        <Button size="sm" onClick={() => void setStatus([t.id], "paid")}>
+                          Marquer payé
+                        </Button>
+                      ) : null}
+                      {t.status === "paid" ? (
+                        <Button size="sm" variant="outline" onClick={() => void setStatus([t.id], "reserved")}>
+                          Annuler paiement
+                        </Button>
+                      ) : null}
+                      {t.status !== "used" ? (
+                        <Button size="sm" variant="ghost" onClick={() => void setStatus([t.id], "cancelled")}>
+                          Annuler
+                        </Button>
+                      ) : null}
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
+            </TableBody>
+          </Table>
+        </div>
+      ) : null}
+    </article>
+  );
+}
+
+function CsvMatchReviewPanel({
+  title,
+  results,
+  candidates,
+  selectedByRow,
+  setSelectedByRow,
+  busy,
+  onCancel,
+  onConfirm,
+  confirmLabel,
+  extraControls,
+  onAddUnmatched,
+  checkAmountMismatch,
+}: {
+  title: string;
+  results: RowMatchResult[];
+  candidates: MatchCandidate[];
+  selectedByRow: Record<number, string>;
+  setSelectedByRow: React.Dispatch<React.SetStateAction<Record<number, string>>>;
+  busy: boolean;
+  onCancel: () => void;
+  onConfirm: () => void;
+  confirmLabel: string;
+  extraControls?: React.ReactNode;
+  onAddUnmatched?: (m: RowMatchResult) => void;
+  checkAmountMismatch?: (row: RowMatchResult["row"], chosenId: string | undefined) => string | null;
+}) {
+  const counts = {
+    exact: results.filter((r) => r.confidence === "exact").length,
+    fuzzy: results.filter((r) => r.confidence === "fuzzy").length,
+    ambiguous: results.filter((r) => r.confidence === "ambiguous").length,
+    unmatched: results.filter((r) => r.confidence === "unmatched").length,
+  };
+
+  const candById = useMemo(() => new Map(candidates.map((c) => [c.id, c])), [candidates]);
+
+  return (
+    <div className="mt-4 space-y-3 rounded-xl border border-border bg-background p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-sm font-semibold">{title}</p>
+        <div className="flex flex-wrap gap-1.5 text-xs">
+          <span className="rounded-full bg-emerald-500/15 px-2.5 py-0.5 font-medium text-emerald-700 dark:text-emerald-300">
+            {counts.exact} exact(s)
+          </span>
+          {counts.fuzzy > 0 ? (
+            <span className="rounded-full bg-sky-500/15 px-2.5 py-0.5 font-medium text-sky-700 dark:text-sky-300">
+              {counts.fuzzy} proche(s) (1 lettre)
+            </span>
+          ) : null}
+          {counts.ambiguous > 0 ? (
+            <span className="rounded-full bg-amber-500/20 px-2.5 py-0.5 font-semibold text-amber-800 dark:text-amber-300">
+              {counts.ambiguous} homonyme(s) à départager
+            </span>
+          ) : null}
+          {counts.unmatched > 0 ? (
+            <span className="rounded-full bg-rose-500/15 px-2.5 py-0.5 font-medium text-rose-700 dark:text-rose-300">
+              {counts.unmatched} non reconnu(s)
+            </span>
+          ) : null}
+        </div>
+      </div>
+
+      {extraControls ? <div>{extraControls}</div> : null}
+
+      <div className="max-h-80 overflow-y-auto rounded-lg border border-border">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead className="w-10">Inclure</TableHead>
+              <TableHead>Ligne CSV</TableHead>
+              <TableHead>Diagnostic</TableHead>
+              <TableHead>Élève correspondant</TableHead>
+            </TableRow>
+          </TableHeader>
           <TableBody>
-            {active.map((t) => {
-              const p = profiles?.get(t.user_id);
+            {results.map((m) => {
+              const chosenId = selectedByRow[m.row.rowIndex] ?? "";
+              const chosenCand = chosenId ? candById.get(chosenId) : undefined;
+              const amountWarn = checkAmountMismatch?.(m.row, chosenId);
+              const poolForDropdown =
+                m.candidates.length > 0 ? m.candidates.map((x) => x.candidate) : candidates;
+
               return (
-                <TableRow key={t.id}>
-                  <TableCell>{fullName(p)}</TableCell>
-                  <TableCell>{p?.class_track ?? "—"}</TableCell>
-                  <TableCell>{tiers.find((x) => x.id === t.tier_id)?.name}</TableCell>
-                  <TableCell>{TICKET_STATUS_LABEL[t.status]}</TableCell>
-                  <TableCell className="space-x-2 text-right">
-                    {t.status === "reserved" ? <Button size="sm" onClick={() => setStatus([t.id], "paid")}>Marquer payé</Button> : null}
-                    {t.status === "paid" ? <Button size="sm" variant="outline" onClick={() => setStatus([t.id], "reserved")}>Annuler paiement</Button> : null}
-                    {t.status !== "used" ? <Button size="sm" variant="ghost" onClick={() => setStatus([t.id], "cancelled")}>Annuler</Button> : null}
+                <TableRow key={m.row.rowIndex}>
+                  <TableCell>
+                    <input
+                      type="checkbox"
+                      aria-label={`Inclure ${m.row.rawSummary}`}
+                      checked={Boolean(chosenId)}
+                      disabled={!chosenId && !m.matchedCandidateId}
+                      onChange={(e) => {
+                        setSelectedByRow((prev) => {
+                          const next = { ...prev };
+                          if (e.target.checked && m.matchedCandidateId) {
+                            next[m.row.rowIndex] = m.matchedCandidateId;
+                          } else {
+                            delete next[m.row.rowIndex];
+                          }
+                          return next;
+                        });
+                      }}
+                    />
+                  </TableCell>
+                  <TableCell className="text-xs font-medium">
+                    {m.row.rawSummary}
+                    {m.row.amountCents != null ? (
+                      <span className="ml-1.5 font-mono-meta text-muted-foreground">
+                        ({formatPrice(m.row.amountCents)})
+                      </span>
+                    ) : null}
+                  </TableCell>
+                  <TableCell className="text-xs">
+                    {m.confidence === "exact" ? (
+                      <span className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-300">
+                        <CheckCircle2 className="size-3.5" /> Exact
+                      </span>
+                    ) : m.confidence === "fuzzy" ? (
+                      <span className="inline-flex items-center gap-1 font-medium text-sky-700 dark:text-sky-300">
+                        {m.note}
+                      </span>
+                    ) : m.confidence === "ambiguous" ? (
+                      <span className="inline-flex items-center gap-1 font-semibold text-amber-700 dark:text-amber-300">
+                        <AlertTriangle className="size-3.5" /> {m.note}
+                      </span>
+                    ) : (
+                      <span className="text-rose-600 dark:text-rose-400">Non trouvé</span>
+                    )}
+                    {amountWarn ? (
+                      <p className="mt-0.5 font-semibold text-amber-700 dark:text-amber-300">{amountWarn}</p>
+                    ) : null}
+                  </TableCell>
+                  <TableCell className="text-xs">
+                    {m.confidence === "ambiguous" || m.confidence === "fuzzy" ? (
+                      <select
+                        aria-label={`Choisir l'élève pour ${m.row.rawSummary}`}
+                        value={chosenId}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setSelectedByRow((prev) => {
+                            const next = { ...prev };
+                            if (val) next[m.row.rowIndex] = val;
+                            else delete next[m.row.rowIndex];
+                            return next;
+                          });
+                        }}
+                        className="h-8 w-full max-w-xs rounded-md border border-input bg-background px-2 text-xs"
+                      >
+                        <option value="">— Choisir manuellement —</option>
+                        {poolForDropdown.map((c) => (
+                          <option key={c.id} value={c.id}>
+                            {c.label}
+                          </option>
+                        ))}
+                      </select>
+                    ) : m.confidence === "exact" && chosenCand ? (
+                      <span>{chosenCand.label}</span>
+                    ) : m.confidence === "unmatched" ? (
+                      <div className="flex flex-wrap items-center gap-2">
+                        <select
+                          aria-label={`Associer manuellement ${m.row.rawSummary}`}
+                          value={chosenId}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            setSelectedByRow((prev) => {
+                              const next = { ...prev };
+                              if (val) next[m.row.rowIndex] = val;
+                              else delete next[m.row.rowIndex];
+                              return next;
+                            });
+                          }}
+                          className="h-8 max-w-[210px] rounded-md border border-input bg-background px-2 text-xs"
+                        >
+                          <option value="">— Associer à un élève —</option>
+                          {candidates.map((c) => (
+                            <option key={c.id} value={c.id}>
+                              {c.label}
+                            </option>
+                          ))}
+                        </select>
+                        {onAddUnmatched ? (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            className="h-8 text-xs"
+                            onClick={() => onAddUnmatched(m)}
+                          >
+                            <UserPlus className="mr-1 size-3" /> Ajouter au roster
+                          </Button>
+                        ) : null}
+                      </div>
+                    ) : (
+                      <span>{chosenCand?.label ?? "—"}</span>
+                    )}
                   </TableCell>
                 </TableRow>
               );
             })}
           </TableBody>
         </Table>
-      ) : null}
-    </article>
+      </div>
+
+      <div className="flex flex-wrap items-center justify-end gap-2">
+        <Button size="sm" variant="ghost" onClick={onCancel} disabled={busy}>
+          Annuler
+        </Button>
+        <Button size="sm" onClick={onConfirm} disabled={busy}>
+          {busy ? "Application…" : confirmLabel}
+        </Button>
+      </div>
+    </div>
   );
 }
 
@@ -257,8 +1189,8 @@ export function ShopAdmin() {
   const [form, setForm] = useState({ name: "Sweat BDE", price: "", colors: "", nickname_max: "12" });
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const refresh = () => {
-    qc.invalidateQueries({ queryKey: ["admin_shop"] });
-    qc.invalidateQueries({ queryKey: ["hoodie_products"] });
+    void qc.invalidateQueries({ queryKey: ["admin_shop"] });
+    void qc.invalidateQueries({ queryKey: ["hoodie_products"] });
   };
 
   async function createProduct() {
@@ -266,7 +1198,10 @@ export function ShopAdmin() {
     const { error } = await db.from("hoodie_products").insert({
       name: form.name.trim(),
       price_cents: Math.round(Number(form.price) * 100),
-      colors: form.colors.split(",").map((c) => c.trim()).filter(Boolean),
+      colors: form.colors
+        .split(",")
+        .map((c) => c.trim())
+        .filter(Boolean),
       nickname_max: Number(form.nickname_max) || 12,
     });
     if (error) return void toast.error(error.message);
@@ -289,7 +1224,13 @@ export function ShopAdmin() {
   }
   async function importFile(file: File) {
     const emails = await readPaidEmails(file);
-    const ids = (data?.orders ?? []).filter((o) => o.status === "pending_payment" && emails.has((profiles?.get(o.user_id)?.email ?? "").toLowerCase())).map((o) => o.id);
+    const ids = (data?.orders ?? [])
+      .filter(
+        (o) =>
+          o.status === "pending_payment" &&
+          emails.has((profiles?.get(o.user_id)?.email ?? "").toLowerCase()),
+      )
+      .map((o) => o.id);
     if (!ids.length) return void toast.error("Aucune commande en attente ne correspond.");
     const { error } = await db.from("hoodie_orders").update({ status: "paid" }).in("id", ids);
     if (error) return void toast.error(error.message);
@@ -297,12 +1238,27 @@ export function ShopAdmin() {
     refresh();
   }
   function exportOrders(kind: "csv" | "xlsx") {
-    const rows = (data?.orders ?? []).filter((o) => o.status !== "cancelled").map((o) => {
-      const p = profiles?.get(o.user_id);
-      return { Nom: fullName(p), Email: p?.email ?? "", Classe: p?.class_track ?? "", Taille: o.size, Couleur: o.color ?? "", Surnom: o.nickname ?? "", Statut: ORDER_STATUS_LABEL[o.status] };
-    });
+    const rows = (data?.orders ?? [])
+      .filter((o) => o.status !== "cancelled")
+      .map((o) => {
+        const p = profiles?.get(o.user_id);
+        return {
+          Nom: fullName(p),
+          Email: p?.email ?? "",
+          Classe: p?.class_track ?? "",
+          Taille: o.size,
+          Couleur: o.color ?? "",
+          Surnom: o.nickname ?? "",
+          Statut: ORDER_STATUS_LABEL[o.status],
+        };
+      });
     if (kind === "csv") download(rowsToCsv(rows), "text/csv", "commandes-sweats.csv");
-    else download(rowsToXlsx(rows) as BlobPart, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "commandes-sweats.xlsx");
+    else
+      download(
+        rowsToXlsx(rows) as BlobPart,
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        "commandes-sweats.xlsx",
+      );
   }
 
   const orders = data?.orders ?? [];
@@ -312,43 +1268,105 @@ export function ShopAdmin() {
         <p className="mb-3 font-medium">Articles</p>
         {data?.products.map((p) => (
           <div key={p.id} className="flex items-center justify-between py-1 text-sm">
-            <span>{p.name} · {formatPrice(p.price_cents)} · {p.active ? "commandes ouvertes" : "fermé"}</span>
-            <Button size="sm" variant="outline" onClick={() => toggle(p)}>{p.active ? "Fermer" : "Ouvrir"}</Button>
+            <span>
+              {p.name} · {formatPrice(p.price_cents)} · {p.active ? "commandes ouvertes" : "fermé"}
+            </span>
+            <Button size="sm" variant="outline" onClick={() => void toggle(p)}>
+              {p.active ? "Fermer" : "Ouvrir"}
+            </Button>
           </div>
         ))}
         <div className="mt-3 grid gap-2 sm:grid-cols-5">
-          <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="Nom" />
-          <Input type="number" min={0} step="0.5" value={form.price} onChange={(e) => setForm({ ...form, price: e.target.value })} placeholder="Prix €" />
-          <Input value={form.colors} onChange={(e) => setForm({ ...form, colors: e.target.value })} placeholder="Couleurs (virgules)" />
-          <Input type="number" min={1} max={30} value={form.nickname_max} onChange={(e) => setForm({ ...form, nickname_max: e.target.value })} placeholder="Surnom max" />
-          <Button size="sm" onClick={createProduct}>Créer l'article</Button>
+          <Input
+            value={form.name}
+            onChange={(e) => setForm({ ...form, name: e.target.value })}
+            placeholder="Nom"
+          />
+          <Input
+            type="number"
+            min={0}
+            step="0.5"
+            value={form.price}
+            onChange={(e) => setForm({ ...form, price: e.target.value })}
+            placeholder="Prix €"
+          />
+          <Input
+            value={form.colors}
+            onChange={(e) => setForm({ ...form, colors: e.target.value })}
+            placeholder="Couleurs (virgules)"
+          />
+          <Input
+            type="number"
+            min={1}
+            max={30}
+            value={form.nickname_max}
+            onChange={(e) => setForm({ ...form, nickname_max: e.target.value })}
+            placeholder="Surnom max"
+          />
+          <Button size="sm" onClick={() => void createProduct()}>
+            Créer l'article
+          </Button>
         </div>
       </div>
       <div className={box}>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="font-medium">{orders.filter((o) => o.status !== "cancelled").length} commande(s)</p>
+          <p className="font-medium">
+            {orders.filter((o) => o.status !== "cancelled").length} commande(s)
+          </p>
           <div className="flex flex-wrap gap-2">
-            <Button size="sm" disabled={!selected.size} onClick={() => advance([...selected])}>Étape suivante ({selected.size})</Button>
-            <Button size="sm" variant="outline" onClick={() => exportOrders("csv")}>CSV</Button>
-            <Button size="sm" variant="outline" onClick={() => exportOrders("xlsx")}>XLSX</Button>
+            <Button size="sm" disabled={!selected.size} onClick={() => void advance([...selected])}>
+              Étape suivante ({selected.size})
+            </Button>
+            <Button size="sm" variant="outline" onClick={() => exportOrders("csv")}>
+              CSV
+            </Button>
+            <Button size="sm" variant="outline" onClick={() => exportOrders("xlsx")}>
+              XLSX
+            </Button>
           </div>
         </div>
         <div className="mt-3">
           <Label className="text-sm">Importer les paiements (.xlsx / .csv avec une colonne email)</Label>
-          <Input type="file" accept=".xlsx,.xls,.csv" className="mt-2" onChange={(e) => e.target.files?.[0] && importFile(e.target.files[0])} />
+          <Input
+            type="file"
+            accept=".xlsx,.xls,.csv"
+            className="mt-2"
+            onChange={(e) => e.target.files?.[0] && void importFile(e.target.files[0])}
+          />
         </div>
         {orders.length ? (
           <Table className="mt-4">
-            <TableHeader><TableRow><TableHead /><TableHead>Nom</TableHead><TableHead>Taille</TableHead><TableHead>Surnom</TableHead><TableHead>Statut</TableHead></TableRow></TableHeader>
+            <TableHeader>
+              <TableRow>
+                <TableHead />
+                <TableHead>Nom</TableHead>
+                <TableHead>Taille</TableHead>
+                <TableHead>Surnom</TableHead>
+                <TableHead>Statut</TableHead>
+              </TableRow>
+            </TableHeader>
             <TableBody>
               {orders.map((o) => (
                 <TableRow key={o.id}>
                   <TableCell>
-                    <input type="checkbox" aria-label="Sélectionner" checked={selected.has(o.id)} disabled={!nextOrderStatus(o.status)}
-                      onChange={(e) => { const s = new Set(selected); e.target.checked ? s.add(o.id) : s.delete(o.id); setSelected(s); }} />
+                    <input
+                      type="checkbox"
+                      aria-label="Sélectionner"
+                      checked={selected.has(o.id)}
+                      disabled={!nextOrderStatus(o.status)}
+                      onChange={(e) => {
+                        const s = new Set(selected);
+                        if (e.target.checked) s.add(o.id);
+                        else s.delete(o.id);
+                        setSelected(s);
+                      }}
+                    />
                   </TableCell>
                   <TableCell>{fullName(profiles?.get(o.user_id))}</TableCell>
-                  <TableCell>{o.size}{o.color ? ` · ${o.color}` : ""}</TableCell>
+                  <TableCell>
+                    {o.size}
+                    {o.color ? ` · ${o.color}` : ""}
+                  </TableCell>
                   <TableCell>{o.nickname ?? "—"}</TableCell>
                   <TableCell>{ORDER_STATUS_LABEL[o.status]}</TableCell>
                 </TableRow>
