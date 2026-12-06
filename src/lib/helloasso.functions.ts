@@ -104,7 +104,11 @@ export const startTicketCheckout = createServerFn({ method: "POST" })
     });
     if (!res.ok) {
       console.error(`HelloAsso checkout failed [${res.status}]: ${await res.text()}`);
-      throw new Error("Impossible d'ouvrir le paiement");
+      throw new Error(
+        res.status === 409 || res.status === 403
+          ? "Paiement en ligne indisponible pour le moment. Réessaie plus tard."
+          : "Impossible d'ouvrir le paiement",
+      );
     }
     const intent = (await res.json()) as { id: number; redirectUrl: string };
     await sb.rpc("ticket_attach_payment", {
