@@ -3,7 +3,7 @@ import { useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { AlertTriangle, CheckCircle2, Pencil, ScanLine, Search, Upload, UserPlus } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Search, Upload, UserPlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -154,20 +154,29 @@ export function EventsAdmin() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="text-xl font-semibold tracking-tight">Billetterie & Liste Adhérents</h2>
-          <p className="text-sm text-muted-foreground">
-            Synchronise les adhérents BDE, pilote les tarifs de l'After-Class et rapproche les paiements sans erreur d'homonyme.
-          </p>
-        </div>
-        <Button asChild>
-          <Link to="/admin/scanner">
-            <ScanLine className="mr-1.5 size-4" /> Ouvrir le scanner d'entrée
-          </Link>
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="text-xl font-semibold tracking-tight">Billetterie</h2>
+        <Button asChild size="sm">
+          <Link to="/admin/scanner">Scanner</Link>
         </Button>
       </div>
 
+      {isLoading ? <p className="text-sm text-muted-foreground">Chargement…</p> : null}
+
+      {data?.events.map((ev) => (
+        <EventBlock
+          key={ev.id}
+          event={ev}
+          tiers={data.tiers.filter((t) => t.event_id === ev.id)}
+          tickets={data.tickets.filter((t) => t.event_id === ev.id)}
+          profiles={profiles}
+          onChange={refresh}
+        />
+      ))}
+
+      <details className={box}>
+        <summary className="cursor-pointer font-medium">Nouvel événement · liste adhérents</summary>
+        <div className="mt-4 space-y-6">
       {/* Synchronisation CSV de la liste des adhérents BDE */}
       <AdherentsCsvImporter roster={roster} profiles={profiles} onSynced={refresh} />
 
@@ -208,18 +217,8 @@ export function EventsAdmin() {
         </Button>
       </div>
 
-      {isLoading ? <p className="text-sm text-muted-foreground">Chargement…</p> : null}
-
-      {data?.events.map((ev) => (
-        <EventBlock
-          key={ev.id}
-          event={ev}
-          tiers={data.tiers.filter((t) => t.event_id === ev.id)}
-          tickets={data.tickets.filter((t) => t.event_id === ev.id)}
-          profiles={profiles}
-          onChange={refresh}
-        />
-      ))}
+        </div>
+      </details>
     </div>
   );
 }
@@ -479,6 +478,17 @@ function EventBlock({
     });
   }, [active, profiles, tierById]);
 
+  const { data: ages } = useQuery({
+    queryKey: ["admin_ticket_ages", event.id],
+    queryFn: async () => {
+      const { data, error } = await db.rpc("admin_event_checkins", { _event: event.id });
+      if (error) throw error;
+      return new Map<string, number | null>(
+        ((data ?? []) as { ticket_id: string; age: number | null }[]).map((r) => [r.ticket_id, r.age]),
+      );
+    },
+  });
+  const ageOf = (t: TicketRow) => ages?.get(t.id) ?? profiles?.get(t.user_id)?.age ?? null;
   const filteredTickets = active.filter((t) => {
     if (ticketStatus !== "all" && t.status !== ticketStatus) return false;
     if (!ticketQuery.trim()) return true;
@@ -638,7 +648,7 @@ function EventBlock({
         </div>
         <div className="flex flex-wrap gap-2">
           <Button size="sm" variant="outline" onClick={() => setEditingEvent((v) => !v)}>
-            <Pencil className="mr-1 size-3.5" /> Modifier
+            Modifier
           </Button>
           <Button size="sm" variant="outline" onClick={togglePublish}>
             {event.published ? "Masquer" : "Publier"}
@@ -693,6 +703,101 @@ function EventBlock({
         </div>
       ) : null}
 
+      {active.length ? (
+        <div className="mt-5 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="relative w-full sm:max-w-xs">
+              <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                value={ticketQuery}
+                onChange={(e) => setTicketQuery(e.target.value)}
+                placeholder="Chercher un élève…"
+                className="h-9 pl-9"
+              />
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {(
+                [
+                  ["all", "Tous"],
+                  ["reserved", "Réservés"],
+                  ["paid", "Payés"],
+                  ["used", "Entrés"],
+                ] as const
+              ).map(([k, lbl]) => (
+                <button
+                  key={k}
+                  type="button"
+                  onClick={() => setTicketStatus(k)}
+                  className={`rounded-full px-3 py-1 text-xs font-medium transition-colors ${
+                    ticketStatus === k
+                      ? "bg-primary text-primary-foreground"
+                      : "bg-muted text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  {lbl}
+                </button>
+              ))}
+            </div>
+          </div>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Nom</TableHead>
+                <TableHead>Âge</TableHead>
+                <TableHead className="hidden sm:table-cell">Classe</TableHead>
+                <TableHead className="hidden sm:table-cell">Tarif</TableHead>
+                <TableHead>Statut</TableHead>
+                <TableHead className="text-right">Actions</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {filteredTickets.map((t) => {
+                const p = profiles?.get(t.user_id);
+                const age = ageOf(t);
+                const minor = isMinor(age);
+                return (
+                  <TableRow key={t.id} className={minor ? "bg-yellow-100 dark:bg-yellow-400/20" : ""}>
+                    <TableCell className="font-medium">
+                      <span className={minor ? "rounded bg-yellow-300 px-1.5 text-slate-950" : ""}>{fullName(p)}</span>
+                      {p?.adhesion_status ? (
+                        <span className="ml-2 rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-semibold text-primary">
+                          Adhérent
+                        </span>
+                      ) : null}
+                    </TableCell>
+                    <TableCell className={`tabular-nums ${minor ? "font-bold text-yellow-800" : ""}`}>
+                      {age ?? "—"}{minor ? " · mineur" : ""}
+                    </TableCell>
+                    <TableCell className="hidden sm:table-cell">{p?.class_track ?? "—"}</TableCell>
+                    <TableCell className="hidden sm:table-cell">{tierById.get(t.tier_id)?.name}</TableCell>
+                    <TableCell>{TICKET_STATUS_LABEL[t.status]}</TableCell>
+                    <TableCell className="space-x-2 text-right">
+                      {t.status === "reserved" ? (
+                        <Button size="sm" onClick={() => void setStatus([t.id], "paid")}>
+                          Marquer payé
+                        </Button>
+                      ) : null}
+                      {t.status === "paid" ? (
+                        <Button size="sm" variant="outline" onClick={() => void setStatus([t.id], "reserved")}>
+                          Annuler paiement
+                        </Button>
+                      ) : null}
+                      {t.status !== "used" ? (
+                        <Button size="sm" variant="ghost" onClick={() => void setStatus([t.id], "cancelled")}>
+                          Annuler
+                        </Button>
+                      ) : null}
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
+            </TableBody>
+          </Table>
+        </div>
+      ) : null}
+
+      <details className="mt-5 group">
+        <summary className="cursor-pointer text-sm font-medium text-muted-foreground">Tarifs & import des paiements</summary>
       <div className="mt-5 space-y-2.5">
         <p className="text-sm font-medium">Tarifs & conditions d'éligibilité</p>
         {tiers.map((t) => {
@@ -871,93 +976,7 @@ function EventBlock({
         ) : null}
       </div>
 
-      {active.length ? (
-        <div className="mt-5 space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="relative w-full sm:max-w-xs">
-              <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-              <Input
-                value={ticketQuery}
-                onChange={(e) => setTicketQuery(e.target.value)}
-                placeholder="Chercher un élève…"
-                className="h-9 pl-9"
-              />
-            </div>
-            <div className="flex flex-wrap gap-1.5">
-              {(
-                [
-                  ["all", "Tous"],
-                  ["reserved", "Réservés"],
-                  ["paid", "Payés"],
-                  ["used", "Entrés"],
-                ] as const
-              ).map(([k, lbl]) => (
-                <button
-                  key={k}
-                  type="button"
-                  onClick={() => setTicketStatus(k)}
-                  className={`rounded-full px-3 py-1 text-xs font-medium transition-colors ${
-                    ticketStatus === k
-                      ? "bg-primary text-primary-foreground"
-                      : "bg-muted text-muted-foreground hover:text-foreground"
-                  }`}
-                >
-                  {lbl}
-                </button>
-              ))}
-            </div>
-          </div>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Nom</TableHead>
-                <TableHead>Classe</TableHead>
-                <TableHead>Tarif</TableHead>
-                <TableHead>Statut</TableHead>
-                <TableHead className="text-right">Actions</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {filteredTickets.map((t) => {
-                const p = profiles?.get(t.user_id);
-                return (
-                  <TableRow key={t.id} className={isMinor(p?.age) ? "bg-yellow-100 dark:bg-yellow-400/20" : ""}>
-                    <TableCell className="font-medium">
-                      <span className={isMinor(p?.age) ? "rounded bg-yellow-300 px-1.5 text-slate-950" : ""}>{fullName(p)}</span>
-                      {isMinor(p?.age) ? <span className="ml-2 text-[10px] font-bold uppercase text-yellow-700">Mineur {p?.age}</span> : null}
-                      {p?.adhesion_status ? (
-                        <span className="ml-2 rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-semibold text-primary">
-                          Adhérent
-                        </span>
-                      ) : null}
-                    </TableCell>
-                    <TableCell>{p?.class_track ?? "—"}</TableCell>
-                    <TableCell>{tierById.get(t.tier_id)?.name}</TableCell>
-                    <TableCell>{TICKET_STATUS_LABEL[t.status]}</TableCell>
-                    <TableCell className="space-x-2 text-right">
-                      {t.status === "reserved" ? (
-                        <Button size="sm" onClick={() => void setStatus([t.id], "paid")}>
-                          Marquer payé
-                        </Button>
-                      ) : null}
-                      {t.status === "paid" ? (
-                        <Button size="sm" variant="outline" onClick={() => void setStatus([t.id], "reserved")}>
-                          Annuler paiement
-                        </Button>
-                      ) : null}
-                      {t.status !== "used" ? (
-                        <Button size="sm" variant="ghost" onClick={() => void setStatus([t.id], "cancelled")}>
-                          Annuler
-                        </Button>
-                      ) : null}
-                    </TableCell>
-                  </TableRow>
-                );
-              })}
-            </TableBody>
-          </Table>
-        </div>
-      ) : null}
+      </details>
     </article>
   );
 }

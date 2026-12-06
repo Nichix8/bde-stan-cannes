@@ -264,7 +264,7 @@ function ScannerPage() {
           () => {},
         );
       } catch {
-        setCamError("Caméra inaccessible : autorise l'accès à la caméra dans ton navigateur (ou utilise la recherche par nom ci-dessous).");
+        setCamError("Caméra bloquée — autorise-la ou cherche par nom.");
       }
     })();
     return () => {
@@ -287,6 +287,18 @@ function ScannerPage() {
     return { paidOrUsed, used, reserved };
   }, [scopedTickets]);
 
+  const { data: ageMap } = useQuery({
+    queryKey: ["scanner_ages", selectedEventId],
+    enabled: selectedEventId !== "all",
+    queryFn: async () => {
+      const { data, error } = await db.rpc("admin_event_checkins", { _event: selectedEventId });
+      if (error) throw error;
+      return new Map<string, number | null>(
+        ((data ?? []) as { ticket_id: string; age: number | null }[]).map((r) => [r.ticket_id, r.age]),
+      );
+    },
+  });
+
   const manualMatches = useMemo(() => {
     const q = normalizeNameToken(manualQuery);
     if (!doorData || q.length < 2) return [];
@@ -297,11 +309,12 @@ function ScannerPage() {
         const full = [p?.first_name, p?.last_name].filter(Boolean).join(" ") || p?.email || "Élève";
         const normFull = normalizeNameToken(`${p?.first_name ?? ""}${p?.last_name ?? ""}${p?.email ?? ""}`);
         const normSwap = normalizeNameToken(`${p?.last_name ?? ""}${p?.first_name ?? ""}`);
-        return { tk, p, tier, full, hit: normFull.includes(q) || normSwap.includes(q) };
+        const age = ageMap?.get(tk.id) ?? p?.age ?? null;
+        return { tk, p, tier, full, age, hit: normFull.includes(q) || normSwap.includes(q) };
       })
       .filter((x) => x.hit)
       .slice(0, 12);
-  }, [doorData, scopedTickets, manualQuery]);
+  }, [doorData, scopedTickets, manualQuery, ageMap]);
 
   async function manualCheckIn(ticketId: string) {
     setCheckingInId(ticketId);
@@ -458,7 +471,7 @@ function ScannerPage() {
                 ) : null}
                 {result.result === "expired" ? (
                   <p className="mt-2 text-xs text-amber-200">
-                    Le code affiché était une ancienne capture : demande à l'élève d'ouvrir la page « Mes billets » en direct.
+                    Ancien QR — ouvrir « Mes billets ».
                   </p>
                 ) : null}
               </div>
@@ -484,7 +497,7 @@ function ScannerPage() {
                 <Input
                   value={manualQuery}
                   onChange={(e) => setManualQuery(e.target.value)}
-                  placeholder="Taper prénom ou nom (si téléphone déchargé)…"
+                  placeholder="Nom ou prénom"
                   className="border-white/15 bg-slate-900 pl-9 text-sm text-white placeholder:text-slate-500"
                 />
               </div>
@@ -494,11 +507,11 @@ function ScannerPage() {
                   {manualMatches.length === 0 ? (
                     <li className="py-3 text-xs text-slate-400">Aucun billet trouvé pour « {manualQuery} ».</li>
                   ) : (
-                    manualMatches.map(({ tk, p, tier, full }) => (
+                    manualMatches.map(({ tk, p, tier, full, age }) => (
                       <li key={tk.id} className="flex items-center justify-between gap-3 py-2.5 text-xs">
                         <div>
-                          <p className={`font-semibold ${isMinor(p?.age) ? "text-yellow-300" : "text-white"}`}>
-                            {full}{isMinor(p?.age) ? <span className="ml-1.5 rounded bg-yellow-400 px-1.5 text-[10px] font-bold text-slate-950">MINEUR {p?.age}</span> : null} {p?.class_track ? <span className="text-slate-400">· {p.class_track}</span> : null}
+                          <p className={`font-semibold ${isMinor(age) ? "text-yellow-300" : "text-white"}`}>
+                            {full}{isMinor(age) ? <span className="ml-1.5 rounded bg-yellow-400 px-1.5 text-[10px] font-bold text-slate-950">MINEUR {age}</span> : age != null ? <span className="text-slate-400"> · {age} ans</span> : null} {p?.class_track ? <span className="text-slate-400">· {p.class_track}</span> : null}
                           </p>
                           <p className="text-slate-400">
                             {tier?.name ?? "Billet"} · {TICKET_STATUS_LABEL[tk.status]}

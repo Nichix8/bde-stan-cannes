@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import QRCode from "qrcode";
 import { playClick } from "@/lib/minor";
 import { toast } from "sonner";
-import { CheckCircle2, Clock, Maximize2, RefreshCw, ShieldCheck, WifiOff } from "lucide-react";
+import { CheckCircle2, Maximize2, RefreshCw, ShieldCheck, WifiOff } from "lucide-react";
 import { ModuleShell } from "@/components/bde/ModuleShell";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -212,9 +212,8 @@ function TicketsPage() {
               {t.status === "reserved" ? (
                 <div className="space-y-4">
                   <div className="flex items-start gap-2.5 rounded-xl bg-amber-500/10 p-3.5 text-xs text-amber-800 dark:text-amber-200">
-                    <Clock className="mt-0.5 size-4 shrink-0" />
                     <p>
-                      Réservation enregistrée. Dès que le BDE valide ton paiement, ton QR personnel apparaîtra automatiquement sur cette page.
+                      Réservé. Le QR apparaît après paiement.
                     </p>
                   </div>
                   <Button size="sm" variant="outline" className="press rounded-full" onClick={() => cancel(t.id)}>

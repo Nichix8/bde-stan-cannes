@@ -2,7 +2,6 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
-import { CheckCircle2, Clock, MapPin, QrCode, Sparkles, Users } from "lucide-react";
 import { ModuleShell } from "@/components/bde/ModuleShell";
 import { FinalResults } from "@/components/bde/olympiades/FinalResults";
 import { Button } from "@/components/ui/button";
@@ -119,17 +118,10 @@ function EventsPage() {
         session ? (
           <Button asChild variant="outline" className="press rounded-full">
             <Link to="/billets">
-              <QrCode className="mr-1.5 size-4" />
               Mes billets QR
             </Link>
           </Button>
-        ) : (
-          <Button asChild className="press rounded-full">
-            <Link to="/connexion" search={{ redirect: "/evenements" }}>
-              Se connecter
-            </Link>
-          </Button>
-        )
+        ) : null
       }
     >
       {/* 1. Billetterie Soirées (After-Class 17 Décembre — Bal Masqué en tête de page) */}
@@ -182,7 +174,6 @@ function EventsPage() {
                     <div className="flex flex-wrap items-center gap-2">
                       {isBalMasque ? (
                         <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
-                          <Sparkles className="size-3.5" />
                           {AFTERCLASS_BAL_MASQUE_META.themeBadge}
                         </span>
                       ) : null}
@@ -195,7 +186,7 @@ function EventsPage() {
                       {ev.title}
                     </h2>
 
-                    {ev.description ? (
+                    {ev.description && !ev.description.trim().replace(/\.$/, "").endsWith(AFTERCLASS_BAL_MASQUE_META.themeBadge) ? (
                       <p className="mt-3 max-w-[52ch] text-sm leading-relaxed text-muted-foreground sm:text-base">
                         {ev.description}
                       </p>
@@ -204,13 +195,11 @@ function EventsPage() {
                     <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm text-muted-foreground">
                       {ev.location ? (
                         <span className="inline-flex items-center gap-1.5">
-                          <MapPin className="size-4 text-primary" />
                           {ev.location}
                         </span>
                       ) : null}
                       {ev.capacity ? (
                         <span className="inline-flex items-center gap-1.5">
-                          <Users className="size-4 text-primary" />
                           {Math.max(ev.capacity - eventTaken, 0)} / {ev.capacity} places disponibles
                         </span>
                       ) : null}
@@ -223,15 +212,10 @@ function EventsPage() {
                         <div className="flex flex-wrap items-start justify-between gap-3">
                           <div>
                             <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-primary">
-                              {myTicket.status === "paid" || myTicket.status === "used" ? (
-                                <CheckCircle2 className="size-4" />
-                              ) : (
-                                <Clock className="size-4" />
-                              )}
                               {TICKET_STATUS_LABEL[myTicket.status]}
                             </span>
                             <h3 className="mt-1 text-xl font-semibold text-foreground">
-                              Ta place est enregistrée
+                              Ta place
                               {myTier ? ` · ${myTier.name} (${formatPrice(myTier.price_cents)})` : ""}
                             </h3>
                           </div>
@@ -240,11 +224,10 @@ function EventsPage() {
                         {myTicket.status === "paid" ? (
                           <div className="mt-4 space-y-3">
                             <p className="text-sm text-muted-foreground">
-                              Ton paiement est confirmé ! Ton billet QR personnel est actif et prêt pour le contrôle à l'entrée.
+                              Payé. Ton QR est prêt.
                             </p>
                             <Button asChild size="lg" className="press rounded-full">
                               <Link to="/billets">
-                                <QrCode className="mr-1.5 size-4" />
                                 Ouvrir mon QR code
                               </Link>
                             </Button>
@@ -252,11 +235,7 @@ function EventsPage() {
                         ) : myTicket.status === "reserved" ? (
                           <div className="mt-4 space-y-3">
                             <p className="text-sm text-muted-foreground">
-                              Ta place est réservée à ton nom. Dès que ton règlement est validé par le BDE, ton QR code s'activera automatiquement dans{" "}
-                              <Link to="/billets" className="font-medium text-foreground underline">
-                                Mes billets
-                              </Link>
-                              .
+                              Réservé. Le QR apparaît après paiement.
                             </p>
                             <div className="flex flex-wrap gap-2">
                               <Button asChild size="sm" variant="default">

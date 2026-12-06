@@ -1,22 +1,7 @@
 import { createPortal } from "react-dom";
 import { Link, useRouter } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import {
-  BarChart3,
-  BookOpen,
-  Calendar,
-  Camera,
-  Command as CommandIcon,
-  Menu,
-  MessageSquare,
-  QrCode,
-  Search,
-  Shield,
-  ShoppingBag,
-  Ticket,
-  Vote,
-  X,
-} from "lucide-react";
+import { BarChart3, BookOpen, Calendar, Camera, Command as CommandIcon, Menu, MessageSquare, Search, Shield, ShoppingBag, Ticket, Vote, X } from "lucide-react";
 import { BdeLogo } from "@/components/bde/BdeLogo";
 import { AuthButton } from "@/components/bde/AuthButton";
 import {
@@ -167,7 +152,6 @@ export function SiteHeader() {
                 <span>Espace Admin BDE</span>
               </CommandItem>
               <CommandItem value="Scanner QR entrée" onSelect={() => go("/admin/scanner")}>
-                <QrCode className="mr-2 size-4 text-primary" />
                 <span>Scanner QR entrée</span>
               </CommandItem>
             </CommandGroup>

@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
-import { ArrowRight, Calendar, MapPin, QrCode, Sparkles, Ticket } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { toast } from "sonner";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -166,7 +166,6 @@ function BentoDashboard() {
             <div className="lg:col-span-7">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary/[0.06] px-3 py-1 text-xs font-semibold text-primary">
-                  <Sparkles className="size-3.5" />
                   {AFTERCLASS_BAL_MASQUE_META.themeBadge}
                 </span>
                 <span className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-3 py-1 text-xs font-medium text-muted-foreground">
@@ -182,7 +181,6 @@ function BentoDashboard() {
 
               <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
                 <span className="inline-flex items-center gap-1.5">
-                  <MapPin className="size-3.5 text-primary" />
                   {eventLocation}
                 </span>
                 <span aria-hidden="true">·</span>
@@ -192,13 +190,11 @@ function BentoDashboard() {
               <div className="mt-6 flex flex-wrap items-center gap-2.5">
                 <Button asChild size="lg" className="press rounded-full px-5">
                   <Link to="/evenements">
-                    <Ticket className="mr-1 size-4" />
                     Prendre ma place <ArrowRight className="ml-1 size-4" />
                   </Link>
                 </Button>
                 <Button asChild variant="outline" size="lg" className="press rounded-full bg-card px-4">
                   <Link to="/billets">
-                    <QrCode className="mr-1.5 size-4" />
                     Mon billet QR
                   </Link>
                 </Button>
@@ -212,12 +208,10 @@ function BentoDashboard() {
                     toast.success("Calendrier (.ics) téléchargé.");
                   }}
                   variant="ghost"
-                  size="icon"
-                  className="press size-10 rounded-full border border-border bg-card text-muted-foreground hover:text-foreground"
-                  aria-label="Télécharger le calendrier (.ics)"
-                  title="Ajouter l'After-Class au calendrier (.ics)"
+                  size="lg"
+                  className="press rounded-full px-4 text-muted-foreground hover:text-foreground"
                 >
-                  <Calendar className="size-4" />
+                  + Calendrier
                 </Button>
               </div>
             </div>
