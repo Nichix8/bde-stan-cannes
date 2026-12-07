@@ -13,7 +13,19 @@ const anonKey = () =>
   (process.env["VITE_SUPABASE_PUBLISHABLE_KEY"] as string | undefined) ??
   "sb_publishable_1QWe1HbCD4M3fiWnpEqQLw_t8B5nERq";
 
+let cachedToken: { value: string; exp: number } | null = null;
+let pendingToken: Promise<string> | null = null;
+
 export async function haToken(): Promise<string> {
+  if (cachedToken && Date.now() < cachedToken.exp) return cachedToken.value;
+  if (pendingToken) return pendingToken;
+  pendingToken = fetchHaToken().finally(() => {
+    pendingToken = null;
+  });
+  return pendingToken;
+}
+
+async function fetchHaToken(): Promise<string> {
   const id =
     (isSandbox() ? process.env["HELLOASSO_SANDBOX_CLIENT_ID"] : undefined) ||
     process.env["HELLOASSO_CLIENT_ID"];
@@ -21,7 +33,7 @@ export async function haToken(): Promise<string> {
     (isSandbox() ? process.env["HELLOASSO_SANDBOX_CLIENT_SECRET"] : undefined) ||
     process.env["HELLOASSO_CLIENT_SECRET"];
   if (!id || !secret) throw new Error("Paiement non configuré");
-  const res = await fetch(`${apiBase()}/oauth2/token`, {
+  const doFetch = () => fetch(`${apiBase()}/oauth2/token`, {
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({
@@ -30,8 +42,17 @@ export async function haToken(): Promise<string> {
       grant_type: "client_credentials",
     }),
   });
+  let res = await doFetch();
+  for (let i = 0; res.status === 429 && i < 3; i++) {
+    await new Promise((r) => setTimeout(r, 800 * (i + 1)));
+    res = await doFetch();
+  }
+  if (res.status === 429) throw new Error("Trop de demandes en même temps, réessaie dans une minute.");
   if (!res.ok) throw new Error(`HelloAsso auth ${res.status}`);
-  return ((await res.json()) as { access_token: string }).access_token;
+  const j = (await res.json()) as { access_token: string; expires_in?: number };
+  const ttl = Math.max(60, (j.expires_in ?? 1800) - 120) * 1000;
+  cachedToken = { value: j.access_token, exp: Date.now() + ttl };
+  return j.access_token;
 }
 
 function userClient(accessToken: string) {
