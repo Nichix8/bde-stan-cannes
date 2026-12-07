@@ -1,7 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import QRCode from "qrcode";
-
-const BDE3_RE = /^BDE3\.[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.[0-9a-f]{32}$/i;
+import { BDE3_TOKEN_RE, renderQrPngBytes } from "@/lib/qr-png";
 
 export const Route = createFileRoute("/api/qr")({
   staticData: { sitemap: false },
@@ -10,20 +8,42 @@ export const Route = createFileRoute("/api/qr")({
       GET: async ({ request }) => {
         const url = new URL(request.url);
         const token = url.searchParams.get("t")?.trim() ?? "";
-        if (!BDE3_RE.test(token)) {
+        if (!BDE3_TOKEN_RE.test(token)) {
           return new Response("Invalid token", { status: 400 });
         }
-        const png = await QRCode.toBuffer(token, {
-          type: "png",
-          width: 320,
-          margin: 2,
-          errorCorrectionLevel: "M",
-          color: { dark: "#000000", light: "#ffffff" },
+        const png = await renderQrPngBytes(token, {
+          scale: 9,
+          marginModules: 3,
+          errorCorrectionLevel: "H",
+          darkRgb: [0, 0, 0],
+          lightRgb: [255, 255, 255],
         });
-        return new Response(new Uint8Array(png), {
+        const body = new Uint8Array(png.byteLength);
+        body.set(png);
+        return new Response(body, {
+          status: 200,
+          headers: {
+            "Content-Type": "image/png",
+            "Content-Length": String(body.byteLength),
+            "Cache-Control": "public, max-age=31536000, immutable",
+            "Access-Control-Allow-Origin": "*",
+            "X-Robots-Tag": "noindex",
+          },
+        });
+      },
+      HEAD: async ({ request }) => {
+        const url = new URL(request.url);
+        const token = url.searchParams.get("t")?.trim() ?? "";
+        if (!BDE3_TOKEN_RE.test(token)) {
+          return new Response(null, { status: 400 });
+        }
+        return new Response(null, {
+          status: 200,
           headers: {
             "Content-Type": "image/png",
             "Cache-Control": "public, max-age=31536000, immutable",
+            "Access-Control-Allow-Origin": "*",
+            "X-Robots-Tag": "noindex",
           },
         });
       },

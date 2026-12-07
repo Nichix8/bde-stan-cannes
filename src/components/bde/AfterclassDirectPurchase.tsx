@@ -13,7 +13,12 @@ import {
 } from "@/lib/afterclass";
 import { CLASS_OPTIONS, pickTier, splitGoogleName, toClassOption } from "@/lib/afterclass-flow";
 import { useAuth } from "@/lib/auth";
+import { confirmTicketPayment } from "@/lib/helloasso.functions";
 import { payForTicket } from "@/lib/pay-ticket";
+import {
+  ensureMyTicketConfirmationEmail,
+  resendMyTicketEmail,
+} from "@/lib/ticket-email.functions";
 import { verifyStudentInRoster } from "@/lib/student-roster";
 import { getSupabase, signOut, supabase } from "@/lib/supabase";
 import {
@@ -688,6 +693,8 @@ function BuyStep({
   const { session, profile, isAdherent } = useAuth();
   const qc = useQueryClient();
   const [busy, setBusy] = useState(false);
+  const [sendingMail, setSendingMail] = useState(false);
+  const autoSyncedRef = useRef<Set<string>>(new Set());
   const tier = pickTier(tiers, isAdherent);
 
   const { data: ticket, isLoading } = useQuery({
@@ -705,6 +712,46 @@ function BuyStep({
       return (data?.[0] ?? null) as TicketRow | null;
     },
   });
+
+  // Reconcile HelloAsso payment if the student returned directly to /bal-masque or /afterclass,
+  // and ensure paid tickets receive their confirmation email.
+  useEffect(() => {
+    if (!session || !ticket) return;
+    if (ticket.status === "reserved" && ticket.payment_ref) {
+      const key = `pay:${ticket.id}:${ticket.payment_ref}`;
+      if (autoSyncedRef.current.has(key)) return;
+      autoSyncedRef.current.add(key);
+      void confirmTicketPayment({
+        data: {
+          accessToken: session.access_token,
+          ticketId: ticket.id,
+          origin: window.location.origin,
+        },
+      })
+        .then((r) => {
+          if (r.status === "paid") {
+            toast.success("Paiement confirmé ! Ton billet a été envoyé par e-mail.");
+            void qc.invalidateQueries({ queryKey: ["afterclass_ticket"] });
+          }
+        })
+        .catch(() => {});
+    } else if (ticket.status === "paid" && !ticket.confirmation_sent_at) {
+      const key = `mail:${ticket.id}`;
+      if (autoSyncedRef.current.has(key)) return;
+      autoSyncedRef.current.add(key);
+      void ensureMyTicketConfirmationEmail({
+        data: {
+          accessToken: session.access_token,
+          ticketId: ticket.id,
+          origin: window.location.origin,
+        },
+      })
+        .then((r) => {
+          if (r.sent) void qc.invalidateQueries({ queryKey: ["afterclass_ticket"] });
+        })
+        .catch(() => {});
+    }
+  }, [session, ticket, qc]);
 
   async function pay() {
     if (!session || !tier || busy) return;
@@ -730,6 +777,25 @@ function BuyStep({
     .filter(Boolean)
     .join(" · ");
 
+  async function resendPaidEmail() {
+    if (!session || !ticket || sendingMail) return;
+    setSendingMail(true);
+    try {
+      const r = await resendMyTicketEmail({
+        data: {
+          accessToken: session.access_token,
+          ticketId: ticket.id,
+          origin: window.location.origin,
+        },
+      });
+      toast.success(r.email ? `Billet envoyé à ${r.email}.` : "Billet envoyé par e-mail.");
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Impossible d'envoyer l'e-mail.");
+    } finally {
+      setSendingMail(false);
+    }
+  }
+
   if (isLoading) return <div className="h-48 animate-pulse rounded-2xl bg-muted" />;
 
   if (ticket && ticket.status !== "reserved") {
@@ -742,9 +808,21 @@ function BuyStep({
         {studentLabel ? (
           <p className="text-sm text-muted-foreground">Billet nominatif · {studentLabel}</p>
         ) : null}
-        <Button asChild size="lg" className="press h-12 w-full rounded-full text-base">
-          <Link to="/billets">Ouvrir mon QR code</Link>
-        </Button>
+        <div className="flex flex-col gap-2">
+          <Button asChild size="lg" className="press h-12 w-full rounded-full text-base">
+            <Link to="/billets">Ouvrir mon QR code</Link>
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            className="press h-10 w-full rounded-full text-xs"
+            disabled={sendingMail}
+            onClick={() => void resendPaidEmail()}
+          >
+            <Mail className="mr-1.5 size-3.5" />
+            {sendingMail ? "Envoi…" : "Recevoir à nouveau mon billet par e-mail"}
+          </Button>
+        </div>
       </div>
     );
   }

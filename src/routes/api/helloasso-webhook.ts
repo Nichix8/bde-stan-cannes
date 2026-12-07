@@ -107,6 +107,9 @@ export const Route = createFileRoute("/api/helloasso-webhook")({
         }
 
         try {
+          // Brief delay lets the buyer's browser redirect (confirmTicketPayment) send first,
+          // avoiding duplicate sends across edge isolates while still guaranteeing delivery if the tab was closed.
+          await new Promise((resolve) => setTimeout(resolve, 3000));
           const origin = new URL(request.url).origin;
           await sendTicketEmailById(ticketId, "confirmation", { origin });
         } catch (e) {

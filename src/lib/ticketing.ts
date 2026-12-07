@@ -31,6 +31,7 @@ export type TicketRow = {
   created_at: string;
   paid_at: string | null;
   used_at: string | null;
+  payment_ref?: string | null;
   confirmation_sent_at?: string | null;
   reminder_sent_at?: string | null;
 };

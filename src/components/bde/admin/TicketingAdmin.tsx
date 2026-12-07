@@ -9,7 +9,12 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { supabase } from "@/lib/supabase";
-import { adminSendEventReminders, adminSendTicketEmail } from "@/lib/ticket-email.functions";
+import { isSameParisDay } from "@/lib/ticket-email-template";
+import {
+  adminGetEmailStatus,
+  adminSendTicketBatch,
+  adminSendTicketEmail,
+} from "@/lib/ticket-email.functions";
 import { rowsToCsv, rowsToXlsx } from "@/lib/admin-exports";
 import {
   matchRowsToCandidates,
@@ -130,8 +135,18 @@ export function EventsAdmin() {
     description: "",
   });
 
+  const { data: emailStatus } = useQuery({
+    queryKey: ["admin_email_status"],
+    queryFn: async () => {
+      const { data: s } = await supabase.auth.getSession();
+      if (!s.session) return null;
+      return adminGetEmailStatus({ data: { accessToken: s.session.access_token } });
+    },
+  });
+
   const refresh = () => {
     void qc.invalidateQueries({ queryKey: ["admin_events"] });
+    void qc.invalidateQueries({ queryKey: ["admin_email_status"] });
     void qc.invalidateQueries({ queryKey: ["events"] });
     void qc.invalidateQueries({ queryKey: ["home_afterclass_event"] });
     void qc.invalidateQueries({ queryKey: ["admin_profiles_map"] });
@@ -155,8 +170,27 @@ export function EventsAdmin() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between gap-3">
-        <h2 className="text-xl font-semibold tracking-tight">Billetterie</h2>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="text-xl font-semibold tracking-tight">Billetterie</h2>
+          {emailStatus ? (
+            emailStatus.configured ? (
+              <p className="mt-0.5 text-xs text-muted-foreground">
+                E-mails automatiques actifs ({emailStatus.senderEmail})
+                {typeof emailStatus.remainingCredits === "number"
+                  ? ` · ${emailStatus.remainingCredits} envoi(s) Brevo dispo aujourd'hui`
+                  : ""}
+              </p>
+            ) : (
+              <p className="mt-1 inline-flex items-center gap-1.5 rounded-full bg-amber-500/15 px-2.5 py-0.5 text-xs font-medium text-amber-800 dark:text-amber-300">
+                <AlertTriangle className="size-3.5" />
+                {!emailStatus.hasBrevoKey
+                  ? "BREVO_API_KEY manquante sur le serveur (ajoute-la dans les Secrets Lovable)"
+                  : "Configuration e-mail serveur incomplète"}
+              </p>
+            )
+          ) : null}
+        </div>
         <Button asChild size="sm">
           <Link to="/admin/scanner">Scanner</Link>
         </Button>
@@ -556,6 +590,64 @@ function EventBlock({
     onChange();
   }
 
+  async function sendBatchInChunks(
+    ticketIds: string[],
+    kind: "confirmation" | "reminder",
+    opts: { force?: boolean; silentIfEmpty?: boolean } = {},
+  ) {
+    if (!ticketIds.length) {
+      if (!opts.silentIfEmpty) toast.message("Aucun e-mail à envoyer.");
+      return;
+    }
+    const { data: s } = await supabase.auth.getSession();
+    if (!s.session) return void toast.error("Session expirée.");
+    const BATCH_SIZE = 10;
+    let totalSent = 0;
+    let totalFailed = 0;
+    let quotaHit = false;
+    setBatchProgress({ done: 0, total: ticketIds.length, kind });
+    try {
+      for (let i = 0; i < ticketIds.length; i += BATCH_SIZE) {
+        const chunk = ticketIds.slice(i, i + BATCH_SIZE);
+        const r = await adminSendTicketBatch({
+          data: {
+            accessToken: s.session.access_token,
+            ticketIds: chunk,
+            kind,
+            origin: window.location.origin,
+            force: Boolean(opts.force),
+          },
+        });
+        totalSent += r.sent;
+        totalFailed += r.failed;
+        setBatchProgress({
+          done: Math.min(i + chunk.length, ticketIds.length),
+          total: ticketIds.length,
+          kind,
+        });
+        if (r.quotaExceeded) {
+          quotaHit = true;
+          break;
+        }
+      }
+      if (quotaHit) {
+        toast.warning(
+          `${totalSent} e-mail(s) envoyé(s) avant limite journalière Brevo. Le reste pourra reprendre demain sans doublon.`,
+        );
+      } else if (totalSent > 0 || !opts.silentIfEmpty) {
+        const label = kind === "reminder" ? "rappel(s) J-0" : "billet(s)";
+        toast.success(
+          `${totalSent} ${label} envoyé(s)${totalFailed ? ` · ${totalFailed} échec(s)` : ""}.`,
+        );
+      }
+      onChange();
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Envoi impossible.");
+    } finally {
+      setBatchProgress(null);
+    }
+  }
+
   async function setStatus(ids: string[], status: "paid" | "reserved" | "cancelled") {
     const uniqueIds = [...new Set(ids)];
     if (!uniqueIds.length) return;
@@ -566,6 +658,9 @@ function EventBlock({
     if (error) return void toast.error(error.message);
     toast.success(`${uniqueIds.length} billet(s) mis à jour.`);
     onChange();
+    if (status === "paid") {
+      await sendBatchInChunks(uniqueIds, "confirmation", { force: false, silentIfEmpty: true });
+    }
   }
 
   async function togglePublish() {
@@ -645,30 +740,49 @@ function EventBlock({
       );
   }
 
-  const [sendingReminders, setSendingReminders] = useState(false);
+  const [batchProgress, setBatchProgress] = useState<{
+    done: number;
+    total: number;
+    kind: "confirmation" | "reminder";
+  } | null>(null);
   const [sendingTicketId, setSendingTicketId] = useState<string | null>(null);
-  const unsentPaidCount = active.filter((t) => t.status === "paid" && !t.reminder_sent_at).length;
+
+  const missingConfirmationIds = useMemo(
+    () => active.filter((t) => t.status === "paid" && !t.confirmation_sent_at).map((t) => t.id),
+    [active],
+  );
+  const reminderTargetIds = useMemo(
+    () =>
+      active
+        .filter(
+          (t) =>
+            t.status === "paid" &&
+            !t.reminder_sent_at &&
+            !isSameParisDay(t.confirmation_sent_at),
+        )
+        .map((t) => t.id),
+    [active],
+  );
+
+  async function sendMissingConfirmations() {
+    if (batchProgress || !missingConfirmationIds.length) return;
+    await sendBatchInChunks(missingConfirmationIds, "confirmation", { force: false });
+  }
 
   async function sendDayOfReminders() {
-    if (sendingReminders) return;
-    if (unsentPaidCount === 0) return void toast.message("Tous les billets payés ont déjà reçu le rappel.");
-    if (!window.confirm(`Envoyer le mail de rappel avec QR code à ${unsentPaidCount} participant(s) payé(s) ?`)) return;
-    const { data: s } = await supabase.auth.getSession();
-    if (!s.session) return void toast.error("Session expirée.");
-    setSendingReminders(true);
-    try {
-      const r = await adminSendEventReminders({
-        data: { accessToken: s.session.access_token, eventId: event.id, origin: window.location.origin },
-      });
-      toast.success(
-        `${r.sent} rappel(s) envoyé(s)${r.failed ? ` · ${r.failed} échec(s)` : ""}.`,
+    if (batchProgress) return;
+    if (reminderTargetIds.length === 0) {
+      return void toast.message(
+        "Tous les participants éligibles ont déjà reçu leur QR code (rappel J-0 ou confirmation envoyée aujourd'hui).",
       );
-      onChange();
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Envoi impossible.");
-    } finally {
-      setSendingReminders(false);
     }
+    if (
+      !window.confirm(
+        `Envoyer le mail de rappel J-0 avec QR code à ${reminderTargetIds.length} participant(s) payé(s) (par paquets de 10, sans renvoyer à ceux ayant déjà acheté aujourd'hui) ?`,
+      )
+    )
+      return;
+    await sendBatchInChunks(reminderTargetIds, "reminder", { force: false });
   }
 
   async function resendOneTicket(ticketId: string) {
@@ -723,14 +837,29 @@ function EventBlock({
           <Button size="sm" variant="outline" onClick={togglePublish}>
             {event.published ? "Masquer" : "Publier"}
           </Button>
+          {missingConfirmationIds.length > 0 ? (
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={!!batchProgress}
+              onClick={() => void sendMissingConfirmations()}
+            >
+              <Mail className="mr-1.5 size-3.5" />
+              {batchProgress?.kind === "confirmation"
+                ? `Envoi ${batchProgress.done}/${batchProgress.total}…`
+                : `Confirmations (${missingConfirmationIds.length})`}
+            </Button>
+          ) : null}
           <Button
             size="sm"
             variant="outline"
-            disabled={sendingReminders || unsentPaidCount === 0}
+            disabled={!!batchProgress || reminderTargetIds.length === 0}
             onClick={() => void sendDayOfReminders()}
           >
             <Mail className="mr-1.5 size-3.5" />
-            {sendingReminders ? "Envoi…" : `Rappel J-0 (${unsentPaidCount})`}
+            {batchProgress?.kind === "reminder"
+              ? `Envoi ${batchProgress.done}/${batchProgress.total}…`
+              : `Rappel J-0 (${reminderTargetIds.length})`}
           </Button>
           <Button size="sm" variant="outline" onClick={() => exportRows("csv")}>
             CSV
@@ -857,7 +986,19 @@ function EventBlock({
                     </TableCell>
                     <TableCell className="hidden sm:table-cell">{p?.class_track ?? "—"}</TableCell>
                     <TableCell className="hidden sm:table-cell">{tierById.get(t.tier_id)?.name}</TableCell>
-                    <TableCell>{TICKET_STATUS_LABEL[t.status]}</TableCell>
+                    <TableCell>
+                      <span>{TICKET_STATUS_LABEL[t.status]}</span>
+                      {t.confirmation_sent_at ? (
+                        <span className="ml-1.5 rounded bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-medium text-emerald-700 dark:text-emerald-300">
+                          ✓ Mail
+                        </span>
+                      ) : null}
+                      {t.reminder_sent_at ? (
+                        <span className="ml-1 rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-medium text-amber-800 dark:text-amber-300">
+                          ✓ J-0
+                        </span>
+                      ) : null}
+                    </TableCell>
                     <TableCell className="space-x-2 text-right">
                       {t.status === "reserved" ? (
                         <Button size="sm" onClick={() => void setStatus([t.id], "paid")}>

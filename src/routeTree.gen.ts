@@ -29,6 +29,7 @@ import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as StatsRouteImport } from './routes/stats'
 import { Route as VotesRouteImport } from './routes/votes'
 import { Route as AdminScannerRouteImport } from './routes/admin_.scanner'
+import { Route as ApiEmailHealthRouteImport } from './routes/api/email-health'
 import { Route as ApiHelloassoWebhookRouteImport } from './routes/api/helloasso-webhook'
 import { Route as ApiQrRouteImport } from './routes/api/qr'
 import { Route as BilletTokenRouteImport } from './routes/billet.$token'
@@ -135,6 +136,11 @@ const AdminScannerRoute = AdminScannerRouteImport.update({
   path: '/admin/scanner',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiEmailHealthRoute = ApiEmailHealthRouteImport.update({
+  id: '/api/email-health',
+  path: '/api/email-health',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiHelloassoWebhookRoute = ApiHelloassoWebhookRouteImport.update({
   id: '/api/helloasso-webhook',
   path: '/api/helloasso-webhook',
@@ -182,6 +188,7 @@ export interface FileRoutesByFullPath {
   '/stats': typeof StatsRoute
   '/votes': typeof VotesRoute
   '/admin/scanner': typeof AdminScannerRoute
+  '/api/email-health': typeof ApiEmailHealthRoute
   '/api/helloasso-webhook': typeof ApiHelloassoWebhookRoute
   '/api/qr': typeof ApiQrRoute
   '/billet/$token': typeof BilletTokenRoute
@@ -209,6 +216,7 @@ export interface FileRoutesByTo {
   '/stats': typeof StatsRoute
   '/votes': typeof VotesRoute
   '/admin/scanner': typeof AdminScannerRoute
+  '/api/email-health': typeof ApiEmailHealthRoute
   '/api/helloasso-webhook': typeof ApiHelloassoWebhookRoute
   '/api/qr': typeof ApiQrRoute
   '/billet/$token': typeof BilletTokenRoute
@@ -237,6 +245,7 @@ export interface FileRoutesById {
   '/stats': typeof StatsRoute
   '/votes': typeof VotesRoute
   '/admin_/scanner': typeof AdminScannerRoute
+  '/api/email-health': typeof ApiEmailHealthRoute
   '/api/helloasso-webhook': typeof ApiHelloassoWebhookRoute
   '/api/qr': typeof ApiQrRoute
   '/billet/$token': typeof BilletTokenRoute
@@ -266,6 +275,7 @@ export interface FileRouteTypes {
     | '/stats'
     | '/votes'
     | '/admin/scanner'
+    | '/api/email-health'
     | '/api/helloasso-webhook'
     | '/api/qr'
     | '/billet/$token'
@@ -293,6 +303,7 @@ export interface FileRouteTypes {
     | '/stats'
     | '/votes'
     | '/admin/scanner'
+    | '/api/email-health'
     | '/api/helloasso-webhook'
     | '/api/qr'
     | '/billet/$token'
@@ -320,6 +331,7 @@ export interface FileRouteTypes {
     | '/stats'
     | '/votes'
     | '/admin_/scanner'
+    | '/api/email-health'
     | '/api/helloasso-webhook'
     | '/api/qr'
     | '/billet/$token'
@@ -348,6 +360,7 @@ export interface RootRouteChildren {
   StatsRoute: typeof StatsRoute
   VotesRoute: typeof VotesRoute
   AdminScannerRoute: typeof AdminScannerRoute
+  ApiEmailHealthRoute: typeof ApiEmailHealthRoute
   ApiHelloassoWebhookRoute: typeof ApiHelloassoWebhookRoute
   ApiQrRoute: typeof ApiQrRoute
   BilletTokenRoute: typeof BilletTokenRoute
@@ -497,6 +510,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminScannerRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/email-health': {
+      id: '/api/email-health'
+      path: '/api/email-health'
+      fullPath: '/api/email-health'
+      preLoaderRoute: typeof ApiEmailHealthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/helloasso-webhook': {
       id: '/api/helloasso-webhook'
       path: '/api/helloasso-webhook'
@@ -556,6 +576,7 @@ const rootRouteChildren: RootRouteChildren = {
   StatsRoute: StatsRoute,
   VotesRoute: VotesRoute,
   AdminScannerRoute: AdminScannerRoute,
+  ApiEmailHealthRoute: ApiEmailHealthRoute,
   ApiHelloassoWebhookRoute: ApiHelloassoWebhookRoute,
   ApiQrRoute: ApiQrRoute,
   BilletTokenRoute: BilletTokenRoute,

@@ -18,7 +18,10 @@ import {
 import { supabase } from "@/lib/supabase";
 import { PreCheckoutDialog, type PreCheckoutTarget } from "@/components/bde/PreCheckoutDialog";
 import { confirmTicketPayment } from "@/lib/helloasso.functions";
-import { resendMyTicketEmail } from "@/lib/ticket-email.functions";
+import {
+  ensureMyTicketConfirmationEmail,
+  resendMyTicketEmail,
+} from "@/lib/ticket-email.functions";
 import {
   formatEventDate,
   formatPrice,
@@ -83,6 +86,48 @@ function TicketsPage() {
   const [preCheckout, setPreCheckout] = useState<PreCheckoutTarget | null>(null);
   const [confirming, setConfirming] = useState(false);
   const prevStatus = useRef<Map<string, string>>(new Map());
+  const autoCheckedTickets = useRef<Set<string>>(new Set());
+
+  // Background safety net: reconcile reserved tickets that already opened HelloAsso,
+  // and ensure paid tickets without confirmation_sent_at receive their confirmation email.
+  useEffect(() => {
+    if (!session || !data.length) return;
+    for (const t of data) {
+      if (t.status === "reserved" && t.payment_ref) {
+        const key = `reconcile:${t.id}:${t.payment_ref}`;
+        if (autoCheckedTickets.current.has(key)) continue;
+        autoCheckedTickets.current.add(key);
+        void confirmTicketPayment({
+          data: {
+            accessToken: session.access_token,
+            ticketId: t.id,
+            origin: window.location.origin,
+          },
+        })
+          .then((r) => {
+            if (r.status === "paid") {
+              void qc.invalidateQueries({ queryKey: ["my_tickets_full"] });
+            }
+          })
+          .catch(() => {});
+      } else if (t.status === "paid" && !t.confirmation_sent_at) {
+        const key = `mail:${t.id}`;
+        if (autoCheckedTickets.current.has(key)) continue;
+        autoCheckedTickets.current.add(key);
+        void ensureMyTicketConfirmationEmail({
+          data: {
+            accessToken: session.access_token,
+            ticketId: t.id,
+            origin: window.location.origin,
+          },
+        })
+          .then((r) => {
+            if (r.sent) void qc.invalidateQueries({ queryKey: ["my_tickets_full"] });
+          })
+          .catch(() => {});
+      }
+    }
+  }, [data, session, qc]);
   useEffect(() => {
     for (const t of data) {
       const before = prevStatus.current.get(t.id);

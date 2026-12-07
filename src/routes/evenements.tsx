@@ -9,6 +9,7 @@ import { useAuth } from "@/lib/auth";
 import { AFTERCLASS_BAL_MASQUE_META } from "@/lib/afterclass";
 import { supabase } from "@/lib/supabase";
 import { PreCheckoutDialog, type PreCheckoutTarget } from "@/components/bde/PreCheckoutDialog";
+import { ensureMyTicketConfirmationEmail } from "@/lib/ticket-email.functions";
 import {
   formatEventDate,
   formatPrice,
@@ -108,8 +109,17 @@ function EventsPage() {
       });
       return;
     }
+    if (tier && tier.price_cents === 0 && session && typeof ticketId === "string") {
+      void ensureMyTicketConfirmationEmail({
+        data: {
+          accessToken: session.access_token,
+          ticketId,
+          origin: window.location.origin,
+        },
+      }).catch(() => {});
+    }
     setBusy(null);
-    toast.success("Place réservée ! Retrouve ton billet dans « Mes billets ».");
+    toast.success("Place réservée ! Retrouve ton billet dans « Mes billets » (et par e-mail).");
   }
 
   async function cancelTicket(ticketId: string) {
