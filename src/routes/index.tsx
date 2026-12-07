@@ -52,6 +52,7 @@ function useUpcomingAfterclass() {
         .from("events")
         .select("*")
         .eq("published", true)
+        .eq("test_only", false)
         .gte("starts_at", new Date(Date.now() - 6 * 3600 * 1000).toISOString())
         .order("starts_at", { ascending: true })
         .limit(1);
@@ -189,7 +190,7 @@ function BentoDashboard() {
 
               <div className="mt-6 flex flex-wrap items-center gap-2.5">
                 <Button asChild size="lg" className="press rounded-full px-5">
-                  <Link to="/evenements">
+                  <Link to="/bal-masque">
                     Prendre ma place <ArrowRight className="ml-1 size-4" />
                   </Link>
                 </Button>

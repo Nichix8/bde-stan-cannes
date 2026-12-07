@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as AfterclassRouteImport } from './routes/afterclass'
+import { Route as BalMasqueRouteImport } from './routes/bal-masque'
 import { Route as BienvenueRouteImport } from './routes/bienvenue'
 import { Route as BilletsRouteImport } from './routes/billets'
 import { Route as BoutiqueRouteImport } from './routes/boutique'
@@ -28,6 +29,9 @@ import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as StatsRouteImport } from './routes/stats'
 import { Route as VotesRouteImport } from './routes/votes'
 import { Route as AdminScannerRouteImport } from './routes/admin_.scanner'
+import { Route as ApiHelloassoWebhookRouteImport } from './routes/api/helloasso-webhook'
+import { Route as ApiQrRouteImport } from './routes/api/qr'
+import { Route as BilletTokenRouteImport } from './routes/billet.$token'
 import { Route as FormulairesIndexRouteImport } from './routes/formulaires.index'
 import { Route as FormulairesSlugRouteImport } from './routes/formulaires.$slug'
 
@@ -44,6 +48,11 @@ const AdminRoute = AdminRouteImport.update({
 const AfterclassRoute = AfterclassRouteImport.update({
   id: '/afterclass',
   path: '/afterclass',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BalMasqueRoute = BalMasqueRouteImport.update({
+  id: '/bal-masque',
+  path: '/bal-masque',
   getParentRoute: () => rootRouteImport,
 } as any)
 const BienvenueRoute = BienvenueRouteImport.update({
@@ -126,6 +135,21 @@ const AdminScannerRoute = AdminScannerRouteImport.update({
   path: '/admin/scanner',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiHelloassoWebhookRoute = ApiHelloassoWebhookRouteImport.update({
+  id: '/api/helloasso-webhook',
+  path: '/api/helloasso-webhook',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiQrRoute = ApiQrRouteImport.update({
+  id: '/api/qr',
+  path: '/api/qr',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BilletTokenRoute = BilletTokenRouteImport.update({
+  id: '/billet/$token',
+  path: '/billet/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const FormulairesIndexRoute = FormulairesIndexRouteImport.update({
   id: '/formulaires/',
   path: '/formulaires/',
@@ -141,6 +165,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
   '/afterclass': typeof AfterclassRoute
+  '/bal-masque': typeof BalMasqueRoute
   '/bienvenue': typeof BienvenueRoute
   '/billets': typeof BilletsRoute
   '/boutique': typeof BoutiqueRoute
@@ -157,6 +182,9 @@ export interface FileRoutesByFullPath {
   '/stats': typeof StatsRoute
   '/votes': typeof VotesRoute
   '/admin/scanner': typeof AdminScannerRoute
+  '/api/helloasso-webhook': typeof ApiHelloassoWebhookRoute
+  '/api/qr': typeof ApiQrRoute
+  '/billet/$token': typeof BilletTokenRoute
   '/formulaires/$slug': typeof FormulairesSlugRoute
   '/formulaires/': typeof FormulairesIndexRoute
 }
@@ -164,6 +192,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
   '/afterclass': typeof AfterclassRoute
+  '/bal-masque': typeof BalMasqueRoute
   '/bienvenue': typeof BienvenueRoute
   '/billets': typeof BilletsRoute
   '/boutique': typeof BoutiqueRoute
@@ -180,6 +209,9 @@ export interface FileRoutesByTo {
   '/stats': typeof StatsRoute
   '/votes': typeof VotesRoute
   '/admin/scanner': typeof AdminScannerRoute
+  '/api/helloasso-webhook': typeof ApiHelloassoWebhookRoute
+  '/api/qr': typeof ApiQrRoute
+  '/billet/$token': typeof BilletTokenRoute
   '/formulaires/$slug': typeof FormulairesSlugRoute
   '/formulaires': typeof FormulairesIndexRoute
 }
@@ -188,6 +220,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
   '/afterclass': typeof AfterclassRoute
+  '/bal-masque': typeof BalMasqueRoute
   '/bienvenue': typeof BienvenueRoute
   '/billets': typeof BilletsRoute
   '/boutique': typeof BoutiqueRoute
@@ -204,6 +237,9 @@ export interface FileRoutesById {
   '/stats': typeof StatsRoute
   '/votes': typeof VotesRoute
   '/admin_/scanner': typeof AdminScannerRoute
+  '/api/helloasso-webhook': typeof ApiHelloassoWebhookRoute
+  '/api/qr': typeof ApiQrRoute
+  '/billet/$token': typeof BilletTokenRoute
   '/formulaires/$slug': typeof FormulairesSlugRoute
   '/formulaires/': typeof FormulairesIndexRoute
 }
@@ -213,6 +249,7 @@ export interface FileRouteTypes {
     | '/'
     | '/admin'
     | '/afterclass'
+    | '/bal-masque'
     | '/bienvenue'
     | '/billets'
     | '/boutique'
@@ -229,6 +266,9 @@ export interface FileRouteTypes {
     | '/stats'
     | '/votes'
     | '/admin/scanner'
+    | '/api/helloasso-webhook'
+    | '/api/qr'
+    | '/billet/$token'
     | '/formulaires/$slug'
     | '/formulaires/'
   fileRoutesByTo: FileRoutesByTo
@@ -236,6 +276,7 @@ export interface FileRouteTypes {
     | '/'
     | '/admin'
     | '/afterclass'
+    | '/bal-masque'
     | '/bienvenue'
     | '/billets'
     | '/boutique'
@@ -252,6 +293,9 @@ export interface FileRouteTypes {
     | '/stats'
     | '/votes'
     | '/admin/scanner'
+    | '/api/helloasso-webhook'
+    | '/api/qr'
+    | '/billet/$token'
     | '/formulaires/$slug'
     | '/formulaires'
   id:
@@ -259,6 +303,7 @@ export interface FileRouteTypes {
     | '/'
     | '/admin'
     | '/afterclass'
+    | '/bal-masque'
     | '/bienvenue'
     | '/billets'
     | '/boutique'
@@ -275,6 +320,9 @@ export interface FileRouteTypes {
     | '/stats'
     | '/votes'
     | '/admin_/scanner'
+    | '/api/helloasso-webhook'
+    | '/api/qr'
+    | '/billet/$token'
     | '/formulaires/$slug'
     | '/formulaires/'
   fileRoutesById: FileRoutesById
@@ -283,6 +331,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AdminRoute: typeof AdminRoute
   AfterclassRoute: typeof AfterclassRoute
+  BalMasqueRoute: typeof BalMasqueRoute
   BienvenueRoute: typeof BienvenueRoute
   BilletsRoute: typeof BilletsRoute
   BoutiqueRoute: typeof BoutiqueRoute
@@ -299,6 +348,9 @@ export interface RootRouteChildren {
   StatsRoute: typeof StatsRoute
   VotesRoute: typeof VotesRoute
   AdminScannerRoute: typeof AdminScannerRoute
+  ApiHelloassoWebhookRoute: typeof ApiHelloassoWebhookRoute
+  ApiQrRoute: typeof ApiQrRoute
+  BilletTokenRoute: typeof BilletTokenRoute
   FormulairesSlugRoute: typeof FormulairesSlugRoute
   FormulairesIndexRoute: typeof FormulairesIndexRoute
 }
@@ -324,6 +376,13 @@ declare module '@tanstack/react-router' {
       path: '/afterclass'
       fullPath: '/afterclass'
       preLoaderRoute: typeof AfterclassRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/bal-masque': {
+      id: '/bal-masque'
+      path: '/bal-masque'
+      fullPath: '/bal-masque'
+      preLoaderRoute: typeof BalMasqueRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/bienvenue': {
@@ -438,6 +497,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminScannerRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/helloasso-webhook': {
+      id: '/api/helloasso-webhook'
+      path: '/api/helloasso-webhook'
+      fullPath: '/api/helloasso-webhook'
+      preLoaderRoute: typeof ApiHelloassoWebhookRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/qr': {
+      id: '/api/qr'
+      path: '/api/qr'
+      fullPath: '/api/qr'
+      preLoaderRoute: typeof ApiQrRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/billet/$token': {
+      id: '/billet/$token'
+      path: '/billet/$token'
+      fullPath: '/billet/$token'
+      preLoaderRoute: typeof BilletTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/formulaires/': {
       id: '/formulaires/'
       path: '/formulaires'
@@ -459,6 +539,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AdminRoute: AdminRoute,
   AfterclassRoute: AfterclassRoute,
+  BalMasqueRoute: BalMasqueRoute,
   BienvenueRoute: BienvenueRoute,
   BilletsRoute: BilletsRoute,
   BoutiqueRoute: BoutiqueRoute,
@@ -475,6 +556,9 @@ const rootRouteChildren: RootRouteChildren = {
   StatsRoute: StatsRoute,
   VotesRoute: VotesRoute,
   AdminScannerRoute: AdminScannerRoute,
+  ApiHelloassoWebhookRoute: ApiHelloassoWebhookRoute,
+  ApiQrRoute: ApiQrRoute,
+  BilletTokenRoute: BilletTokenRoute,
   FormulairesSlugRoute: FormulairesSlugRoute,
   FormulairesIndexRoute: FormulairesIndexRoute,
 }

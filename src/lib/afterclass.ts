@@ -7,6 +7,8 @@ export interface CountdownParts {
   isLive: boolean;
 }
 
+export const AFTERCLASS_BAL_MASQUE_EVENT_ID = "cf7be6ee-4ae3-479c-b682-810baf66794c";
+
 export const AFTERCLASS_BAL_MASQUE_META = {
   slug: "afterclass-bal-masque-2026",
   kicker: "Jeudi 17 décembre · Soirée BDE",

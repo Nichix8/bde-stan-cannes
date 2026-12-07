@@ -1,8 +1,11 @@
 import { createServerFn } from "@tanstack/react-start";
 import { createClient } from "@supabase/supabase-js";
+import { sendTicketEmailById } from "./ticket-email.functions";
 
-const API = "https://api.helloasso.com";
-const ORG = "bde-stanislas-cannes";
+export const isSandbox = () => process.env["HELLOASSO_SANDBOX"] === "true";
+export const apiBase = () =>
+  isSandbox() ? "https://api.helloasso-sandbox.com" : "https://api.helloasso.com";
+export const orgSlug = () => process.env["HELLOASSO_ORG"] || "bde-stanislas-cannes";
 const supabaseUrl = () =>
   (process.env["VITE_SUPABASE_URL"] as string | undefined) ??
   "https://pxabjrkyzmtcwbbbvmvo.supabase.co";
@@ -10,11 +13,15 @@ const anonKey = () =>
   (process.env["VITE_SUPABASE_PUBLISHABLE_KEY"] as string | undefined) ??
   "sb_publishable_1QWe1HbCD4M3fiWnpEqQLw_t8B5nERq";
 
-async function haToken(): Promise<string> {
-  const id = process.env["HELLOASSO_CLIENT_ID"];
-  const secret = process.env["HELLOASSO_CLIENT_SECRET"];
+export async function haToken(): Promise<string> {
+  const id =
+    (isSandbox() ? process.env["HELLOASSO_SANDBOX_CLIENT_ID"] : undefined) ||
+    process.env["HELLOASSO_CLIENT_ID"];
+  const secret =
+    (isSandbox() ? process.env["HELLOASSO_SANDBOX_CLIENT_SECRET"] : undefined) ||
+    process.env["HELLOASSO_CLIENT_SECRET"];
   if (!id || !secret) throw new Error("Paiement non configuré");
-  const res = await fetch(`${API}/oauth2/token`, {
+  const res = await fetch(`${apiBase()}/oauth2/token`, {
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({
@@ -66,10 +73,11 @@ const paymentSecret = () => {
 
 /** Creates a HelloAsso checkout for a reserved ticket and returns the payment page URL. */
 export const startTicketCheckout = createServerFn({ method: "POST" })
-  .inputValidator((d: { accessToken: string; ticketId: string; origin: string }) => {
+  .inputValidator((d: { accessToken: string; ticketId: string; origin: string; backPath?: string }) => {
     if (!d?.accessToken || !/^[0-9a-f-]{36}$/i.test(d.ticketId ?? ""))
       throw new Error("Requête invalide");
-    if (!/^https:\/\/[^/]+$/.test(d.origin ?? "")) throw new Error("Origine invalide");
+    if (!/^(https:\/\/[^/]+|http:\/\/(localhost|127\.0\.0\.1)(:\d+)?)$/.test(d.origin ?? ""))
+      throw new Error("Origine invalide");
     return d;
   })
   .handler(async ({ data }) => {
@@ -77,21 +85,25 @@ export const startTicketCheckout = createServerFn({ method: "POST" })
     if (ticket.status !== "reserved") throw new Error("Ce billet n'est plus à payer");
     const amount = ticket.ticket_tiers.price_cents;
     if (amount <= 0) throw new Error("Billet gratuit");
+    const safeBack =
+      typeof data.backPath === "string" && /^\/[a-z0-9/_-]*$/i.test(data.backPath)
+        ? data.backPath
+        : "/billets";
     const { data: prof } = await sb
       .from("profiles")
       .select("first_name,last_name")
       .eq("id", user.id)
       .maybeSingle();
     const token = await haToken();
-    const res = await fetch(`${API}/v5/organizations/${ORG}/checkout-intents`, {
+    const res = await fetch(`${apiBase()}/v5/organizations/${orgSlug()}/checkout-intents`, {
       method: "POST",
       headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
       body: JSON.stringify({
         totalAmount: amount,
         initialAmount: amount,
         itemName: `${ticket.events.title} · ${ticket.ticket_tiers.name}`.slice(0, 250),
-        backUrl: `${data.origin}/billets`,
-        errorUrl: `${data.origin}/billets?paiement=erreur`,
+        backUrl: `${data.origin}${safeBack}`,
+        errorUrl: `${data.origin}${safeBack}?paiement=erreur`,
         returnUrl: `${data.origin}/billets?paiement=ok&ticket=${ticket.id}`,
         containsDonation: false,
         payer: {
@@ -121,20 +133,27 @@ export const startTicketCheckout = createServerFn({ method: "POST" })
 
 type Intent = { order?: { id: number; payments?: { state?: string }[] } };
 
-/** Checks with HelloAsso whether the ticket's checkout was paid and, if so, marks it paid. */
+/** Checks with HelloAsso whether the ticket's checkout was paid and, if so, marks it paid and sends the confirmation email. */
 export const confirmTicketPayment = createServerFn({ method: "POST" })
-  .inputValidator((d: { accessToken: string; ticketId: string }) => {
+  .inputValidator((d: { accessToken: string; ticketId: string; origin?: string }) => {
     if (!d?.accessToken || !/^[0-9a-f-]{36}$/i.test(d.ticketId ?? ""))
       throw new Error("Requête invalide");
     return d;
   })
   .handler(async ({ data }) => {
     const { sb, ticket } = await loadTicket(data.accessToken, data.ticketId);
-    if (ticket.status === "paid" || ticket.status === "used") return { status: "paid" as const };
+    if (ticket.status === "paid" || ticket.status === "used") {
+      try {
+        await sendTicketEmailById(ticket.id, "confirmation", { origin: data.origin });
+      } catch (e) {
+        console.error("Confirmation email error:", e);
+      }
+      return { status: "paid" as const };
+    }
     if (!ticket.payment_ref) return { status: "pending" as const };
     const token = await haToken();
     const res = await fetch(
-      `${API}/v5/organizations/${ORG}/checkout-intents/${ticket.payment_ref}`,
+      `${apiBase()}/v5/organizations/${orgSlug()}/checkout-intents/${ticket.payment_ref}`,
       {
         headers: { Authorization: `Bearer ${token}` },
       },
@@ -153,6 +172,11 @@ export const confirmTicketPayment = createServerFn({ method: "POST" })
     if (error) {
       console.error(`ticket_mark_paid ${ticket.id}: ${error.message}`);
       return { status: "refund" as const };
+    }
+    try {
+      await sendTicketEmailById(ticket.id, "confirmation", { origin: data.origin });
+    } catch (e) {
+      console.error("Confirmation email error:", e);
     }
     return { status: "paid" as const };
   });

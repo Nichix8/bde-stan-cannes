@@ -51,6 +51,12 @@ begin
   if t.eligibility = 'non_adherent' and is_adh then raise exception 'USE_ADHERENT_TIER'; end if;
   select * into e from public.events where id = t.event_id and published for update;
   if not found then raise exception 'EVENT_NOT_FOUND'; end if;
+  if e.test_only and not (
+    public.has_role(auth.uid(), 'admin'::app_role)
+    or (auth.jwt() ->> 'email') = 'ignacio@juanignacioramos.com'
+  ) then
+    raise exception 'EVENT_NOT_FOUND';
+  end if;
   if e.starts_at < now() then raise exception 'EVENT_PAST'; end if;
   if t.sales_end is not null and t.sales_end < now() then raise exception 'TIER_CLOSED'; end if;
   if exists (select 1 from public.tickets where event_id = e.id and user_id = auth.uid() and status <> 'cancelled') then

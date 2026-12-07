@@ -14,4 +14,11 @@ describe("App routing", () => {
 
     expect(matches.at(-1)?.routeId).not.toBe(rootRouteId);
   });
+
+  it("matches direct purchase routes /bal-masque and /afterclass", () => {
+    const router = createRouter({ routeTree, context: { queryClient: new QueryClient() } });
+
+    expect(router.matchRoutes("/bal-masque").at(-1)?.routeId).toBe("/bal-masque");
+    expect(router.matchRoutes("/afterclass").at(-1)?.routeId).toBe("/afterclass");
+  });
 });

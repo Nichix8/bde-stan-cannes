@@ -42,6 +42,12 @@ declare parts text[]; ver text; tid uuid; w bigint; now_w bigint := floor(extrac
 begin
   if not public.has_role(auth.uid(), 'admin') then raise exception 'FORBIDDEN'; end if;
   parts := string_to_array(btrim(coalesce(_token,'')), '.');
+  if array_length(parts,1) = 3 and parts[1] = 'BDE3' then
+    begin tid := parts[2]::uuid; exception when others then return jsonb_build_object('result','invalid'); end;
+    sig := private.qr_sign_static(tid);
+    if sig <> lower(parts[3]) then return jsonb_build_object('result','invalid'); end if;
+    return private.check_in(tid, 'qr');
+  end if;
   if array_length(parts,1) <> 4 or parts[1] not in ('BDE1','BDE2') then return jsonb_build_object('result','invalid'); end if;
   ver := parts[1];
   begin tid := parts[2]::uuid; w := parts[3]::bigint;

@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { useAuth } from "@/lib/auth";
 import { AFTERCLASS_BAL_MASQUE_META } from "@/lib/afterclass";
 import { supabase } from "@/lib/supabase";
-import { payForTicket } from "@/lib/pay-ticket";
+import { PreCheckoutDialog, type PreCheckoutTarget } from "@/components/bde/PreCheckoutDialog";
 import {
   formatEventDate,
   formatPrice,
@@ -50,7 +50,7 @@ export function useEventsData() {
     queryKey: ["events"],
     queryFn: async () => {
       const [e, t, c] = await Promise.all([
-        db.from("events").select("*").eq("published", true).order("starts_at"),
+        db.from("events").select("*").eq("published", true).eq("test_only", false).order("starts_at"),
         db.from("ticket_tiers").select("*").order("position"),
         db.rpc("tier_counts"),
       ]);
@@ -70,6 +70,7 @@ function EventsPage() {
   const { session, profile, isAdherent, access } = useAuth();
   const qc = useQueryClient();
   const [busy, setBusy] = useState<string | null>(null);
+  const [preCheckout, setPreCheckout] = useState<PreCheckoutTarget | null>(null);
   const { data, isLoading, error } = useEventsData();
   const { data: mine = [] } = useQuery<TicketRow[]>({
     queryKey: ["my_tickets", session?.user.id],
@@ -97,9 +98,15 @@ function EventsPage() {
     }
     const tier = data?.tiers.find((t) => t.id === tierId);
     if (tier && tier.price_cents > 0 && session) {
-      // Billet payant : on enchaîne directement sur la page de paiement HelloAsso.
-      const r = await payForTicket(session.access_token, ticketId as string);
-      if (r) return;
+      const ev = data?.events.find((e) => e.id === tier.event_id);
+      setBusy(null);
+      setPreCheckout({
+        ticketId: ticketId as string,
+        eventTitle: ev?.title ?? "Événement",
+        tierName: tier.name,
+        priceCents: tier.price_cents,
+      });
+      return;
     }
     setBusy(null);
     toast.success("Place réservée ! Retrouve ton billet dans « Mes billets ».");
@@ -248,9 +255,26 @@ function EventsPage() {
                               Place bloquée 30 min : paie pour activer ton QR.
                             </p>
                             <div className="flex flex-wrap gap-2">
-                              <Button asChild size="sm" variant="default">
-                                <Link to="/billets">Payer ma place</Link>
-                              </Button>
+                              {myTier && myTier.price_cents > 0 ? (
+                                <Button
+                                  size="sm"
+                                  variant="default"
+                                  onClick={() =>
+                                    setPreCheckout({
+                                      ticketId: myTicket.id,
+                                      eventTitle: ev.title,
+                                      tierName: myTier.name,
+                                      priceCents: myTier.price_cents,
+                                    })
+                                  }
+                                >
+                                  Payer ma place
+                                </Button>
+                              ) : (
+                                <Button asChild size="sm" variant="default">
+                                  <Link to="/billets">Payer ma place</Link>
+                                </Button>
+                              )}
                               <Button
                                 size="sm"
                                 variant="outline"
@@ -368,6 +392,11 @@ function EventsPage() {
       <div className="border-t border-border pt-12">
         <FinalResults />
       </div>
+      <PreCheckoutDialog
+        target={preCheckout}
+        accessToken={session?.access_token}
+        onClose={() => setPreCheckout(null)}
+      />
     </ModuleShell>
   );
 }

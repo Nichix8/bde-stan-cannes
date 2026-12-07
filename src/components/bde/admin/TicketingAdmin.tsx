@@ -3,12 +3,13 @@ import { useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { AlertTriangle, CheckCircle2, Search, Upload, UserPlus } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Mail, Search, Upload, UserPlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { supabase } from "@/lib/supabase";
+import { adminSendEventReminders, adminSendTicketEmail } from "@/lib/ticket-email.functions";
 import { rowsToCsv, rowsToXlsx } from "@/lib/admin-exports";
 import {
   matchRowsToCandidates,
@@ -572,6 +573,21 @@ function EventBlock({
     onChange();
   }
 
+  async function deleteEvent() {
+    if (
+      !window.confirm(
+        `Supprimer définitivement l'événement « ${event.title} » et ses ${tickets.length} billet(s) ?`,
+      )
+    )
+      return;
+    const { error: tkErr } = await db.from("tickets").delete().eq("event_id", event.id);
+    if (tkErr) return void toast.error("Impossible de supprimer les billets : " + tkErr.message);
+    const { error: evErr } = await db.from("events").delete().eq("id", event.id);
+    if (evErr) return void toast.error("Impossible de supprimer l'événement : " + evErr.message);
+    toast.success(`Événement « ${event.title} » supprimé.`);
+    onChange();
+  }
+
   async function importPaymentsFile(file: File) {
     try {
       const buf = await file.arrayBuffer();
@@ -629,6 +645,55 @@ function EventBlock({
       );
   }
 
+  const [sendingReminders, setSendingReminders] = useState(false);
+  const [sendingTicketId, setSendingTicketId] = useState<string | null>(null);
+  const unsentPaidCount = active.filter((t) => t.status === "paid" && !t.reminder_sent_at).length;
+
+  async function sendDayOfReminders() {
+    if (sendingReminders) return;
+    if (unsentPaidCount === 0) return void toast.message("Tous les billets payés ont déjà reçu le rappel.");
+    if (!window.confirm(`Envoyer le mail de rappel avec QR code à ${unsentPaidCount} participant(s) payé(s) ?`)) return;
+    const { data: s } = await supabase.auth.getSession();
+    if (!s.session) return void toast.error("Session expirée.");
+    setSendingReminders(true);
+    try {
+      const r = await adminSendEventReminders({
+        data: { accessToken: s.session.access_token, eventId: event.id, origin: window.location.origin },
+      });
+      toast.success(
+        `${r.sent} rappel(s) envoyé(s)${r.failed ? ` · ${r.failed} échec(s)` : ""}.`,
+      );
+      onChange();
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Envoi impossible.");
+    } finally {
+      setSendingReminders(false);
+    }
+  }
+
+  async function resendOneTicket(ticketId: string) {
+    if (sendingTicketId) return;
+    const { data: s } = await supabase.auth.getSession();
+    if (!s.session) return void toast.error("Session expirée.");
+    setSendingTicketId(ticketId);
+    try {
+      await adminSendTicketEmail({
+        data: {
+          accessToken: s.session.access_token,
+          ticketId,
+          kind: "confirmation",
+          origin: window.location.origin,
+        },
+      });
+      toast.success("Billet renvoyé par e-mail.");
+      onChange();
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Envoi impossible.");
+    } finally {
+      setSendingTicketId(null);
+    }
+  }
+
   return (
     <article className={box}>
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -636,6 +701,11 @@ function EventBlock({
           <p className="font-display text-xl font-semibold">
             {event.title}
             {event.published ? "" : " (masqué)"}
+            {event.test_only ? (
+              <span className="ml-2 rounded-full bg-amber-500/15 px-2 py-0.5 text-xs font-semibold text-amber-700 dark:text-amber-300">
+                TEST
+              </span>
+            ) : null}
           </p>
           <p className="text-sm text-muted-foreground">
             {formatEventDate(event.starts_at)}
@@ -653,11 +723,28 @@ function EventBlock({
           <Button size="sm" variant="outline" onClick={togglePublish}>
             {event.published ? "Masquer" : "Publier"}
           </Button>
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={sendingReminders || unsentPaidCount === 0}
+            onClick={() => void sendDayOfReminders()}
+          >
+            <Mail className="mr-1.5 size-3.5" />
+            {sendingReminders ? "Envoi…" : `Rappel J-0 (${unsentPaidCount})`}
+          </Button>
           <Button size="sm" variant="outline" onClick={() => exportRows("csv")}>
             CSV
           </Button>
           <Button size="sm" variant="outline" onClick={() => exportRows("xlsx")}>
             XLSX
+          </Button>
+          <Button
+            size="sm"
+            variant="outline"
+            className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+            onClick={() => void deleteEvent()}
+          >
+            Supprimer
           </Button>
         </div>
       </div>
@@ -778,9 +865,19 @@ function EventBlock({
                         </Button>
                       ) : null}
                       {t.status === "paid" ? (
-                        <Button size="sm" variant="outline" onClick={() => void setStatus([t.id], "reserved")}>
-                          Annuler paiement
-                        </Button>
+                        <>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            disabled={sendingTicketId === t.id}
+                            onClick={() => void resendOneTicket(t.id)}
+                          >
+                            {sendingTicketId === t.id ? "Envoi…" : "Renvoyer QR"}
+                          </Button>
+                          <Button size="sm" variant="outline" onClick={() => void setStatus([t.id], "reserved")}>
+                            Annuler paiement
+                          </Button>
+                        </>
                       ) : null}
                       {t.status !== "used" ? (
                         <Button size="sm" variant="ghost" onClick={() => void setStatus([t.id], "cancelled")}>

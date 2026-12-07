@@ -4,21 +4,21 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import QRCode from "qrcode";
 import { playClick } from "@/lib/minor";
 import { toast } from "sonner";
-import { CheckCircle2, Maximize2, RefreshCw, ShieldCheck, WifiOff } from "lucide-react";
+import { CheckCircle2, Download, Loader2, Mail, Maximize2, ShieldCheck, WifiOff } from "lucide-react";
 import { ModuleShell } from "@/components/bde/ModuleShell";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useAuth } from "@/lib/auth";
 import {
-  buildBde2QrToken,
   clearQrBundle,
-  loadQrBundle,
-  saveQrBundle,
-  type CachedQrBundle,
+  clearStaticQrToken,
+  loadStaticQrToken,
+  saveStaticQrToken,
 } from "@/lib/qr-crypto";
 import { supabase } from "@/lib/supabase";
-import { payForTicket } from "@/lib/pay-ticket";
+import { PreCheckoutDialog, type PreCheckoutTarget } from "@/components/bde/PreCheckoutDialog";
 import { confirmTicketPayment } from "@/lib/helloasso.functions";
+import { resendMyTicketEmail } from "@/lib/ticket-email.functions";
 import {
   formatEventDate,
   formatPrice,
@@ -80,6 +80,8 @@ function TicketsPage() {
 
   // Live "scanned" confirmation: realtime push, with the 5s poll as fallback.
   const [scannedAt, setScannedAt] = useState<string | null>(null);
+  const [preCheckout, setPreCheckout] = useState<PreCheckoutTarget | null>(null);
+  const [confirming, setConfirming] = useState(false);
   const prevStatus = useRef<Map<string, string>>(new Map());
   useEffect(() => {
     for (const t of data) {
@@ -113,22 +115,40 @@ function TicketsPage() {
     if (q.get("paiement") === "erreur") toast.error("Paiement annulé ou refusé. Ton billet reste bloqué quelques minutes.");
     if (q.get("paiement") !== "ok" || !ticket) return;
     window.history.replaceState(null, "", "/billets");
+    setConfirming(true);
     let tries = 0;
     const check = async () => {
       tries++;
       try {
-        const r = await confirmTicketPayment({ data: { accessToken: session.access_token, ticketId: ticket } });
+        const r = await confirmTicketPayment({
+          data: {
+            accessToken: session.access_token,
+            ticketId: ticket,
+            origin: window.location.origin,
+          },
+        });
         if (r.status === "paid") {
-          toast.success("Paiement confirmé, ton billet est prêt !");
+          setConfirming(false);
+          toast.success(
+            session.user.email
+              ? `Billet confirmé ! Envoyé par mail à ${session.user.email}.`
+              : "Paiement confirmé, ton billet est prêt !",
+          );
           qc.invalidateQueries({ queryKey: ["my_tickets_full"] });
           return;
         }
-        if (r.status === "refund") return void toast.error("Paiement reçu mais place indisponible : contacte le BDE pour un remboursement.");
+        if (r.status === "refund") {
+          setConfirming(false);
+          return void toast.error("Paiement reçu mais place indisponible : contacte le BDE pour un remboursement.");
+        }
       } catch {
         /* on réessaie */
       }
-      if (tries < 6) setTimeout(check, 3000);
-      else toast.message("Paiement en cours de validation, la page se mettra à jour toute seule.");
+      if (tries < 6) setTimeout(check, 2500);
+      else {
+        setConfirming(false);
+        toast.message("Paiement en cours de validation, la page se mettra à jour toute seule.");
+      }
     };
     void check();
   }, [session, qc]);
@@ -137,6 +157,7 @@ function TicketsPage() {
     const { error } = await db.from("tickets").update({ status: "cancelled" }).eq("id", id);
     if (error) return void toast.error("Annulation impossible.");
     clearQrBundle(id);
+    clearStaticQrToken(id);
     toast.success("Réservation annulée.");
     qc.invalidateQueries({ queryKey: ["my_tickets_full"] });
     qc.invalidateQueries({ queryKey: ["my_tickets"] });
@@ -153,13 +174,19 @@ function TicketsPage() {
   return (
     <ModuleShell
       title="Mes billets"
-      intro="Présente ce QR à l'entrée (luminosité au maximum). Il se renouvelle toutes les 30 secondes et continue de fonctionner même sans réseau une fois chargé."
+      intro="Présente ce QR code à l'entrée (luminosité au maximum). Tu peux aussi l'enregistrer en photo ou l'ouvrir depuis ton e-mail sans te connecter."
       aside={
         <Button asChild variant="outline" className="press rounded-full bg-card">
           <Link to="/evenements">Voir les soirées</Link>
         </Button>
       }
     >
+      {confirming ? (
+        <div className="mb-6 flex items-center gap-2.5 rounded-2xl border border-primary/30 bg-primary/[0.06] px-4 py-3 text-sm font-medium text-foreground">
+          <Loader2 className="size-4 animate-spin text-primary" />
+          <span>Validation du paiement HelloAsso en cours… Ton QR code va apparaître ici.</span>
+        </div>
+      ) : null}
       {scannedAt ? (
         <button
           type="button"
@@ -232,11 +259,12 @@ function TicketsPage() {
 
             <div className="p-6">
               {t.status === "paid" ? (
-                <DynamicQr
+                <StaticQr
                   ticketId={t.id}
                   eventTitle={t.events.title}
                   holderLabel={holderLabel}
                   tierLabel={t.ticket_tiers.name}
+                  accessToken={session?.access_token}
                 />
               ) : null}
               {t.status === "reserved" ? (
@@ -249,7 +277,14 @@ function TicketsPage() {
                   <Button
                     size="lg"
                     className="press w-full rounded-full"
-                    onClick={() => session && payForTicket(session.access_token, t.id)}
+                    onClick={() =>
+                      setPreCheckout({
+                        ticketId: t.id,
+                        eventTitle: t.events.title,
+                        tierName: t.ticket_tiers.name,
+                        priceCents: t.ticket_tiers.price_cents,
+                      })
+                    }
                   >
                     Payer {formatPrice(t.ticket_tiers.price_cents)}
                   </Button>
@@ -270,135 +305,85 @@ function TicketsPage() {
           </article>
         ))}
       </div>
+      <PreCheckoutDialog
+        target={preCheckout}
+        accessToken={session?.access_token}
+        onClose={() => setPreCheckout(null)}
+      />
     </ModuleShell>
   );
 }
 
-function DynamicQr({
+function StaticQr({
   ticketId,
   eventTitle,
   holderLabel,
   tierLabel,
+  accessToken,
 }: {
   ticketId: string;
   eventTitle: string;
   holderLabel: string;
   tierLabel: string;
+  accessToken: string | undefined;
 }) {
   const [src, setSrc] = useState<string | null>(null);
-  const [offlineReady, setOfflineReady] = useState(false);
-  const [usingOfflineCache, setUsingOfflineCache] = useState(false);
   const [failed, setFailed] = useState(false);
-  const [secondsLeft, setSecondsLeft] = useState(30);
   const [fullscreen, setFullscreen] = useState(false);
-
-  const bundleRef = useRef<CachedQrBundle | null>(null);
-  const lastRenderedTokenRef = useRef<string>("");
+  const [sendingMail, setSendingMail] = useState(false);
 
   const renderTokenImage = useCallback(async (token: string) => {
-    if (lastRenderedTokenRef.current === token) return;
-    lastRenderedTokenRef.current = token;
     const dataUrl = await QRCode.toDataURL(token, {
       margin: 2,
-      width: 360,
+      width: 480,
       errorCorrectionLevel: "M",
       color: { dark: "#000000", light: "#ffffff" },
     });
     setSrc(dataUrl);
   }, []);
 
-  const renderFromLocalBundle = useCallback(async () => {
-    const b = bundleRef.current;
-    if (!b) return false;
-    const serverNowSec = (Date.now() + b.clockOffsetMs) / 1000;
-    const { token, secondsRemaining } = buildBde2QrToken(ticketId, b.key, serverNowSec);
-    setSecondsLeft(secondsRemaining);
-    setFailed(false);
-    await renderTokenImage(token);
-    return true;
+  const loadToken = useCallback(async () => {
+    const cached = loadStaticQrToken(ticketId);
+    if (cached) {
+      setFailed(false);
+      await renderTokenImage(cached);
+    }
+    const { data, error } = await db.rpc("ticket_static_qr", { _ticket: ticketId });
+    if (!error && typeof data === "string") {
+      saveStaticQrToken(ticketId, data);
+      setFailed(false);
+      await renderTokenImage(data);
+      return;
+    }
+    if (!cached) setFailed(true);
   }, [ticketId, renderTokenImage]);
 
-  const syncBundleFromServer = useCallback(async () => {
-    const { data, error } = await db.rpc("ticket_qr_bundle", { _ticket: ticketId });
-    if (!error && data?.key && typeof data.server_epoch === "number") {
-      const saved = saveQrBundle(ticketId, data.key as string, Number(data.server_epoch));
-      bundleRef.current = saved;
-      setOfflineReady(true);
-      setUsingOfflineCache(false);
-      await renderFromLocalBundle();
-      return;
-    }
-
-    // If offline or RPC temporarily unreachable, keep generating valid BDE2 tokens from cached key
-    if (bundleRef.current) {
-      setUsingOfflineCache(true);
-      await renderFromLocalBundle();
-      return;
-    }
-
-    // Legacy BDE1 fallback
-    const legacy = await db.rpc("ticket_qr_token", { _ticket: ticketId });
-    if (!legacy.error && legacy.data) {
-      setFailed(false);
-      setSecondsLeft(15);
-      await renderTokenImage(legacy.data as string);
-      return;
-    }
-
-    setFailed(true);
-  }, [ticketId, renderFromLocalBundle, renderTokenImage]);
-
   useEffect(() => {
-    let alive = true;
-    const cached = loadQrBundle(ticketId);
-    if (cached) {
-      bundleRef.current = cached;
-      setOfflineReady(true);
-      void renderFromLocalBundle();
+    void loadToken();
+  }, [loadToken]);
+
+  function downloadQr() {
+    if (!src) return;
+    const a = document.createElement("a");
+    a.href = src;
+    a.download = `billet-${eventTitle.toLowerCase().replace(/[^a-z0-9]+/g, "-")}.png`;
+    a.click();
+  }
+
+  async function resendEmail() {
+    if (!accessToken || sendingMail) return;
+    setSendingMail(true);
+    try {
+      const r = await resendMyTicketEmail({
+        data: { accessToken, ticketId, origin: window.location.origin },
+      });
+      toast.success(r.email ? `Billet renvoyé à ${r.email}.` : "Billet renvoyé par e-mail.");
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Impossible d'envoyer l'e-mail.");
+    } finally {
+      setSendingMail(false);
     }
-
-    void syncBundleFromServer();
-
-    const secondTicker = window.setInterval(() => {
-      if (!alive) return;
-      if (bundleRef.current) {
-        void renderFromLocalBundle();
-      } else {
-        setSecondsLeft((s) => (s > 1 ? s - 1 : 15));
-      }
-    }, 1000);
-
-    // Re-sync clock offset periodically when online, or retry legacy every 12s if bundle not available
-    const networkSync = window.setInterval(() => {
-      if (!alive) return;
-      if (!bundleRef.current || navigator.onLine) {
-        void syncBundleFromServer();
-      }
-    }, 60_000);
-
-    const onWake = () => {
-      if (!alive || document.visibilityState === "hidden") return;
-      if (bundleRef.current) {
-        void renderFromLocalBundle();
-      }
-      void syncBundleFromServer();
-    };
-
-    document.addEventListener("visibilitychange", onWake);
-    window.addEventListener("focus", onWake);
-    window.addEventListener("online", onWake);
-
-    return () => {
-      alive = false;
-      window.clearInterval(secondTicker);
-      window.clearInterval(networkSync);
-      document.removeEventListener("visibilitychange", onWake);
-      window.removeEventListener("focus", onWake);
-      window.removeEventListener("online", onWake);
-    };
-  }, [ticketId, renderFromLocalBundle, syncBundleFromServer]);
-
-  const pct = Math.max(4, Math.min(100, Math.round((secondsLeft / 30) * 100)));
+  }
 
   return (
     <>
@@ -416,29 +401,18 @@ function DynamicQr({
           )}
         </button>
 
-        <div className="w-full max-w-[252px] space-y-2">
-          <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
-            <div
-              className="h-full rounded-full bg-primary transition-[width] duration-700 ease-linear"
-              style={{ width: `${pct}%` }}
-            />
-          </div>
+        <div className="w-full max-w-[260px] space-y-2.5">
           <div className="flex items-center justify-between text-xs text-muted-foreground">
-            <span className="inline-flex items-center gap-1 font-mono-meta tabular-nums">
+            <span className="inline-flex items-center gap-1 font-mono-meta">
               {failed && !src ? (
                 <>
                   <WifiOff className="size-3.5 text-destructive" />
                   Connexion requise
                 </>
-              ) : usingOfflineCache ? (
-                <>
-                  <ShieldCheck className="size-3.5 text-emerald-600" />
-                  Actif hors-ligne · {secondsLeft}s
-                </>
               ) : (
                 <>
-                  <RefreshCw className="size-3 text-primary" />
-                  {offlineReady ? `Actif · ${secondsLeft}s` : `Live · ${secondsLeft}s`}
+                  <ShieldCheck className="size-3.5 text-emerald-600" />
+                  Billet nominatif
                 </>
               )}
             </span>
@@ -451,8 +425,32 @@ function DynamicQr({
               <Maximize2 className="size-3" /> Plein écran
             </button>
           </div>
+
+          <div className="grid grid-cols-2 gap-2">
+            <Button
+              size="sm"
+              variant="outline"
+              className="rounded-full text-xs"
+              disabled={!src}
+              onClick={downloadQr}
+            >
+              <Download className="mr-1 size-3.5" />
+              Enregistrer
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              className="rounded-full text-xs"
+              disabled={!accessToken || sendingMail}
+              onClick={() => void resendEmail()}
+            >
+              <Mail className="mr-1 size-3.5" />
+              {sendingMail ? "Envoi…" : "Par mail"}
+            </Button>
+          </div>
+
           {failed && !src ? (
-            <Button size="sm" variant="outline" className="w-full" onClick={() => void syncBundleFromServer()}>
+            <Button size="sm" variant="outline" className="w-full" onClick={() => void loadToken()}>
               Réessayer le chargement
             </Button>
           ) : null}
@@ -474,9 +472,6 @@ function DynamicQr({
               <p className="mt-3 text-center text-sm font-semibold text-slate-900">{holderLabel}</p>
             ) : null}
             <p className="text-center text-xs text-slate-600">{tierLabel}</p>
-            <p className="mt-2 font-mono-meta text-xs tabular-nums text-slate-500">
-              Code anti-capture · renouvellement dans {secondsLeft}s
-            </p>
           </div>
         </DialogContent>
       </Dialog>

@@ -144,8 +144,36 @@ export function buildBde2QrToken(ticketId: string, key: string, epochSeconds: nu
 
 export function parseScannedTicketId(rawToken: string): string | null {
   const parts = rawToken.trim().split(".");
+  if (parts.length === 3 && parts[0] === "BDE3") return parts[1] || null;
   if (parts.length !== 4 || (parts[0] !== "BDE1" && parts[0] !== "BDE2")) return null;
   return parts[1] || null;
+}
+
+const STATIC_STORAGE_PREFIX = "bde_qr_static_v3:";
+
+export function saveStaticQrToken(ticketId: string, token: string): void {
+  try {
+    localStorage.setItem(STATIC_STORAGE_PREFIX + ticketId, token);
+  } catch {
+    // Ignore storage quota issues
+  }
+}
+
+export function loadStaticQrToken(ticketId: string): string | null {
+  try {
+    const val = localStorage.getItem(STATIC_STORAGE_PREFIX + ticketId);
+    return val && val.startsWith(`BDE3.${ticketId}.`) ? val : null;
+  } catch {
+    return null;
+  }
+}
+
+export function clearStaticQrToken(ticketId: string): void {
+  try {
+    localStorage.removeItem(STATIC_STORAGE_PREFIX + ticketId);
+  } catch {
+    // Ignore
+  }
 }
 
 export interface CachedQrBundle {

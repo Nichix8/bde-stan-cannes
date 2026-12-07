@@ -8,6 +8,7 @@ export type EventRow = {
   starts_at: string;
   capacity: number | null;
   published: boolean;
+  test_only?: boolean;
 };
 export type TierEligibility = "all" | "adherent" | "non_adherent";
 export type TierRow = {
@@ -30,6 +31,8 @@ export type TicketRow = {
   created_at: string;
   paid_at: string | null;
   used_at: string | null;
+  confirmation_sent_at?: string | null;
+  reminder_sent_at?: string | null;
 };
 export type HoodieProduct = {
   id: string;
