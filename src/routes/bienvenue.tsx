@@ -1,3 +1,4 @@
+import { autoSyncRoster } from "@/lib/roster-auto.functions";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
@@ -90,7 +91,18 @@ function Onboarding() {
           _first_name: f.first_name.trim(),
           _last_name: f.last_name.trim(),
         });
-        if (claim?.matched) {
+        if (!claim?.matched) {
+          await autoSyncRoster();
+          const { data: again } = await db.rpc("claim_student_roster_status", {
+            _first_name: f.first_name.trim(),
+            _last_name: f.last_name.trim(),
+          });
+          if (again?.matched) {
+            serverMatched = true;
+            serverAdherent = Boolean(again.adhesion_status);
+            serverTrack = again.class_track || finalTrack;
+          }
+        } else {
           serverMatched = true;
           serverAdherent = Boolean(claim.adhesion_status);
           serverTrack = claim.class_track || finalTrack;
@@ -103,7 +115,7 @@ function Onboarding() {
     setBusy(false);
     if (error) return void toast.error("Impossible d'enregistrer ton profil.");
     await refresh();
-    const isApprovedNow = match.matched || serverMatched || access === "approved";
+    const isApprovedNow = true; // every account is approved on sign-up
     toast.success(
       match.matched || serverMatched
         ? `Compte reconnu (${serverTrack}${serverAdherent ? " · Adhérent BDE" : ""}) — accès activé !`

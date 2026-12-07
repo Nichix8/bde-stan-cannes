@@ -1,3 +1,4 @@
+import { autoSyncRoster } from "@/lib/roster-auto.functions";
 import { Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState, type FormEvent } from "react";
@@ -90,11 +91,13 @@ async function applyStudentIdentity(
   if (error) return false;
 
   try {
-    await db.rpc("claim_student_roster_status", {
+    const { data: claim } = await db.rpc("claim_student_roster_status", {
       _first_name: cleanFirst,
       _last_name: cleanLast,
       _class_track: cleanCls,
     });
+    // Not in the loaded list yet: pull the latest Sheet, which links the account if the name is there.
+    if (!(claim as { matched?: boolean } | null)?.matched) await autoSyncRoster();
   } catch {
     /* client verifier fallback */
   }
