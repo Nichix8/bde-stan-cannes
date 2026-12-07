@@ -420,7 +420,10 @@ begin
       if new.status is null or new.status = 'pending' then
         new.status := 'approved';
       end if;
-      new.adhesion_status := matched.adhesion_status;
+      new.adhesion_status := matched.adhesion_status
+        or private.is_protected_adherent(nf, nl)
+        or private.is_protected_adherent(nl, nf)
+        or public.has_role(new.id, 'admin');
       if new.class_track is null or btrim(new.class_track) = '' then
         new.class_track := matched.class_track;
       end if;
