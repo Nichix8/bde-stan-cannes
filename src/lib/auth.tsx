@@ -1,7 +1,6 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabase";
-import { verifyStudentInRoster } from "@/lib/student-roster";
 import { isBdeAdminMember } from "@/lib/bde-team";
 
 export type AccountStatus = "pending" | "approved" | "rejected";
@@ -66,36 +65,28 @@ async function loadAccount(userId: string) {
       isAdmin = true;
     }
 
-    const rosterMatch = verifyStudentInRoster(profile.first_name, profile.last_name);
-    if (rosterMatch.matched || isBureau) {
-      const shouldApprove = profile.status === "pending" || (isBureau && profile.status !== "approved");
-      const nextStatus: AccountStatus = shouldApprove ? "approved" : profile.status;
-      const nextAdhesion = Boolean(profile.adhesion_status || rosterMatch.adhesionStatus || isBureau);
-      const nextTrack = profile.class_track || rosterMatch.classTrack;
-
-      if (shouldApprove || profile.adhesion_status !== nextAdhesion || profile.class_track !== nextTrack || (isBureau && !admin)) {
-        try {
-          await db.rpc("claim_student_roster_status", {
-            _first_name: profile.first_name,
-            _last_name: profile.last_name,
-          });
-        } catch {
-          // RPC is optional if offline
+    // Always let the server-side Sheet roster (private.student_roster) decide approval & adhesion.
+    // Never grant adherent status from a stale client-side list.
+    if (profile.status === "pending" && profile.first_name && profile.last_name) {
+      try {
+        const { data: claim } = await db.rpc("claim_student_roster_status", {
+          _first_name: profile.first_name,
+          _last_name: profile.last_name,
+          _class_track: profile.class_track ?? null,
+        });
+        if (claim?.matched) {
+          const { data: fresh } = await db.from("profiles").select("*").eq("id", userId).maybeSingle();
+          if (fresh) profile = fresh as Profile;
         }
+      } catch {
+        // RPC is optional if offline
       }
-
-      profile = {
-        ...profile,
-        status: nextStatus,
-        adhesion_status: nextAdhesion,
-        class_track: nextTrack,
-      };
-    } else {
-      profile = {
-        ...profile,
-        adhesion_status: Boolean(profile.adhesion_status),
-      };
     }
+
+    profile = {
+      ...profile,
+      adhesion_status: Boolean(profile.adhesion_status || isBureau),
+    };
   }
 
   return { profile, isAdmin };

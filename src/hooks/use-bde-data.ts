@@ -144,12 +144,53 @@ export function useOlympiadesSubmissions() {
   });
 }
 
+export type EventRevenueRow = {
+  event_id: string;
+  title: string;
+  starts_at: string;
+  total_cents: number;
+  online_cents: number;
+  cash_cents: number;
+  cash_pending_cents: number;
+  paid_count: number;
+  cash_pending_count: number;
+  online_pending_count: number;
+};
+
+export type AdminRevenueSummary = {
+  total_cents: number;
+  online_cents: number;
+  cash_cents: number;
+  cash_pending_cents: number;
+  paid_count: number;
+  online_count: number;
+  cash_count: number;
+  cash_pending_count: number;
+  by_event: EventRevenueRow[];
+};
+
+export type AdminDashboardMetrics = AdminMetrics & {
+  revenue: AdminRevenueSummary;
+};
+
+const EMPTY_REVENUE: AdminRevenueSummary = {
+  total_cents: 0,
+  online_cents: 0,
+  cash_cents: 0,
+  cash_pending_cents: 0,
+  paid_count: 0,
+  online_count: 0,
+  cash_count: 0,
+  cash_pending_count: 0,
+  by_event: [],
+};
+
 export function useAdminMetrics() {
-  return useQuery<AdminMetrics>({
+  return useQuery<AdminDashboardMetrics>({
     queryKey: ["admin_metrics"],
     queryFn: () =>
       (async () => {
-        const [profilesRes, pollsRes] = await Promise.all([
+        const [profilesRes, pollsRes, revRes] = await Promise.all([
           supabase
             .from("profiles")
             .select("id", { count: "exact", head: true })
@@ -157,11 +198,19 @@ export function useAdminMetrics() {
           supabase
             .from("polls")
             .select("id", { count: "exact", head: true }),
+          (supabase as any).rpc("admin_revenue_summary"),
         ]);
 
         if (profilesRes.error) throw profilesRes.error;
         if (pollsRes.error) throw pollsRes.error;
-        return { members: profilesRes.count ?? 0, funds: 0, activePolls: pollsRes.count ?? 0 };
+        const revenue: AdminRevenueSummary =
+          !revRes.error && revRes.data ? (revRes.data as AdminRevenueSummary) : EMPTY_REVENUE;
+        return {
+          members: profilesRes.count ?? 0,
+          funds: Math.round(revenue.total_cents) / 100,
+          activePolls: pollsRes.count ?? 0,
+          revenue,
+        };
       })(),
   });
 }

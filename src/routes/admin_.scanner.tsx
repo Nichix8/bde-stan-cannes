@@ -304,12 +304,15 @@ function ScannerPage() {
     if (!doorData || q.length < 2) return [];
     return scopedTickets
       .map((tk) => {
-        const p = doorData.profiles.get(tk.user_id);
+        const p = tk.user_id ? doorData.profiles.get(tk.user_id) : undefined;
+        const first = p?.first_name ?? tk.guest_first_name ?? "";
+        const last = p?.last_name ?? tk.guest_last_name ?? "";
+        const mail = p?.email ?? tk.guest_email ?? "";
         const tier = doorData.tiers.get(tk.tier_id);
-        const full = [p?.first_name, p?.last_name].filter(Boolean).join(" ") || p?.email || "Élève";
-        const normFull = normalizeNameToken(`${p?.first_name ?? ""}${p?.last_name ?? ""}${p?.email ?? ""}`);
-        const normSwap = normalizeNameToken(`${p?.last_name ?? ""}${p?.first_name ?? ""}`);
-        const age = ageMap?.get(tk.id) ?? p?.age ?? null;
+        const full = [first, last].filter(Boolean).join(" ") || mail || "Élève";
+        const normFull = normalizeNameToken(`${first}${last}${mail}`);
+        const normSwap = normalizeNameToken(`${last}${first}`);
+        const age = ageMap?.get(tk.id) ?? p?.age ?? tk.guest_age ?? null;
         return { tk, p, tier, full, age, hit: normFull.includes(q) || normSwap.includes(q) };
       })
       .filter((x) => x.hit)

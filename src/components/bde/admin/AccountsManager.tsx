@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -7,7 +7,6 @@ import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { supabase } from "@/lib/supabase";
 import type { AccountStatus, Profile } from "@/lib/auth";
-import { verifyStudentInRoster } from "@/lib/student-roster";
 import { isBdeAdminMember } from "@/lib/bde-team";
 import { useServerFn } from "@tanstack/react-start";
 import { syncRosterFromSheet } from "@/lib/roster-sheet.functions";
@@ -17,9 +16,29 @@ const labels: Record<AccountStatus, string> = { pending: "En attente", approved:
 export function AccountsManager() {
   const qc = useQueryClient();
   const [syncing, setSyncing] = useState(false);
+  const autoSyncedRef = useRef(false);
   const syncSheet = useServerFn(syncRosterFromSheet);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<"all" | AccountStatus>("all");
+
+  // Silently refresh from Google Sheet in the background if stale so admins never have to click manually.
+  useEffect(() => {
+    if (!supabase || autoSyncedRef.current) return;
+    autoSyncedRef.current = true;
+    void (async () => {
+      const { data: sess } = await supabase.auth.getSession();
+      const token = sess.session?.access_token;
+      if (!token) return;
+      try {
+        const r = await syncSheet({ data: { accessToken: token, onlyIfStale: true } });
+        if (r.ok && !r.skipped) {
+          qc.invalidateQueries({ queryKey: ["accounts"] });
+        }
+      } catch {
+        /* ignore background sync errors */
+      }
+    })();
+  }, [qc, syncSheet]);
 
   const { data = [] } = useQuery<(Profile & { created_at?: string })[]>({
     queryKey: ["accounts"],
@@ -69,7 +88,7 @@ export function AccountsManager() {
 
 
   const pending = data.filter((p) => p.status === "pending").length;
-  const adherentsCount = data.filter((p) => p.adhesion_status || isBdeAdminMember(p.first_name, p.last_name) || verifyStudentInRoster(p.first_name, p.last_name).adhesionStatus).length;
+  const adherentsCount = data.filter((p) => Boolean(p.adhesion_status || isBdeAdminMember(p.first_name, p.last_name))).length;
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -135,21 +154,15 @@ export function AccountsManager() {
         </TableHeader>
         <TableBody>
           {filtered.map((p) => {
-            const roster = verifyStudentInRoster(p.first_name, p.last_name);
             const isBde = isBdeAdminMember(p.first_name, p.last_name);
-            const isAdh = Boolean(isBde || p.adhesion_status || roster.adhesionStatus);
+            const isAdh = Boolean(isBde || p.adhesion_status);
             return (
               <TableRow key={p.id}>
                 <TableCell className="font-medium">
                   {[p.first_name, p.last_name].filter(Boolean).join(" ") || "—"}
-                  {roster.matched ? (
-                    <span className="ml-2 rounded border border-border px-1.5 py-0.5 text-[10px] text-muted-foreground">
-                      Liste officielle
-                    </span>
-                  ) : null}
                 </TableCell>
                 <TableCell>{p.email}</TableCell>
-                <TableCell>{p.class_track ?? roster.classTrack ?? "—"}{p.age ? ` · ${p.age} ans` : ""}</TableCell>
+                <TableCell>{p.class_track ?? "—"}{p.age ? ` · ${p.age} ans` : ""}</TableCell>
                 <TableCell>
                   {isBde ? (
                     <span className="rounded bg-foreground px-2 py-0.5 text-xs font-medium text-background">Membre BDE</span>

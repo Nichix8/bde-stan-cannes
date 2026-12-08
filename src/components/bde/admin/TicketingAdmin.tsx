@@ -3,7 +3,7 @@ import { useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { AlertTriangle, CheckCircle2, Mail, Search, Upload, UserPlus } from "lucide-react";
+import { AlertTriangle, Banknote, CheckCircle2, Mail, Search, Upload, UserPlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -62,6 +62,29 @@ type RosterEntry = {
 
 const fullName = (p?: P) =>
   p ? [p.first_name, p.last_name].filter(Boolean).join(" ") || p.email || "—" : "—";
+
+function ticketHolder(t: TicketRow, profiles: Map<string, P> | undefined) {
+  const p = t.user_id ? profiles?.get(t.user_id) : undefined;
+  if (p) {
+    return {
+      name: fullName(p),
+      email: p.email ?? "",
+      classTrack: p.class_track ?? null,
+      adherent: Boolean(p.adhesion_status),
+      age: p.age ?? null,
+      isGuest: false,
+    };
+  }
+  const guestName = [t.guest_first_name, t.guest_last_name].filter(Boolean).join(" ").trim();
+  return {
+    name: guestName || t.guest_email || "—",
+    email: t.guest_email ?? "",
+    classTrack: t.guest_class_track ?? null,
+    adherent: Boolean(t.guest_adherent),
+    age: t.guest_age ?? null,
+    isGuest: true,
+  };
+}
 
 function useProfiles() {
   return useQuery<Map<string, P>>({
@@ -146,6 +169,7 @@ export function EventsAdmin() {
 
   const refresh = () => {
     void qc.invalidateQueries({ queryKey: ["admin_events"] });
+    void qc.invalidateQueries({ queryKey: ["admin_metrics"] });
     void qc.invalidateQueries({ queryKey: ["admin_email_status"] });
     void qc.invalidateQueries({ queryKey: ["events"] });
     void qc.invalidateQueries({ queryKey: ["home_afterclass_event"] });
@@ -205,6 +229,7 @@ export function EventsAdmin() {
           tiers={data.tiers.filter((t) => t.event_id === ev.id)}
           tickets={data.tickets.filter((t) => t.event_id === ev.id)}
           profiles={profiles}
+          roster={roster}
           onChange={refresh}
         />
       ))}
@@ -445,15 +470,18 @@ function EventBlock({
   tiers,
   tickets,
   profiles,
+  roster,
   onChange,
 }: {
   event: EventRow;
   tiers: TierRow[];
   tickets: TicketRow[];
   profiles: Map<string, P> | undefined;
+  roster: RosterEntry[];
   onChange: () => void;
 }) {
   const [editingEvent, setEditingEvent] = useState(false);
+  const [cashPanelOpen, setCashPanelOpen] = useState(false);
   const [evDraft, setEvDraft] = useState({
     title: event.title,
     starts_at: toDatetimeLocalValue(event.starts_at),
@@ -489,7 +517,7 @@ function EventBlock({
   const [applyingPayments, setApplyingPayments] = useState(false);
 
   const [ticketQuery, setTicketQuery] = useState("");
-  const [ticketStatus, setTicketStatus] = useState<"all" | "reserved" | "paid" | "used">("all");
+  const [ticketStatus, setTicketStatus] = useState<"all" | "reserved" | "cash_pending" | "paid" | "used">("all");
 
   const active = tickets.filter((t) => t.status !== "cancelled");
   const counts = { reserved: 0, paid: 0, used: 0 } as Record<string, number>;
@@ -497,17 +525,39 @@ function EventBlock({
 
   const tierById = useMemo(() => new Map(tiers.map((t) => [t.id, t])), [tiers]);
 
+  const revenue = useMemo(() => {
+    let totalCents = 0;
+    let onlineCents = 0;
+    let cashCents = 0;
+    let cashPendingCents = 0;
+    let cashPendingCount = 0;
+    for (const t of active) {
+      const price = tierById.get(t.tier_id)?.price_cents ?? 0;
+      const pm = t.payment_method ?? (price === 0 ? "free" : "online");
+      if (t.status === "paid" || t.status === "used") {
+        totalCents += price;
+        if (pm === "cash") cashCents += price;
+        else if (pm === "online") onlineCents += price;
+      } else if (t.status === "reserved" && pm === "cash") {
+        cashPendingCents += price;
+        cashPendingCount += 1;
+      }
+    }
+    return { totalCents, onlineCents, cashCents, cashPendingCents, cashPendingCount };
+  }, [active, tierById]);
+
   const paymentCandidates = useMemo<MatchCandidate[]>(() => {
     return active.map((t) => {
-      const p = profiles?.get(t.user_id);
+      const h = ticketHolder(t, profiles);
+      const p = t.user_id ? profiles?.get(t.user_id) : undefined;
       const tr = tierById.get(t.tier_id);
       return {
         id: t.id,
-        label: `${fullName(p)}${p?.class_track ? ` · ${p.class_track}` : ""}${tr ? ` · ${tr.name} (${formatPrice(tr.price_cents)})` : ""} · ${TICKET_STATUS_LABEL[t.status]}`,
-        firstName: p?.first_name ?? "",
-        lastName: p?.last_name ?? "",
-        email: p?.email ?? null,
-        classTrack: p?.class_track ?? null,
+        label: `${h.name}${h.classTrack ? ` · ${h.classTrack}` : ""}${tr ? ` · ${tr.name} (${formatPrice(tr.price_cents)})` : ""} · ${TICKET_STATUS_LABEL[t.status]}`,
+        firstName: p?.first_name ?? t.guest_first_name ?? "",
+        lastName: p?.last_name ?? t.guest_last_name ?? "",
+        email: h.email || null,
+        classTrack: h.classTrack,
         ...(tr ? { meta: `${tr.price_cents}` } : {}),
       };
     });
@@ -523,12 +573,16 @@ function EventBlock({
       );
     },
   });
-  const ageOf = (t: TicketRow) => ages?.get(t.id) ?? profiles?.get(t.user_id)?.age ?? null;
+  const ageOf = (t: TicketRow) => ages?.get(t.id) ?? ticketHolder(t, profiles).age ?? null;
   const filteredTickets = active.filter((t) => {
-    if (ticketStatus !== "all" && t.status !== ticketStatus) return false;
+    if (ticketStatus === "cash_pending") {
+      if (!(t.status === "reserved" && t.payment_method === "cash")) return false;
+    } else if (ticketStatus !== "all" && t.status !== ticketStatus) {
+      return false;
+    }
     if (!ticketQuery.trim()) return true;
-    const p = profiles?.get(t.user_id);
-    const hay = `${fullName(p)} ${p?.email ?? ""} ${p?.class_track ?? ""}`.toLowerCase();
+    const h = ticketHolder(t, profiles);
+    const hay = `${h.name} ${h.email} ${h.classTrack ?? ""}`.toLowerCase();
     return hay.includes(ticketQuery.trim().toLowerCase());
   });
 
@@ -648,13 +702,19 @@ function EventBlock({
     }
   }
 
-  async function setStatus(ids: string[], status: "paid" | "reserved" | "cancelled") {
+  async function setStatus(
+    ids: string[],
+    status: "paid" | "reserved" | "cancelled",
+    paymentMethod?: "cash" | "online",
+  ) {
     const uniqueIds = [...new Set(ids)];
     if (!uniqueIds.length) return;
-    const { error } = await db
-      .from("tickets")
-      .update({ status, paid_at: status === "paid" ? new Date().toISOString() : null })
-      .in("id", uniqueIds);
+    const patch: Record<string, unknown> = {
+      status,
+      paid_at: status === "paid" ? new Date().toISOString() : null,
+    };
+    if (paymentMethod) patch["payment_method"] = paymentMethod;
+    const { error } = await db.from("tickets").update(patch).in("id", uniqueIds);
     if (error) return void toast.error(error.message);
     toast.success(`${uniqueIds.length} billet(s) mis à jour.`);
     onChange();
@@ -721,13 +781,16 @@ function EventBlock({
 
   function exportRows(kind: "csv" | "xlsx") {
     const rows = active.map((t) => {
-      const p = profiles?.get(t.user_id);
+      const h = ticketHolder(t, profiles);
+      const tr = tierById.get(t.tier_id);
       return {
-        Nom: fullName(p),
-        Email: p?.email ?? "",
-        Classe: p?.class_track ?? "",
-        Adhérent: p?.adhesion_status ? "Oui" : "Non",
-        Tarif: tierById.get(t.tier_id)?.name ?? "",
+        Nom: h.name,
+        Email: h.email,
+        Classe: h.classTrack ?? "",
+        Adhérent: h.adherent ? "Oui" : "Non",
+        Tarif: tr?.name ?? "",
+        "Prix (€)": tr ? tr.price_cents / 100 : 0,
+        Paiement: t.payment_method === "cash" ? "Espèces" : t.payment_method === "free" ? "Gratuit" : "HelloAsso",
         Statut: TICKET_STATUS_LABEL[t.status],
       };
     });
@@ -828,9 +891,30 @@ function EventBlock({
           </p>
           <p className="mt-1 text-sm font-medium">
             {counts["reserved"]} réservé(s) · {counts["paid"]} payé(s) · {counts["used"]} entré(s)
+            {revenue.totalCents > 0 ? (
+              <span className="ml-2 font-mono-meta font-semibold text-primary">
+                · {formatPrice(revenue.totalCents)} encaissés
+              </span>
+            ) : null}
           </p>
+          {revenue.totalCents > 0 || revenue.cashPendingCount > 0 ? (
+            <p className="mt-0.5 text-xs text-muted-foreground">
+              HelloAsso : {formatPrice(revenue.onlineCents)} · Espèces : {formatPrice(revenue.cashCents)}
+              {revenue.cashPendingCount > 0
+                ? ` · ${revenue.cashPendingCount} espèces en attente (${formatPrice(revenue.cashPendingCents)})`
+                : ""}
+            </p>
+          ) : null}
         </div>
         <div className="flex flex-wrap gap-2">
+          <Button
+            size="sm"
+            variant={cashPanelOpen ? "default" : "outline"}
+            onClick={() => setCashPanelOpen((v) => !v)}
+          >
+            <Banknote className="mr-1.5 size-3.5" />
+            Encaisser espèces
+          </Button>
           <Button size="sm" variant="outline" onClick={() => setEditingEvent((v) => !v)}>
             Modifier
           </Button>
@@ -877,6 +961,21 @@ function EventBlock({
           </Button>
         </div>
       </div>
+
+      {cashPanelOpen ? (
+        <CashSalePanel
+          eventId={event.id}
+          tiers={tiers}
+          profiles={profiles}
+          roster={roster}
+          onCreated={async (ticketId) => {
+            setCashPanelOpen(false);
+            onChange();
+            await sendBatchInChunks([ticketId], "confirmation", { force: false, silentIfEmpty: true });
+          }}
+          onClose={() => setCashPanelOpen(false)}
+        />
+      ) : null}
 
       {editingEvent ? (
         <div className="mt-4 grid gap-2.5 rounded-xl border border-border bg-muted/30 p-4 sm:grid-cols-2">
@@ -935,6 +1034,7 @@ function EventBlock({
               {(
                 [
                   ["all", "Tous"],
+                  ["cash_pending", `Espèces en attente${revenue.cashPendingCount ? ` (${revenue.cashPendingCount})` : ""}`],
                   ["reserved", "Réservés"],
                   ["paid", "Payés"],
                   ["used", "Entrés"],
@@ -968,26 +1068,45 @@ function EventBlock({
             </TableHeader>
             <TableBody>
               {filteredTickets.map((t) => {
-                const p = profiles?.get(t.user_id);
+                const h = ticketHolder(t, profiles);
                 const age = ageOf(t);
                 const minor = isMinor(age);
+                const isCash = t.payment_method === "cash";
                 return (
                   <TableRow key={t.id} className={minor ? "bg-yellow-100 dark:bg-yellow-400/20" : ""}>
                     <TableCell className="font-medium">
-                      <span className={minor ? "rounded bg-yellow-300 px-1.5 text-slate-950" : ""}>{fullName(p)}</span>
-                      {p?.adhesion_status ? (
+                      <span className={minor ? "rounded bg-yellow-300 px-1.5 text-slate-950" : ""}>{h.name}</span>
+                      {h.adherent ? (
                         <span className="ml-2 rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-semibold text-primary">
                           Adhérent
+                        </span>
+                      ) : null}
+                      {h.isGuest ? (
+                        <span className="ml-1.5 rounded bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">
+                          Sans compte
                         </span>
                       ) : null}
                     </TableCell>
                     <TableCell className={`tabular-nums ${minor ? "font-bold text-yellow-800" : ""}`}>
                       {age ?? "—"}{minor ? " · mineur" : ""}
                     </TableCell>
-                    <TableCell className="hidden sm:table-cell">{p?.class_track ?? "—"}</TableCell>
+                    <TableCell className="hidden sm:table-cell">{h.classTrack ?? "—"}</TableCell>
                     <TableCell className="hidden sm:table-cell">{tierById.get(t.tier_id)?.name}</TableCell>
                     <TableCell>
                       <span>{TICKET_STATUS_LABEL[t.status]}</span>
+                      {isCash ? (
+                        <span className="ml-1.5 rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800 dark:text-amber-300">
+                          {t.status === "reserved" ? "Espèces en attente" : "Espèces"}
+                        </span>
+                      ) : t.payment_method === "free" ? (
+                        <span className="ml-1.5 rounded bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">
+                          Gratuit
+                        </span>
+                      ) : t.status === "paid" || t.status === "used" ? (
+                        <span className="ml-1.5 rounded bg-primary/10 px-1.5 py-0.5 text-[10px] font-medium text-primary">
+                          HelloAsso
+                        </span>
+                      ) : null}
                       {t.confirmation_sent_at ? (
                         <span className="ml-1.5 rounded bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-medium text-emerald-700 dark:text-emerald-300">
                           ✓ Mail
@@ -1001,9 +1120,14 @@ function EventBlock({
                     </TableCell>
                     <TableCell className="space-x-2 text-right">
                       {t.status === "reserved" ? (
-                        <Button size="sm" onClick={() => void setStatus([t.id], "paid")}>
-                          Marquer payé
-                        </Button>
+                        <>
+                          <Button size="sm" onClick={() => void setStatus([t.id], "paid", "cash")}>
+                            Confirmer espèces
+                          </Button>
+                          <Button size="sm" variant="outline" onClick={() => void setStatus([t.id], "paid", "online")}>
+                            Payé en ligne
+                          </Button>
+                        </>
                       ) : null}
                       {t.status === "paid" ? (
                         <>
@@ -1634,6 +1758,273 @@ export function ShopAdmin() {
             </TableBody>
           </Table>
         ) : null}
+      </div>
+    </div>
+  );
+}
+
+function CashSalePanel({
+  eventId,
+  tiers,
+  profiles,
+  roster,
+  onCreated,
+  onClose,
+}: {
+  eventId: string;
+  tiers: TierRow[];
+  profiles: Map<string, P> | undefined;
+  roster: RosterEntry[];
+  onCreated: (ticketId: string) => Promise<void>;
+  onClose: () => void;
+}) {
+  const defaultTierId =
+    tiers.find((t) => t.eligibility === "adherent")?.id ??
+    tiers.find((t) => t.price_cents > 0)?.id ??
+    tiers[0]?.id ??
+    "";
+
+  const [lookup, setLookup] = useState("");
+  const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
+  const [firstName, setFirstName] = useState("");
+  const [lastName, setLastName] = useState("");
+  const [email, setEmail] = useState("");
+  const [classTrack, setClassTrack] = useState("");
+  const [age, setAge] = useState("");
+  const [adherent, setAdherent] = useState(false);
+  const [tierId, setTierId] = useState(defaultTierId);
+  const [busy, setBusy] = useState(false);
+
+  const pickTierForAdhesion = (isAdh: boolean) => {
+    const match =
+      tiers.find((t) => t.eligibility === (isAdh ? "adherent" : "non_adherent")) ??
+      tiers.find((t) => t.eligibility === "all") ??
+      tiers[0];
+    if (match) setTierId(match.id);
+  };
+
+  const suggestions = useMemo(() => {
+    const q = lookup.trim().toLowerCase();
+    if (q.length < 2) return [];
+    const out: {
+      key: string;
+      userId: string | null;
+      firstName: string;
+      lastName: string;
+      email: string;
+      classTrack: string;
+      age: number | null;
+      adherent: boolean;
+      source: "compte" | "liste";
+    }[] = [];
+    const seen = new Set<string>();
+
+    if (profiles) {
+      for (const p of profiles.values()) {
+        const hay = `${p.first_name ?? ""} ${p.last_name ?? ""} ${p.email ?? ""} ${p.class_track ?? ""}`.toLowerCase();
+        if (!hay.includes(q)) continue;
+        const k = `${(p.first_name ?? "").toLowerCase()}|${(p.last_name ?? "").toLowerCase()}`;
+        seen.add(k);
+        out.push({
+          key: `p:${p.id}`,
+          userId: p.id,
+          firstName: p.first_name ?? "",
+          lastName: p.last_name ?? "",
+          email: p.email ?? "",
+          classTrack: p.class_track ?? "",
+          age: p.age ?? null,
+          adherent: Boolean(p.adhesion_status),
+          source: "compte",
+        });
+        if (out.length >= 6) break;
+      }
+    }
+
+    if (out.length < 6) {
+      for (const r of roster) {
+        const hay = `${r.first_name} ${r.last_name} ${r.class_track}`.toLowerCase();
+        if (!hay.includes(q)) continue;
+        const k = `${r.first_name.toLowerCase()}|${r.last_name.toLowerCase()}`;
+        if (seen.has(k)) continue;
+        out.push({
+          key: `r:${r.id}`,
+          userId: null,
+          firstName: r.first_name,
+          lastName: r.last_name,
+          email: "",
+          classTrack: r.class_track,
+          age: null,
+          adherent: Boolean(r.adhesion_status),
+          source: "liste",
+        });
+        if (out.length >= 6) break;
+      }
+    }
+    return out;
+  }, [lookup, profiles, roster]);
+
+  async function submit() {
+    if (!tierId) return void toast.error("Choisis un tarif.");
+    if (!selectedUserId && (!firstName.trim() || !lastName.trim())) {
+      return void toast.error("Prénom et nom requis.");
+    }
+    setBusy(true);
+    try {
+      const { data: ticketId, error } = await db.rpc("admin_create_cash_ticket", {
+        _event: eventId,
+        _tier: tierId,
+        _user_id: selectedUserId,
+        _first_name: selectedUserId ? null : firstName.trim(),
+        _last_name: selectedUserId ? null : lastName.trim(),
+        _email: selectedUserId ? null : email.trim() || null,
+        _class_track: selectedUserId ? null : classTrack.trim() || null,
+        _age: selectedUserId ? null : age ? Number(age) : null,
+        _adherent: selectedUserId ? null : adherent,
+      });
+      if (error) throw error;
+      const tr = tiers.find((t) => t.id === tierId);
+      toast.success(
+        `Paiement espèces enregistré (${tr ? formatPrice(tr.price_cents) : ""}) !${email.trim() || selectedUserId ? " Envoi du QR par e-mail…" : ""}`,
+      );
+      await onCreated(ticketId as string);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Impossible d'enregistrer le billet espèces.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="mt-4 space-y-3 rounded-xl border border-amber-500/35 bg-amber-500/[0.05] p-4">
+      <div className="flex items-center justify-between gap-2">
+        <div>
+          <p className="text-sm font-semibold text-foreground">Encaisser un billet en espèces</p>
+          <p className="text-xs text-muted-foreground">
+            Recherche un élève (compte ou liste officielle) ou remplis ses infos manuellement. Le billet est validé immédiatement et le QR code est envoyé par e-mail si une adresse est renseignée.
+          </p>
+        </div>
+        <Button size="sm" variant="ghost" onClick={onClose}>
+          Fermer
+        </Button>
+      </div>
+
+      <div className="relative">
+        <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+        <Input
+          value={lookup}
+          onChange={(e) => {
+            setLookup(e.target.value);
+            setSelectedUserId(null);
+          }}
+          placeholder="Rechercher un élève dans les comptes ou le Google Sheet…"
+          className="h-9 pl-9"
+        />
+        {suggestions.length > 0 ? (
+          <div className="mt-1.5 divide-y divide-border/60 rounded-lg border border-border bg-card shadow-sm">
+            {suggestions.map((s) => (
+              <button
+                key={s.key}
+                type="button"
+                className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-xs hover:bg-muted/60"
+                onClick={() => {
+                  setSelectedUserId(s.userId);
+                  setFirstName(s.firstName);
+                  setLastName(s.lastName);
+                  setEmail(s.email);
+                  setClassTrack(s.classTrack);
+                  setAge(s.age ? String(s.age) : "");
+                  setAdherent(s.adherent);
+                  pickTierForAdhesion(s.adherent);
+                  setLookup("");
+                }}
+              >
+                <span className="font-medium text-foreground">
+                  {s.firstName} {s.lastName}
+                  {s.classTrack ? ` · ${s.classTrack}` : ""}
+                  {s.email ? ` · ${s.email}` : ""}
+                </span>
+                <span className="shrink-0 text-[10px] text-muted-foreground">
+                  {s.adherent ? "Adhérent" : "Non-adhérent"} · {s.source === "compte" ? "Compte" : "Liste Sheet"}
+                </span>
+              </button>
+            ))}
+          </div>
+        ) : null}
+      </div>
+
+      {selectedUserId ? (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-primary/30 bg-primary/5 px-3 py-2 text-xs">
+          <span>
+            Compte lié : <strong>{firstName} {lastName}</strong> ({email}) · {adherent ? "Adhérent BDE" : "Non-adhérent"}
+          </span>
+          <button
+            type="button"
+            className="text-muted-foreground underline hover:text-foreground"
+            onClick={() => {
+              setSelectedUserId(null);
+              setFirstName("");
+              setLastName("");
+              setEmail("");
+              setClassTrack("");
+              setAge("");
+              setAdherent(false);
+            }}
+          >
+            Effacer
+          </button>
+        </div>
+      ) : (
+        <div className="grid gap-2.5 sm:grid-cols-3">
+          <Input placeholder="Prénom *" value={firstName} onChange={(e) => setFirstName(e.target.value)} />
+          <Input placeholder="Nom *" value={lastName} onChange={(e) => setLastName(e.target.value)} />
+          <Input placeholder="Classe (ex. MPSI)" value={classTrack} onChange={(e) => setClassTrack(e.target.value)} />
+          <Input
+            type="email"
+            placeholder="Email (pour envoyer le QR)"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            className="sm:col-span-2"
+          />
+          <Input
+            type="number"
+            min={14}
+            max={40}
+            placeholder="Âge (optionnel)"
+            value={age}
+            onChange={(e) => setAge(e.target.value)}
+          />
+        </div>
+      )}
+
+      <div className="flex flex-wrap items-center gap-2.5">
+        <select
+          aria-label="Tarif espèces"
+          value={tierId}
+          onChange={(e) => setTierId(e.target.value)}
+          className="h-9 rounded-md border border-input bg-background px-3 text-sm"
+        >
+          {tiers.map((t) => (
+            <option key={t.id} value={t.id}>
+              {t.name} ({formatPrice(t.price_cents)})
+            </option>
+          ))}
+        </select>
+        {!selectedUserId ? (
+          <label className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
+            <input
+              type="checkbox"
+              checked={adherent}
+              onChange={(e) => {
+                setAdherent(e.target.checked);
+                pickTierForAdhesion(e.target.checked);
+              }}
+            />
+            Adhérent BDE
+          </label>
+        ) : null}
+        <Button size="sm" disabled={busy} onClick={() => void submit()}>
+          {busy ? "Enregistrement…" : "Valider paiement espèces"}
+        </Button>
       </div>
     </div>
   );

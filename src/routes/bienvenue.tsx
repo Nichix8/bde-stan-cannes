@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAuth } from "@/lib/auth";
 import { verifyStudentInRoster } from "@/lib/student-roster";
+import { reverifyStudentWithSheet } from "@/lib/roster-sheet.functions";
 import { supabase } from "@/lib/supabase";
 import { tracks } from "@/lib/bde-modules-mock";
 
@@ -82,34 +83,53 @@ function Onboarding() {
       .eq("id", session.user.id);
 
     let serverMatched = false;
-    let serverAdherent = match.adhesionStatus;
+    let serverAdherent = false;
     let serverTrack = finalTrack;
     if (!error) {
       try {
         const { data: claim } = await db.rpc("claim_student_roster_status", {
           _first_name: f.first_name.trim(),
           _last_name: f.last_name.trim(),
+          _class_track: finalTrack,
         });
         if (claim?.matched) {
           serverMatched = true;
           serverAdherent = Boolean(claim.adhesion_status);
           serverTrack = claim.class_track || finalTrack;
+        } else {
+          // Not in cached DB roster: auto-sync Google Sheet & re-verify once before manual wait.
+          const rev = await reverifyStudentWithSheet({
+            data: {
+              accessToken: session.access_token,
+              firstName: f.first_name.trim(),
+              lastName: f.last_name.trim(),
+              classTrack: finalTrack,
+            },
+          });
+          if (rev.matched) {
+            serverMatched = true;
+            serverAdherent = Boolean(rev.adhesionStatus);
+            serverTrack = rev.classTrack || finalTrack;
+          }
         }
       } catch {
-        // Trigger or client verifier handles approval fallback
+        // Fallback: stay pending until verified
       }
     }
 
     setBusy(false);
     if (error) return void toast.error("Impossible d'enregistrer ton profil.");
     await refresh();
-    const isApprovedNow = match.matched || serverMatched || access === "approved";
+    const isApprovedNow = serverMatched || access === "approved";
     toast.success(
-      match.matched || serverMatched
-        ? `Compte reconnu (${serverTrack}${serverAdherent ? " · Adhérent BDE" : ""}) — accès activé !`
-        : "Profil enregistré."
+      serverMatched
+        ? `Compte reconnu (${serverTrack}${serverAdherent ? " · Adhérent BDE" : " · Non-adhérent"}) — accès activé !`
+        : "Profil enregistré. Ton nom n'apparaît pas sur la liste officielle : le BDE va valider ton compte manuellement."
     );
-    void navigate({ to: (isApprovedNow ? (redirectTo ?? "/evenements") : "/en-attente") as any });
+    void navigate({
+      to: (isApprovedNow ? (redirectTo ?? "/evenements") : "/en-attente") as any,
+      search: !isApprovedNow && redirectTo ? { redirect: redirectTo } : undefined,
+    } as any);
   }
 
   return (

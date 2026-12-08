@@ -54,7 +54,11 @@ function LoginPage() {
       return;
     }
     const target = profile.status === "approved" ? (redirectTo ?? "/evenements") : "/en-attente";
-    void navigate({ to: target as any, replace: true });
+    void navigate({
+      to: target as any,
+      search: profile.status !== "approved" && redirectTo ? { redirect: redirectTo } : undefined,
+      replace: true,
+    } as any);
   }, [loading, session, profile, navigate, redirectTo]);
 
   async function submit(e: React.FormEvent) {

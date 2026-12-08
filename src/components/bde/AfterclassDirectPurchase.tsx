@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { CheckCircle2, Lock, Mail } from "lucide-react";
 import { toast } from "sonner";
 import { ModuleShell } from "@/components/bde/ModuleShell";
+import { RosterSelfMatch } from "@/components/bde/RosterSelfMatch";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -15,6 +16,7 @@ import { CLASS_OPTIONS, pickTier, splitGoogleName, toClassOption } from "@/lib/a
 import { useAuth } from "@/lib/auth";
 import { confirmTicketPayment } from "@/lib/helloasso.functions";
 import { payForTicket } from "@/lib/pay-ticket";
+import { reverifyStudentWithSheet } from "@/lib/roster-sheet.functions";
 import {
   ensureMyTicketConfirmationEmail,
   resendMyTicketEmail,
@@ -69,6 +71,7 @@ function clearPendingOnboard() {
 
 async function applyStudentIdentity(
   userId: string,
+  accessToken: string | undefined,
   first: string,
   last: string,
   cls: string,
@@ -90,13 +93,24 @@ async function applyStudentIdentity(
   if (error) return false;
 
   try {
-    await db.rpc("claim_student_roster_status", {
+    const { data: claim } = await db.rpc("claim_student_roster_status", {
       _first_name: cleanFirst,
       _last_name: cleanLast,
       _class_track: cleanCls,
     });
+    if (!claim?.matched && accessToken) {
+      // Auto-sync live Google Sheet and re-verify once before falling back to manual review
+      await reverifyStudentWithSheet({
+        data: {
+          accessToken,
+          firstName: cleanFirst,
+          lastName: cleanLast,
+          classTrack: cleanCls,
+        },
+      });
+    }
   } catch {
-    /* client verifier fallback */
+    /* server will re-check on next refresh */
   }
   clearPendingOnboard();
   return true;
@@ -186,7 +200,7 @@ export function AfterclassDirectPurchase({ routePath }: { routePath: "/bal-masqu
     attemptedAutoRef.current = session.user.id;
     setAutoFinishing(true);
     void (async () => {
-      await applyStudentIdentity(session.user.id, metaFirst, metaLast, metaCls);
+      await applyStudentIdentity(session.user.id, session.access_token, metaFirst, metaLast, metaCls);
       await refresh();
       setAutoFinishing(false);
     })();
@@ -336,7 +350,7 @@ function AuthStep({ routePath }: { routePath: string }) {
           throw new Error("Ce compte existe déjà : entre ton mot de passe pour te connecter.");
         }
         if (inData.session) {
-          await applyStudentIdentity(inData.session.user.id, cleanFirst, cleanLast, cls);
+          await applyStudentIdentity(inData.session.user.id, inData.session.access_token, cleanFirst, cleanLast, cls);
           await refresh();
         }
         return;
@@ -345,7 +359,7 @@ function AuthStep({ routePath }: { routePath: string }) {
       if (upError) throw upError;
 
       if (upData.session) {
-        await applyStudentIdentity(upData.session.user.id, cleanFirst, cleanLast, cls);
+        await applyStudentIdentity(upData.session.user.id, upData.session.access_token, cleanFirst, cleanLast, cls);
         await refresh();
         return;
       }
@@ -589,7 +603,7 @@ function DetailsStep({ onDone }: { onDone: () => void }) {
     e.preventDefault();
     if (!session) return;
     setBusy(true);
-    const ok = await applyStudentIdentity(session.user.id, f.first, f.last, f.cls);
+    const ok = await applyStudentIdentity(session.user.id, session.access_token, f.first, f.last, f.cls);
     await refresh();
     setBusy(false);
     if (!ok) return void toast.error("Impossible d'enregistrer ton profil, réessaie.");
@@ -659,22 +673,60 @@ function DetailsStep({ onDone }: { onDone: () => void }) {
 }
 
 function PendingStep({ onEdit }: { onEdit: () => void }) {
-  const { profile, refresh } = useAuth();
+  const { session, profile, refresh } = useAuth();
+  const [checking, setChecking] = useState(false);
+
+  async function recheck() {
+    if (!session) return void refresh();
+    setChecking(true);
+    try {
+      const rev = await reverifyStudentWithSheet({
+        data: {
+          accessToken: session.access_token,
+          firstName: profile?.first_name ?? undefined,
+          lastName: profile?.last_name ?? undefined,
+          classTrack: profile?.class_track ?? undefined,
+        },
+      });
+      await refresh();
+      if (rev.matched || rev.approved) {
+        toast.success("Nom trouvé sur la liste ! Accès activé.");
+      } else {
+        toast.message("Toujours absent de la liste officielle. Le BDE va valider ton compte manuellement.");
+      }
+    } finally {
+      setChecking(false);
+    }
+  }
+
   return (
     <div className="space-y-4 rounded-2xl border border-border/80 bg-card p-6 shadow-2xs">
-      <h2 className="font-heading text-xl font-semibold">Nom non trouvé dans la liste</h2>
+      <h2 className="font-heading text-xl font-semibold">Confirme ton nom sur la liste</h2>
       <p className="text-sm leading-relaxed text-muted-foreground">
+        Nous n'avons pas reconnu automatiquement{" "}
         <strong className="text-foreground">
           {profile?.first_name} {profile?.last_name}
         </strong>{" "}
-        n'apparaît pas encore dans la liste officielle Stanislas. Vérifie l'orthographe ou attends la validation du BDE puis reviens sur ce même lien.
+        sur la liste officielle Stanislas. Si ton nom apparaît ci-dessous, clique dessus pour accéder directement au paiement.
       </p>
-      <div className="flex flex-col gap-2">
-        <Button variant="default" className="h-11 w-full rounded-full" onClick={onEdit}>
+
+      <RosterSelfMatch
+        firstName={profile?.first_name}
+        lastName={profile?.last_name}
+        classTrack={profile?.class_track}
+      />
+
+      <div className="flex flex-col gap-2 pt-1">
+        <Button variant="outline" className="h-11 w-full rounded-full" onClick={onEdit}>
           Corriger mon prénom, nom ou classe
         </Button>
-        <Button variant="outline" className="h-11 w-full rounded-full" onClick={() => void refresh()}>
-          Vérifier à nouveau
+        <Button
+          variant="ghost"
+          className="h-10 w-full rounded-full text-xs text-muted-foreground"
+          disabled={checking}
+          onClick={() => void recheck()}
+        >
+          {checking ? "Vérification avec la liste…" : "Aucun de ces noms · Vérifier à nouveau"}
         </Button>
       </div>
     </div>
@@ -758,7 +810,7 @@ function BuyStep({
     setBusy(true);
     let id = ticket?.status === "reserved" ? ticket.id : null;
     if (!id) {
-      const { data, error } = await db.rpc("reserve_ticket", { _tier: tier.id });
+      const { data, error } = await db.rpc("reserve_ticket", { _tier: tier.id, _payment_method: "online" });
       qc.invalidateQueries({ queryKey: ["afterclass_ticket"] });
       if (error) {
         setBusy(false);

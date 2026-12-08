@@ -22,16 +22,25 @@ export type TierRow = {
   eligibility?: TierEligibility;
 };
 export type TicketStatus = "reserved" | "paid" | "used" | "cancelled";
+export type PaymentMethod = "online" | "cash" | "free";
 export type TicketRow = {
   id: string;
   event_id: string;
   tier_id: string;
-  user_id: string;
+  user_id: string | null;
   status: TicketStatus;
   created_at: string;
   paid_at: string | null;
   used_at: string | null;
   payment_ref?: string | null;
+  payment_method?: PaymentMethod | null;
+  collected_by?: string | null;
+  guest_first_name?: string | null;
+  guest_last_name?: string | null;
+  guest_email?: string | null;
+  guest_class_track?: string | null;
+  guest_age?: number | null;
+  guest_adherent?: boolean | null;
   confirmation_sent_at?: string | null;
   reminder_sent_at?: string | null;
 };

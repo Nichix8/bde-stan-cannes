@@ -275,7 +275,9 @@ function TicketsPage() {
                   </h2>
                 </div>
                 <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${STATUS_BADGE[t.status]}`}>
-                  {TICKET_STATUS_LABEL[t.status]}
+                  {t.status === "reserved" && t.payment_method === "cash"
+                    ? "Espèces en attente"
+                    : TICKET_STATUS_LABEL[t.status]}
                 </span>
               </div>
               <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
@@ -316,7 +318,9 @@ function TicketsPage() {
                 <div className="space-y-4">
                   <div className="flex items-start gap-2.5 rounded-xl bg-amber-500/10 p-3.5 text-xs text-amber-800 dark:text-amber-200">
                     <p>
-                      Place bloquée 30 minutes. Paie en ligne : ton QR apparaît ici dès que le paiement est validé.
+                      {t.payment_method === "cash"
+                        ? `Place réservée (paiement en espèces). Règle ${formatPrice(t.ticket_tiers.price_cents)} auprès d'un membre du BDE pour activer ton QR code. Tu peux aussi payer en ligne ci-dessous.`
+                        : "Place bloquée 30 minutes. Paie en ligne : ton QR apparaît ici dès que le paiement est validé."}
                     </p>
                   </div>
                   <Button
@@ -331,7 +335,9 @@ function TicketsPage() {
                       })
                     }
                   >
-                    Payer {formatPrice(t.ticket_tiers.price_cents)}
+                    {t.payment_method === "cash"
+                      ? `Finalement payer en ligne (${formatPrice(t.ticket_tiers.price_cents)})`
+                      : `Payer ${formatPrice(t.ticket_tiers.price_cents)}`}
                   </Button>
                   <Button size="sm" variant="outline" className="press rounded-full" onClick={() => cancel(t.id)}>
                     Annuler la réservation

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Download, FileSpreadsheet, Users, Vote, Wallet } from "lucide-react";
+import { Banknote, CreditCard, Download, FileSpreadsheet, Users, Wallet } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -10,6 +10,9 @@ import { useAdminMetrics } from "@/hooks/use-bde-data";
 import { rowsToCsv, rowsToXlsx, type ExportRow } from "@/lib/admin-exports";
 import { mockHoodieOrders, type HoodieOrder } from "@/lib/bde-modules-mock";
 import { supabase } from "@/lib/supabase";
+
+const fmtEur = (cents: number) =>
+  (cents / 100).toLocaleString("fr-FR", { style: "currency", currency: "EUR" });
 
 export function hoodieOrdersToRows(orders: HoodieOrder[]): ExportRow[] {
   return orders.map((o) => ({
@@ -32,24 +35,105 @@ function download(data: BlobPart, type: string, filename: string) {
 
 export function AdminDashboard() {
   const { data } = useAdminMetrics();
+  const rev = data?.revenue;
   const cards = [
-    { label: "Total Adhérents", value: data?.members ?? "—", icon: Users },
-    { label: "Fonds Récoltés", value: data ? `${data.funds.toLocaleString("fr-FR")} €` : "—", icon: Wallet },
-    { label: "Votes Actifs", value: data?.activePolls ?? "—", icon: Vote },
+    {
+      label: "Fonds Récoltés",
+      value: rev ? fmtEur(rev.total_cents) : "—",
+      sub: rev
+        ? `${rev.paid_count} billet(s) payé(s) · ${fmtEur(rev.online_cents)} HelloAsso · ${fmtEur(rev.cash_cents)} espèces`
+        : undefined,
+      icon: Wallet,
+    },
+    {
+      label: "Espèces à encaisser",
+      value: rev ? fmtEur(rev.cash_pending_cents) : "—",
+      sub: rev
+        ? `${rev.cash_pending_count} réservation(s) en attente d'espèces`
+        : undefined,
+      icon: Banknote,
+    },
+    {
+      label: "Total Adhérents",
+      value: data?.members ?? "—",
+      sub: data ? `${data.activePolls} sondage(s) actif(s)` : undefined,
+      icon: Users,
+    },
   ];
+  const eventsWithActivity = (rev?.by_event ?? []).filter(
+    (e) => e.paid_count > 0 || e.cash_pending_count > 0 || e.online_pending_count > 0,
+  );
   return (
-    <div className="grid gap-4 sm:grid-cols-3">
-      {cards.map(({ label, value, icon: Icon }) => (
-        <div key={label} className="rounded-2xl border border-border/80 bg-card p-6 transition-colors hover:border-border">
-          <div className="flex items-center justify-between text-muted-foreground">
-            <p className="workspace-kicker">{label}</p>
-            <span className="inline-flex size-8 items-center justify-center rounded-lg bg-primary/10 text-primary">
-              <Icon className="size-4" />
-            </span>
+    <div className="space-y-6">
+      <div className="grid gap-4 sm:grid-cols-3">
+        {cards.map(({ label, value, sub, icon: Icon }) => (
+          <div key={label} className="rounded-2xl border border-border/80 bg-card p-6 transition-colors hover:border-border">
+            <div className="flex items-center justify-between text-muted-foreground">
+              <p className="workspace-kicker">{label}</p>
+              <span className="inline-flex size-8 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                <Icon className="size-4" />
+              </span>
+            </div>
+            <p className="font-display mt-3 text-3xl font-bold tabular-nums text-foreground">{value}</p>
+            {sub ? <p className="mt-1.5 text-xs text-muted-foreground">{sub}</p> : null}
           </div>
-          <p className="font-display mt-3 text-3xl font-bold tabular-nums text-foreground">{value}</p>
+        ))}
+      </div>
+
+      {eventsWithActivity.length > 0 ? (
+        <div className="overflow-hidden rounded-2xl border border-border/80 bg-card shadow-2xs">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/80 px-5 py-4">
+            <div>
+              <h3 className="text-base font-semibold text-foreground">Recettes billetterie par événement</h3>
+              <p className="text-xs text-muted-foreground">
+                Montants réellement encaissés (billets payés et entrés, hors événements de test).
+              </p>
+            </div>
+            {rev ? (
+              <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
+                <span className="inline-flex items-center gap-1">
+                  <CreditCard className="size-3.5 text-primary" />
+                  HelloAsso : <strong className="text-foreground">{fmtEur(rev.online_cents)}</strong> ({rev.online_count})
+                </span>
+                <span className="inline-flex items-center gap-1">
+                  <Banknote className="size-3.5 text-emerald-600" />
+                  Espèces : <strong className="text-foreground">{fmtEur(rev.cash_cents)}</strong> ({rev.cash_count})
+                </span>
+              </div>
+            ) : null}
+          </div>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Événement</TableHead>
+                <TableHead className="text-right">Payés</TableHead>
+                <TableHead className="text-right">HelloAsso</TableHead>
+                <TableHead className="text-right">Espèces</TableHead>
+                <TableHead className="text-right">Espèces en attente</TableHead>
+                <TableHead className="text-right">Total encaissé</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {eventsWithActivity.map((ev) => (
+                <TableRow key={ev.event_id}>
+                  <TableCell className="font-medium">{ev.title}</TableCell>
+                  <TableCell className="text-right tabular-nums">{ev.paid_count}</TableCell>
+                  <TableCell className="text-right tabular-nums">{fmtEur(ev.online_cents)}</TableCell>
+                  <TableCell className="text-right tabular-nums">{fmtEur(ev.cash_cents)}</TableCell>
+                  <TableCell className="text-right tabular-nums text-muted-foreground">
+                    {ev.cash_pending_count > 0
+                      ? `${fmtEur(ev.cash_pending_cents)} (${ev.cash_pending_count})`
+                      : "—"}
+                  </TableCell>
+                  <TableCell className="text-right font-semibold tabular-nums">
+                    {fmtEur(ev.total_cents)}
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
         </div>
-      ))}
+      ) : null}
     </div>
   );
 }

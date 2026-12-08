@@ -71,6 +71,22 @@ const paymentSecret = () => {
   return s;
 };
 
+/**
+ * Normalizes a person's name for HelloAsso's strict payer validation:
+ * converts typographic apostrophes/dashes (e.g. iOS smart quote "D’Avout") to ASCII,
+ * strips unsupported symbols, and returns undefined if too short.
+ */
+export function sanitizeHelloAssoName(raw: string | null | undefined): string | undefined {
+  if (!raw) return undefined;
+  const cleaned = raw
+    .replace(/[\u2018\u2019\u201A\u201B\u02BC`´]/g, "'")
+    .replace(/[\u2010\u2011\u2012\u2013\u2014\u2212]/g, "-")
+    .replace(/[^A-Za-zÀ-ÖØ-öø-ÿ' -]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  return cleaned.length >= 2 ? cleaned.slice(0, 100) : undefined;
+}
+
 /** Creates a HelloAsso checkout for a reserved ticket and returns the payment page URL. */
 export const startTicketCheckout = createServerFn({ method: "POST" })
   .inputValidator((d: { accessToken: string; ticketId: string; origin: string; backPath?: string }) => {
@@ -95,25 +111,41 @@ export const startTicketCheckout = createServerFn({ method: "POST" })
       .eq("id", user.id)
       .maybeSingle();
     const token = await haToken();
-    const res = await fetch(`${apiBase()}/v5/organizations/${orgSlug()}/checkout-intents`, {
+    const endpoint = `${apiBase()}/v5/organizations/${orgSlug()}/checkout-intents`;
+    const basePayload = {
+      totalAmount: amount,
+      initialAmount: amount,
+      itemName: `${ticket.events.title} - ${ticket.ticket_tiers.name}`.slice(0, 250),
+      backUrl: `${data.origin}${safeBack}`,
+      errorUrl: `${data.origin}${safeBack}?paiement=erreur`,
+      returnUrl: `${data.origin}/billets?paiement=ok&ticket=${ticket.id}`,
+      containsDonation: false,
+      metadata: { ticketId: ticket.id },
+    };
+    const firstName = sanitizeHelloAssoName(prof?.first_name);
+    const lastName = sanitizeHelloAssoName(prof?.last_name);
+    const payer: Record<string, string> = {};
+    if (user.email) payer["email"] = user.email;
+    if (firstName) payer["firstName"] = firstName;
+    if (lastName) payer["lastName"] = lastName;
+
+    let res = await fetch(endpoint, {
       method: "POST",
       headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        totalAmount: amount,
-        initialAmount: amount,
-        itemName: `${ticket.events.title} · ${ticket.ticket_tiers.name}`.slice(0, 250),
-        backUrl: `${data.origin}${safeBack}`,
-        errorUrl: `${data.origin}${safeBack}?paiement=erreur`,
-        returnUrl: `${data.origin}/billets?paiement=ok&ticket=${ticket.id}`,
-        containsDonation: false,
-        payer: {
-          email: user.email,
-          firstName: prof?.first_name ?? undefined,
-          lastName: prof?.last_name ?? undefined,
-        },
-        metadata: { ticketId: ticket.id },
-      }),
+      body: JSON.stringify({ ...basePayload, payer }),
     });
+    if (res.status === 400 && (firstName || lastName)) {
+      const errText = await res.text();
+      console.warn(`HelloAsso checkout 400 with payer names, retrying with email only: ${errText}`);
+      res = await fetch(endpoint, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ...basePayload,
+          payer: user.email ? { email: user.email } : undefined,
+        }),
+      });
+    }
     if (!res.ok) {
       console.error(`HelloAsso checkout failed [${res.status}]: ${await res.text()}`);
       throw new Error(
