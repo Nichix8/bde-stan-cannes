@@ -48,7 +48,7 @@ async function accessToken(email: string, privateKey: string): Promise<string> {
   const unsigned = `${header}.${claim}`;
   const key = await crypto.subtle.importKey(
     "pkcs8",
-    pemToBytes(privateKey),
+    pemToBytes(privateKey) as Uint8Array<ArrayBuffer>,
     { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" },
     false,
     ["sign"],

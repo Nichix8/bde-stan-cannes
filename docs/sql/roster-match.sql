@@ -67,7 +67,10 @@ begin
   update private.student_roster set profile_id = null where profile_id = _uid and id <> _roster;
   update private.student_roster set profile_id = _uid where id = _roster returning * into r;
   update public.profiles p set status = case when p.status = 'rejected' then p.status else 'approved' end,
-         adhesion_status = r.adhesion_status, class_track = r.class_track, age = coalesce(r.age, p.age)
+          adhesion_status = r.adhesion_status
+            or private.is_protected_adherent(r.norm_first_name, r.norm_last_name)
+            or public.has_role(_uid, 'admin'),
+          class_track = r.class_track, age = coalesce(r.age, p.age)
    where p.id = _uid;
   return jsonb_build_object('matched', true, 'class_track', r.class_track, 'adhesion_status', r.adhesion_status);
 end $$;
