@@ -15,3 +15,8 @@
 - [x] Admin split into tabs
 - [x] New /stats page with real aggregated data
 - [ ] Visual check of Admin signed in (no test session available in sandbox)
+
+## Dec 10 — Google Wallet
+- [x] Drop Apple Wallet (pkpass) support
+- [x] Store Google Wallet issuer ID
+- [ ] Store service-account key (secure form) and verify a real "Add to Google Wallet" save
