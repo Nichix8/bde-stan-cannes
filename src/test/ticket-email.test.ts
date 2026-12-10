@@ -145,4 +145,19 @@ describe("Ticket HTML & plain-text email templates", () => {
     expect(isSameParisDay("2026-12-16T22:45:00+01:00", ref)).toBe(false);
     expect(isSameParisDay(null, ref)).toBe(false);
   });
+
+  it("offers only the Google Wallet button in ticket emails", () => {
+    const on = buildTicketEmailHtml(SAMPLE_PAYLOAD, "confirmation", "https://bdestancannes.com", {
+      google: true,
+    });
+    expect(on).toContain(
+      `https://bdestancannes.com/api/wallet/google/${encodeURIComponent(SAMPLE_TOKEN)}`,
+    );
+    expect(on).toContain("Ajouter à Google Wallet");
+    expect(on).not.toContain("Apple Wallet");
+    expect(on).not.toContain("/api/wallet/apple/");
+
+    const off = buildTicketEmailHtml(SAMPLE_PAYLOAD, "confirmation", "https://bdestancannes.com");
+    expect(off).not.toContain("/api/wallet/");
+  });
 });

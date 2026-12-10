@@ -28,3 +28,27 @@ export function parseRosterTab(classTrack: string, values: string[][]): RosterSh
   }
   return out;
 }
+
+/** "Non-Stan" tab (formerly "Externes"): guests not schooled at Stanislas. Columns B..F = Num., Nom, Prénom, Âge, Genre. */
+export const EXTERNES_TAB = "Non-Stan";
+/** A1 range prefix: hyphenated names must be single-quoted, then URL-encoded. */
+export const EXTERNES_RANGE = encodeURIComponent(`'${EXTERNES_TAB}'`);
+export const EXTERNAL_CLASS = "EXT";
+
+/** Guests are never adherents and have no class; the last name may be blank. */
+export function parseExternesTab(values: string[][]): RosterSheetRow[] {
+  const out: RosterSheetRow[] = [];
+  for (const r of values) {
+    const [num, last, first, age, gender] = r.map((c) => String(c ?? "").trim());
+    if (!num || !/^\d+$/.test(num) || !first) continue;
+    out.push({
+      class: EXTERNAL_CLASS,
+      last: last ?? "",
+      first,
+      adherent: false,
+      gender: gender === "F" || gender === "M" ? gender : "",
+      age: /^\d+$/.test(age ?? "") ? (age as string) : "",
+    });
+  }
+  return out;
+}

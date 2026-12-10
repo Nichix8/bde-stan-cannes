@@ -14,3 +14,21 @@ describe("parseRosterTab", () => {
     expect(rows[1]?.adherent).toBe(false);
   });
 });
+
+import { parseExternesTab } from "@/lib/roster-sheet";
+
+describe("parseExternesTab", () => {
+  it("reads guests as non-adherents without class, first name alone allowed", () => {
+    const rows = parseExternesTab([
+      ["1", "PEDRO", "Thomas"],
+      ["4", "", "Tim"],
+      ["6", "PERRO", "Salomé", "", "", "", "lena bl2"],
+      [],
+      ["", "Total Externes", "12"],
+    ]);
+    expect(rows).toHaveLength(3);
+    expect(rows.every((r) => r.class === "EXT" && !r.adherent)).toBe(true);
+    expect(rows[1]).toMatchObject({ first: "Tim", last: "" });
+    expect(rows[2]?.age).toBe("");
+  });
+});

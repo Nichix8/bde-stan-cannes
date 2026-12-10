@@ -1,4 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { classLabel } from "@/lib/afterclass-flow";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Search } from "lucide-react";
@@ -162,7 +163,7 @@ export function AccountsManager() {
                   {[p.first_name, p.last_name].filter(Boolean).join(" ") || "—"}
                 </TableCell>
                 <TableCell>{p.email}</TableCell>
-                <TableCell>{p.class_track ?? "—"}{p.age ? ` · ${p.age} ans` : ""}</TableCell>
+                <TableCell>{classLabel(p.class_track) || "—"}{p.age ? ` · ${p.age} ans` : ""}</TableCell>
                 <TableCell>
                   {isBde ? (
                     <span className="rounded bg-foreground px-2 py-0.5 text-xs font-medium text-background">Membre BDE</span>
@@ -222,7 +223,7 @@ function RosterLink({ profileId }: { profileId: string }) {
     <span className="inline-flex flex-col items-end gap-1 align-top">
       {isLoading ? <span className="text-xs text-muted-foreground">…</span> : data.map((c) => (
         <Button key={c.id} size="sm" variant="ghost" disabled={c.taken} onClick={() => link(c.id)}>
-          {c.first_name} {c.last_name} · {c.class_track}{c.taken ? " (déjà lié)" : ""}
+          {c.first_name} {c.last_name} · {classLabel(c.class_track)}{c.taken ? " (déjà lié)" : ""}
         </Button>
       ))}
       <button type="button" className="text-xs text-muted-foreground underline" onClick={() => setOpen(false)}>Fermer</button>

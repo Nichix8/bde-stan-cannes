@@ -1,4 +1,6 @@
+import { WalletButtons } from "@/components/bde/WalletButtons";
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { classLabel } from "@/lib/afterclass-flow";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import QRCode from "qrcode";
@@ -119,7 +121,7 @@ function PublicTicketPage() {
     a.click();
   }
 
-  const holderLabel = [ticket?.holder_name, ticket?.class_track].filter(Boolean).join(" · ");
+  const holderLabel = [ticket?.holder_name, classLabel(ticket?.class_track)].filter(Boolean).join(" · ");
   const definitelyInvalid = !isSyntacticallyValid || (!isLoading && !isError && ticket === null);
 
   return (
@@ -271,6 +273,11 @@ function PublicTicketPage() {
               </div>
             )}
           </div>
+          {ticket ? (
+            <div className="flex justify-center px-6 pb-6">
+              <WalletButtons token={cleanToken} />
+            </div>
+          ) : null}
         </article>
       )}
 

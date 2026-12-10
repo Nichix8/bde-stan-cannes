@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { classLabel } from "@/lib/afterclass-flow";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Download, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -82,7 +83,7 @@ export function CheckinsAdmin() {
       `entrees-${(ev?.title ?? "evenement").toLowerCase().replace(/[^a-z0-9]+/g, "-")}.csv`,
       shown.map((r) => ({
         Nom: r.name ?? "",
-        Classe: r.class_track ?? "",
+        Classe: classLabel(r.class_track),
         Âge: r.age ?? "",
         Mineur: isMinor(r.age) ? "oui" : "non",
         Genre: r.gender ?? "",
@@ -153,7 +154,7 @@ export function CheckinsAdmin() {
                     <span className={minor ? "rounded bg-yellow-300 px-1.5 text-slate-950" : ""}>{r.name || "—"}</span>
                     {minor ? <span className="ml-2 text-[10px] font-bold uppercase text-yellow-700">Mineur</span> : null}
                   </td>
-                  <td className="border-b border-border px-2 py-2">{r.class_track ?? ""}</td>
+                  <td className="border-b border-border px-2 py-2">{classLabel(r.class_track)}</td>
                   <td className="border-b border-border px-2 py-2 tabular-nums">{r.age ?? "?"}</td>
                   <td className="border-b border-border px-2 py-2">{r.gender ?? ""}</td>
                   <td className="border-b border-border px-2 py-2">{r.adherent ? "Oui" : "Non"}</td>
