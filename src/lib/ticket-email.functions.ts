@@ -115,7 +115,7 @@ async function performSendTicketEmail(
     [payload.first_name, payload.last_name].filter(Boolean).join(" ").trim() || undefined;
   const publicOrigin = resolvePublicOrigin(opts.origin ?? DEFAULT_PUBLIC_ORIGIN);
   const subject = buildTicketEmailSubject(payload, kind);
-  const htmlContent = buildTicketEmailHtml(payload, kind, publicOrigin);
+  const htmlContent = buildTicketEmailHtml(payload, kind, publicOrigin, (await import("./wallet.server")).walletAvailability());
   const textContent = buildTicketEmailText(payload, kind, publicOrigin);
   const attachmentName = buildTicketAttachmentName(payload.event_title, payload.ticket_id);
 

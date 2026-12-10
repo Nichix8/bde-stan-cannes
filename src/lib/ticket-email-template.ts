@@ -147,9 +147,15 @@ export function buildTicketEmailHtml(
   p: TicketEmailPayload,
   kind: TicketEmailKind,
   origin?: string,
+  wallet: { apple?: boolean; google?: boolean } = {},
 ): string {
   const publicOrigin = resolvePublicOrigin(origin);
   const ticketUrl = `${publicOrigin}/billet/${encodeURIComponent(p.qr_token)}`;
+  const walletBtn = (href: string, label: string) =>
+    `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:10px auto 0;"><tr><td align="center" bgcolor="#000000" style="border-radius:12px;background-color:#000000;"><a href="${href}" target="_blank" style="display:inline-block;padding:11px 22px;font-size:13px;font-weight:700;color:#ffffff;text-decoration:none;border-radius:12px;">${label}</a></td></tr></table>`;
+  const walletHtml =
+    (wallet.apple ? walletBtn(`${publicOrigin}/api/wallet/apple/${encodeURIComponent(p.qr_token)}`, "Ajouter à Apple Wallet") : "") +
+    (wallet.google ? walletBtn(`${publicOrigin}/api/wallet/google/${encodeURIComponent(p.qr_token)}`, "Ajouter à Google Wallet") : "");
   // v=2 busts any pre-deploy image proxy cache in Brevo / mail clients
   const qrImgUrl = `${publicOrigin}/api/qr?t=${encodeURIComponent(p.qr_token)}&v=2`;
   const logoUrl = `${publicOrigin}/bde-stan-logo-inverse.png`;
@@ -353,6 +359,7 @@ export function buildTicketEmailHtml(
                   </td>
                 </tr>
               </table>
+              ${walletHtml}
 
               <p style="margin:12px 0 0;font-size:11px;line-height:1.5;color:#64748b;">
                 Aucune connexion requise · Billet nominatif à usage unique

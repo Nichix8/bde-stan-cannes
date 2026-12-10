@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
-import { EXTERNES_TAB, parseExternesTab, parseRosterTab, ROSTER_CLASS_TABS, ROSTER_SHEET_ID, type RosterSheetRow } from "./roster-sheet";
+import { EXTERNES_RANGE, parseExternesTab, parseRosterTab, ROSTER_CLASS_TABS, ROSTER_SHEET_ID, type RosterSheetRow } from "./roster-sheet";
 
 const GATEWAY_URL = "https://connector-gateway.lovable.dev/google_sheets/v4";
 const AUTO_SYNC_TTL_MS = 2 * 60 * 1000; // 2 minutes between automatic Sheet pulls
@@ -30,7 +30,7 @@ async function fetchSheetRows(): Promise<{ ok: true; rows: RosterSheetRow[] } | 
   const sk = process.env["GOOGLE_SHEETS_API_KEY"];
   if (!lk || !sk) return { ok: false, error: "Google Sheet non connecté" };
 
-  const qs = ROSTER_CLASS_TABS.map((t) => `ranges=${t}!B2:G300`).join("&") + `&ranges=${EXTERNES_TAB}!B2:F300`;
+  const qs = ROSTER_CLASS_TABS.map((t) => `ranges=${t}!B2:G300`).join("&") + `&ranges=${EXTERNES_RANGE}!B2:F300`;
   const res = await fetch(`${GATEWAY_URL}/spreadsheets/${ROSTER_SHEET_ID}/values:batchGet?${qs}`, {
     headers: { Authorization: `Bearer ${lk}`, "X-Connection-Api-Key": sk },
   });

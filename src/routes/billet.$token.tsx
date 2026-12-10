@@ -1,3 +1,4 @@
+import { WalletButtons } from "@/components/bde/WalletButtons";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { classLabel } from "@/lib/afterclass-flow";
 import { useQuery } from "@tanstack/react-query";
@@ -272,6 +273,11 @@ function PublicTicketPage() {
               </div>
             )}
           </div>
+          {ticket ? (
+            <div className="flex justify-center px-6 pb-6">
+              <WalletButtons token={cleanToken} />
+            </div>
+          ) : null}
         </article>
       )}
 

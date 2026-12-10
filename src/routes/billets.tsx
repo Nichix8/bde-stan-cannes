@@ -1,3 +1,4 @@
+import { WalletButtons } from "@/components/bde/WalletButtons";
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -383,6 +384,7 @@ function StaticQr({
   const [failed, setFailed] = useState(false);
   const [fullscreen, setFullscreen] = useState(false);
   const [sendingMail, setSendingMail] = useState(false);
+  const [qrToken, setQrToken] = useState<string | null>(null);
 
   const renderTokenImage = useCallback(async (token: string) => {
     const dataUrl = await QRCode.toDataURL(token, {
@@ -392,6 +394,7 @@ function StaticQr({
       color: { dark: "#000000", light: "#ffffff" },
     });
     setSrc(dataUrl);
+    setQrToken(token);
   }, []);
 
   const loadToken = useCallback(async () => {
@@ -452,6 +455,8 @@ function StaticQr({
             <div className="size-56 animate-pulse rounded-xl bg-slate-100" />
           )}
         </button>
+
+        <WalletButtons token={qrToken} />
 
         <div className="w-full max-w-[260px] space-y-2.5">
           <div className="flex items-center justify-between text-xs text-muted-foreground">
