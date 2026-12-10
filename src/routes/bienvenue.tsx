@@ -141,6 +141,7 @@ function Onboarding() {
           <Label htmlFor="tr">Classe</Label>
           <select id="tr" value={f.class_track} onChange={set("class_track")} className="mt-1 h-9 w-full rounded-sm border border-input bg-background px-2 text-sm">
             {tracks.map((t) => <option key={t}>{t}</option>)}
+            <option value="EXT">Pas à Stanislas</option>
           </select>
         </div>
         <div><Label htmlFor="age">Âge</Label><Input id="age" type="number" min={14} max={40} required value={f.age} onChange={set("age")} /></div>

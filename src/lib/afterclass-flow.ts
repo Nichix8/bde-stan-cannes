@@ -12,7 +12,14 @@ export const CLASS_OPTIONS: { value: string; label: string }[] = [
   { value: "BL2", label: "BL 2" },
   { value: "STS1", label: "BTS 1" },
   { value: "STS2", label: "BTS 2" },
+  { value: "EXT", label: "Pas à Stanislas" },
 ];
+
+/** Display name of a class code; guests ("EXT") show as Non-Stan. */
+export function classLabel(raw: string | null | undefined): string {
+  if (!raw) return "";
+  return raw === "EXT" ? "Non-Stan" : raw;
+}
 
 /** Maps any stored class spelling ("ECG 1", "BTS 2"…) to a dropdown value, or "". */
 export function toClassOption(raw: string | null | undefined): string {

@@ -1,4 +1,5 @@
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
+import { classLabel } from "@/lib/afterclass-flow";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -426,7 +427,7 @@ function ScannerPage() {
                       <span className={`text-2xl font-bold ${minor ? "rounded bg-yellow-200 px-2" : ""}`}>{overlay.name}</span>
                     ) : null}
                     <span className="text-sm font-medium opacity-90">
-                      {[overlay.class_track, overlay.age != null ? `${overlay.age} ans` : null, overlay.tier].filter(Boolean).join(" · ")}
+                      {[classLabel(overlay.class_track), overlay.age != null ? `${overlay.age} ans` : null, overlay.tier].filter(Boolean).join(" · ")}
                     </span>
                     {overlay.result === "used" && overlay.used_at ? (
                       <span className="font-mono-meta text-xs">Déjà entré à {new Date(overlay.used_at).toLocaleTimeString("fr-FR")}</span>
@@ -464,7 +465,7 @@ function ScannerPage() {
                 ) : null}
                 {[result.class_track, result.tier, result.event].filter(Boolean).length ? (
                   <p className="mt-1 text-sm font-medium text-white/85">
-                    {[result.class_track, result.tier, result.event].filter(Boolean).join(" · ")}
+                    {[classLabel(result.class_track), result.tier, result.event].filter(Boolean).join(" · ")}
                   </p>
                 ) : null}
                 {result.result === "used" && result.used_at ? (
@@ -514,7 +515,7 @@ function ScannerPage() {
                       <li key={tk.id} className="flex items-center justify-between gap-3 py-2.5 text-xs">
                         <div>
                           <p className={`font-semibold ${isMinor(age) ? "text-yellow-300" : "text-white"}`}>
-                            {full}{isMinor(age) ? <span className="ml-1.5 rounded bg-yellow-400 px-1.5 text-[10px] font-bold text-slate-950">MINEUR {age}</span> : age != null ? <span className="text-slate-400"> · {age} ans</span> : null} {p?.class_track ? <span className="text-slate-400">· {p.class_track}</span> : null}
+                            {full}{isMinor(age) ? <span className="ml-1.5 rounded bg-yellow-400 px-1.5 text-[10px] font-bold text-slate-950">MINEUR {age}</span> : age != null ? <span className="text-slate-400"> · {age} ans</span> : null} {p?.class_track ? <span className="text-slate-400">· {classLabel(p.class_track)}</span> : null}
                           </p>
                           <p className="text-slate-400">
                             {tier?.name ?? "Billet"} · {TICKET_STATUS_LABEL[tk.status]}
@@ -559,7 +560,7 @@ function ScannerPage() {
                     <li key={item.id} className="flex items-center justify-between gap-3 py-2 text-xs">
                       <span className="truncate font-medium text-slate-200">
                         {item.name || VIEW[item.result].title}
-                        {item.class_track ? ` · ${item.class_track}` : ""}
+                        {item.class_track ? ` · ${classLabel(item.class_track)}` : ""}
                       </span>
                       <span className="flex shrink-0 items-center gap-2">
                         <span

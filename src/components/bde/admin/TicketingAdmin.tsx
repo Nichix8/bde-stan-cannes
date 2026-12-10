@@ -1,4 +1,5 @@
 import { isMinor } from "@/lib/minor";
+import { classLabel } from "@/lib/afterclass-flow";
 import { useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -1630,7 +1631,7 @@ export function ShopAdmin() {
         return {
           Nom: fullName(p),
           Email: p?.email ?? "",
-          Classe: p?.class_track ?? "",
+          Classe: classLabel(p?.class_track),
           Taille: o.size,
           Couleur: o.color ?? "",
           Surnom: o.nickname ?? "",

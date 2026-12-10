@@ -24,3 +24,4 @@
 - /bal-masque (pinned to After-Class #2 — Bal Masqué) and /afterclass are the shareable one-link purchase routes (inline sign-up/sign-in → pay on the same page, exempted in OnboardingGate); keep them free of extra turns or redirects. Why: most buyers arrive signed out from a shared link or flyer QR code.
 
 - Sign-up always approves (docs/sql/auto-approve.sql); unmatched names call autoSyncRoster (src/lib/roster-auto.functions.ts → system_sync_roster, secret-gated) to pull the Sheet and link. Why: private circle, buyers must purchase instantly without admin clicks.
+- Non-Stan guests come from the Sheet's "Externes" tab (parseExternesTab, docs/sql/roster-externes.sql): class_track 'EXT' (shown via classLabel as "Non-Stan"), always non-adherent, last name may be blank and matches on exact first name. Why: invited outsiders must buy instantly at the non-adherent price without a class.
