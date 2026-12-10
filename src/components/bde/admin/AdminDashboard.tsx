@@ -1,12 +1,13 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Banknote, CreditCard, Download, FileSpreadsheet, Users, Wallet } from "lucide-react";
+import { Banknote, CreditCard, Download, FileSpreadsheet, Ticket, Users, Wallet } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { MemberBadge } from "@/components/bde/ModuleShell";
 import { isBdeAdminMember } from "@/lib/bde-team";
 import { useAdminMetrics } from "@/hooks/use-bde-data";
+import { AFTERCLASS_BAL_MASQUE_EVENT_ID } from "@/lib/afterclass";
 import { rowsToCsv, rowsToXlsx, type ExportRow } from "@/lib/admin-exports";
 import { mockHoodieOrders, type HoodieOrder } from "@/lib/bde-modules-mock";
 import { supabase } from "@/lib/supabase";
@@ -36,14 +37,27 @@ function download(data: BlobPart, type: string, filename: string) {
 export function AdminDashboard() {
   const { data } = useAdminMetrics();
   const rev = data?.revenue;
+  const byEvent = rev?.by_event ?? [];
+  const currentEvent =
+    byEvent.find((e) => e.event_id === AFTERCLASS_BAL_MASQUE_EVENT_ID) ??
+    byEvent.find((e) => new Date(e.starts_at) >= new Date()) ??
+    byEvent[0];
   const cards = [
     {
       label: "Fonds Récoltés",
       value: rev ? fmtEur(rev.total_cents) : "—",
       sub: rev
-        ? `${rev.paid_count} billet(s) payé(s) · ${fmtEur(rev.online_cents)} HelloAsso · ${fmtEur(rev.cash_cents)} espèces`
+        ? `${rev.paid_count} billet(s) vendu(s) · ${fmtEur(rev.online_cents)} HelloAsso · ${fmtEur(rev.cash_cents)} espèces`
         : undefined,
       icon: Wallet,
+    },
+    {
+      label: "Billets vendus",
+      value: currentEvent ? currentEvent.paid_count : "—",
+      sub: currentEvent
+        ? `${currentEvent.title}${(currentEvent.free_count ?? 0) > 0 ? ` · ${currentEvent.free_count} invitation(s)` : ""}`
+        : "Aucun événement actif",
+      icon: Ticket,
     },
     {
       label: "Espèces à encaisser",
@@ -60,12 +74,16 @@ export function AdminDashboard() {
       icon: Users,
     },
   ];
-  const eventsWithActivity = (rev?.by_event ?? []).filter(
-    (e) => e.paid_count > 0 || e.cash_pending_count > 0 || e.online_pending_count > 0,
+  const eventsWithActivity = byEvent.filter(
+    (e) =>
+      e.paid_count > 0 ||
+      (e.free_count ?? 0) > 0 ||
+      e.cash_pending_count > 0 ||
+      e.online_pending_count > 0,
   );
   return (
     <div className="space-y-6">
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {cards.map(({ label, value, sub, icon: Icon }) => (
           <div key={label} className="rounded-2xl border border-border/80 bg-card p-6 transition-colors hover:border-border">
             <div className="flex items-center justify-between text-muted-foreground">
@@ -106,7 +124,8 @@ export function AdminDashboard() {
             <TableHeader>
               <TableRow>
                 <TableHead>Événement</TableHead>
-                <TableHead className="text-right">Payés</TableHead>
+                <TableHead className="text-right">Vendus</TableHead>
+                <TableHead className="text-right">Invit.</TableHead>
                 <TableHead className="text-right">HelloAsso</TableHead>
                 <TableHead className="text-right">Espèces</TableHead>
                 <TableHead className="text-right">Espèces en attente</TableHead>
@@ -118,6 +137,9 @@ export function AdminDashboard() {
                 <TableRow key={ev.event_id}>
                   <TableCell className="font-medium">{ev.title}</TableCell>
                   <TableCell className="text-right tabular-nums">{ev.paid_count}</TableCell>
+                  <TableCell className="text-right tabular-nums text-muted-foreground">
+                    {ev.free_count ?? 0}
+                  </TableCell>
                   <TableCell className="text-right tabular-nums">{fmtEur(ev.online_cents)}</TableCell>
                   <TableCell className="text-right tabular-nums">{fmtEur(ev.cash_cents)}</TableCell>
                   <TableCell className="text-right tabular-nums text-muted-foreground">

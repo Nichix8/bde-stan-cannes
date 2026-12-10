@@ -153,6 +153,7 @@ export type EventRevenueRow = {
   cash_cents: number;
   cash_pending_cents: number;
   paid_count: number;
+  free_count?: number;
   cash_pending_count: number;
   online_pending_count: number;
 };
@@ -165,6 +166,7 @@ export type AdminRevenueSummary = {
   paid_count: number;
   online_count: number;
   cash_count: number;
+  free_count?: number;
   cash_pending_count: number;
   by_event: EventRevenueRow[];
 };
@@ -181,6 +183,7 @@ const EMPTY_REVENUE: AdminRevenueSummary = {
   paid_count: 0,
   online_count: 0,
   cash_count: 0,
+  free_count: 0,
   cash_pending_count: 0,
   by_event: [],
 };
