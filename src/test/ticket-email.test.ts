@@ -121,6 +121,24 @@ describe("Ticket HTML & plain-text email templates", () => {
     );
   });
 
+  it("renders custom invitation_message in both HTML and plain-text emails with HTML escaping", () => {
+    const html = buildTicketEmailHtml(
+      { ...SAMPLE_PAYLOAD, tier_name: "Invitation BDE", price_cents: 0, invitation_message: "Invité par le <BDE> !" },
+      "confirmation",
+      "https://bdestancannes.com",
+    );
+    const text = buildTicketEmailText(
+      { ...SAMPLE_PAYLOAD, tier_name: "Invitation BDE", price_cents: 0, invitation_message: "Invité par le <BDE> !" },
+      "confirmation",
+      "https://bdestancannes.com",
+    );
+    expect(html).toContain("Message du BDE");
+    expect(html).toContain("Invité par le &lt;BDE&gt; !");
+    expect(html).toContain("Invitation BDE");
+    expect(html).toContain("Gratuit");
+    expect(text).toContain("Message du BDE : « Invité par le <BDE> ! »");
+  });
+
   it("identifies same Paris calendar day for J-0 reminder quota protection", () => {
     const ref = new Date("2026-12-17T16:30:00+01:00");
     expect(isSameParisDay("2026-12-17T09:15:00+01:00", ref)).toBe(true);

@@ -16,6 +16,7 @@ export type TicketEmailPayload = {
   event_location: string | null;
   tier_name: string;
   price_cents: number;
+  invitation_message?: string | null;
   confirmation_sent_at: string | null;
   reminder_sent_at: string | null;
 };
@@ -118,6 +119,7 @@ export function buildTicketEmailText(
     kind === "reminder"
       ? `Rappel pour ce soir : ton billet nominatif pour « ${p.event_title} » est prêt. Présente ton QR code directement à l'entrée (luminosité au maximum).`
       : `Ton inscription pour « ${p.event_title} » est confirmée. Retrouve ton QR code dans cet e-mail (et en pièce jointe hors-ligne) ou ouvre ton billet plein écran via le lien ci-dessous.`;
+  const customMsg = p.invitation_message?.trim();
 
   return [
     `BDE STANISLAS CANNES — ${kind === "reminder" ? "RAPPEL JOUR J" : "BILLET CONFIRMÉ"}`,
@@ -125,6 +127,7 @@ export function buildTicketEmailText(
     greeting,
     "",
     intro,
+    ...(customMsg ? ["", `Message du BDE : « ${customMsg} »`] : []),
     "",
     `• Événement : ${p.event_title}`,
     `• Date & heure : ${dateStr}`,
@@ -176,6 +179,13 @@ export function buildTicketEmailHtml(
   const lead = isReminder
     ? `${greeting}garde cet e-mail à portée de main pour passer le contrôle d'entrée en quelques secondes ce soir.`
     : `${greeting}ton paiement pour <strong style="color:#0f172a;">${escapeHtml(p.event_title)}</strong> est bien validé. Voici ton billet nominatif officiel.`;
+  const customMsg = p.invitation_message?.trim() ?? "";
+  const customMsgHtml = customMsg
+    ? `<div style="margin:0 0 18px;padding:12px 14px;background-color:#eff6ff;border-left:3px solid #2563eb;border-radius:8px;font-size:13px;line-height:1.5;color:#1e3a8a;">
+        <p style="margin:0 0 4px;font-size:10px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#1d4ed8;">Message du BDE</p>
+        <p style="margin:0;white-space:pre-line;">${escapeHtml(customMsg)}</p>
+      </div>`
+    : "";
 
   const preheader = isReminder
     ? `Ce soir : ton QR code d'entrée pour ${p.event_title} (${dateStr}${p.event_location ? ` · ${p.event_location}` : ""}).`
@@ -249,6 +259,7 @@ export function buildTicketEmailHtml(
               <p style="margin:0 0 18px;font-size:14px;line-height:1.55;color:#334155;">
                 ${lead}
               </p>
+              ${customMsgHtml}
 
               <!-- Metadata Stub -->
               <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#f8fafc;border:1px solid #e2e8f0;border-radius:14px;">

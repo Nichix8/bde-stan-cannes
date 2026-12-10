@@ -3,7 +3,7 @@ import { useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { AlertTriangle, Banknote, CheckCircle2, Mail, Search, Upload, UserPlus } from "lucide-react";
+import { AlertTriangle, Banknote, CheckCircle2, Mail, Search, Send, Upload, UserPlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -482,7 +482,7 @@ function EventBlock({
   onChange: () => void;
 }) {
   const [editingEvent, setEditingEvent] = useState(false);
-  const [cashPanelOpen, setCashPanelOpen] = useState(false);
+  const [manualPanelMode, setManualPanelMode] = useState<null | "cash" | "invite">(null);
   const [evDraft, setEvDraft] = useState({
     title: event.title,
     starts_at: toDatetimeLocalValue(event.starts_at),
@@ -535,12 +535,13 @@ function EventBlock({
     for (const t of active) {
       const price = tierById.get(t.tier_id)?.price_cents ?? 0;
       const pm = t.payment_method ?? (price === 0 ? "free" : "online");
+      const effectivePrice = pm === "free" ? 0 : price;
       if (t.status === "paid" || t.status === "used") {
-        totalCents += price;
-        if (pm === "cash") cashCents += price;
-        else if (pm === "online") onlineCents += price;
+        totalCents += effectivePrice;
+        if (pm === "cash") cashCents += effectivePrice;
+        else if (pm === "online") onlineCents += effectivePrice;
       } else if (t.status === "reserved" && pm === "cash") {
-        cashPendingCents += price;
+        cashPendingCents += effectivePrice;
         cashPendingCount += 1;
       }
     }
@@ -910,11 +911,19 @@ function EventBlock({
         <div className="flex flex-wrap gap-2">
           <Button
             size="sm"
-            variant={cashPanelOpen ? "default" : "outline"}
-            onClick={() => setCashPanelOpen((v) => !v)}
+            variant={manualPanelMode === "cash" ? "default" : "outline"}
+            onClick={() => setManualPanelMode((m) => (m === "cash" ? null : "cash"))}
           >
             <Banknote className="mr-1.5 size-3.5" />
             Encaisser espèces
+          </Button>
+          <Button
+            size="sm"
+            variant={manualPanelMode === "invite" ? "default" : "outline"}
+            onClick={() => setManualPanelMode((m) => (m === "invite" ? null : "invite"))}
+          >
+            <Send className="mr-1.5 size-3.5" />
+            Envoyer invitation
           </Button>
           <Button size="sm" variant="outline" onClick={() => setEditingEvent((v) => !v)}>
             Modifier
@@ -963,18 +972,20 @@ function EventBlock({
         </div>
       </div>
 
-      {cashPanelOpen ? (
+      {manualPanelMode ? (
         <CashSalePanel
+          key={manualPanelMode}
+          initialMode={manualPanelMode}
           eventId={event.id}
           tiers={tiers}
           profiles={profiles}
           roster={roster}
           onCreated={async (ticketId) => {
-            setCashPanelOpen(false);
+            setManualPanelMode(null);
             onChange();
             await sendBatchInChunks([ticketId], "confirmation", { force: false, silentIfEmpty: true });
           }}
-          onClose={() => setCashPanelOpen(false)}
+          onClose={() => setManualPanelMode(null)}
         />
       ) : null}
 
@@ -1765,6 +1776,7 @@ export function ShopAdmin() {
 }
 
 function CashSalePanel({
+  initialMode,
   eventId,
   tiers,
   profiles,
@@ -1772,6 +1784,7 @@ function CashSalePanel({
   onCreated,
   onClose,
 }: {
+  initialMode: "cash" | "invite";
   eventId: string;
   tiers: TierRow[];
   profiles: Map<string, P> | undefined;
@@ -1779,6 +1792,8 @@ function CashSalePanel({
   onCreated: (ticketId: string) => Promise<void>;
   onClose: () => void;
 }) {
+  const [mode, setMode] = useState<"cash" | "invite">(initialMode);
+  const [invitationMessage, setInvitationMessage] = useState("");
   const defaultTierId =
     tiers.find((t) => t.eligibility === "adherent")?.id ??
     tiers.find((t) => t.price_cents > 0)?.id ??
@@ -1837,11 +1852,11 @@ function CashSalePanel({
           adherent: Boolean(p.adhesion_status),
           source: "compte",
         });
-        if (out.length >= 6) break;
+        if (out.length >= 10) break;
       }
     }
 
-    if (out.length < 6) {
+    if (out.length < 10) {
       for (const r of roster) {
         const hay = `${r.first_name} ${r.last_name} ${r.class_track}`.toLowerCase();
         if (!hay.includes(q)) continue;
@@ -1858,19 +1873,20 @@ function CashSalePanel({
           adherent: Boolean(r.adhesion_status),
           source: "liste",
         });
-        if (out.length >= 6) break;
+        if (out.length >= 10) break;
       }
     }
     return out;
   }, [lookup, profiles, roster]);
 
   async function submit() {
-    if (!tierId) return void toast.error("Choisis un tarif.");
+    if (!tierId) return void toast.error("Ajoute d'abord au moins un tarif sur l'événement.");
     if (!selectedUserId && (!firstName.trim() || !lastName.trim())) {
       return void toast.error("Prénom et nom requis.");
     }
     setBusy(true);
     try {
+      const isInvite = mode === "invite";
       const { data: ticketId, error } = await db.rpc("admin_create_cash_ticket", {
         _event: eventId,
         _tier: tierId,
@@ -1881,32 +1897,61 @@ function CashSalePanel({
         _class_track: selectedUserId ? null : classTrack.trim() || null,
         _age: selectedUserId ? null : age ? Number(age) : null,
         _adherent: selectedUserId ? null : adherent,
+        _free: isInvite,
+        _message: invitationMessage.trim() || null,
       });
       if (error) throw error;
       const tr = tiers.find((t) => t.id === tierId);
+      const hasRecipientEmail = Boolean(email.trim() || selectedUserId);
       toast.success(
-        `Paiement espèces enregistré (${tr ? formatPrice(tr.price_cents) : ""}) !${email.trim() || selectedUserId ? " Envoi du QR par e-mail…" : ""}`,
+        isInvite
+          ? `Invitation créée (0 €) !${hasRecipientEmail ? " Envoi du QR par e-mail…" : ""}`
+          : `Paiement espèces enregistré (${tr ? formatPrice(tr.price_cents) : ""}) !${hasRecipientEmail ? " Envoi du QR par e-mail…" : ""}`,
       );
       await onCreated(ticketId as string);
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Impossible d'enregistrer le billet espèces.");
+      toast.error(e instanceof Error ? e.message : "Impossible d'enregistrer le billet.");
     } finally {
       setBusy(false);
     }
   }
 
+  const isInvite = mode === "invite";
+
   return (
-    <div className="mt-4 space-y-3 rounded-xl border border-amber-500/35 bg-amber-500/[0.05] p-4">
-      <div className="flex items-center justify-between gap-2">
+    <div
+      className={`mt-4 space-y-3 rounded-xl border p-4 ${
+        isInvite ? "border-primary/35 bg-primary/[0.04]" : "border-amber-500/35 bg-amber-500/[0.05]"
+      }`}
+    >
+      <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <p className="text-sm font-semibold text-foreground">Encaisser un billet en espèces</p>
+          <p className="text-sm font-semibold text-foreground">
+            {isInvite ? "Envoyer une invitation / billet offert (0 €)" : "Encaisser un billet en espèces"}
+          </p>
           <p className="text-xs text-muted-foreground">
-            Recherche un élève (compte ou liste officielle) ou remplis ses infos manuellement. Le billet est validé immédiatement et le QR code est envoyé par e-mail si une adresse est renseignée.
+            Recherche un élève (compte ou Google Sheet) ou ajoute une personne manuellement. Le billet est validé immédiatement et le QR code est envoyé par e-mail si une adresse est renseignée.
           </p>
         </div>
-        <Button size="sm" variant="ghost" onClick={onClose}>
-          Fermer
-        </Button>
+        <div className="flex items-center gap-1.5">
+          <Button
+            size="sm"
+            variant={!isInvite ? "default" : "outline"}
+            onClick={() => setMode("cash")}
+          >
+            Espèces
+          </Button>
+          <Button
+            size="sm"
+            variant={isInvite ? "default" : "outline"}
+            onClick={() => setMode("invite")}
+          >
+            Invitation (0 €)
+          </Button>
+          <Button size="sm" variant="ghost" onClick={onClose}>
+            Fermer
+          </Button>
+        </div>
       </div>
 
       <div className="relative">
@@ -1997,19 +2042,39 @@ function CashSalePanel({
         </div>
       )}
 
+      <div className="space-y-1">
+        <textarea
+          rows={2}
+          value={invitationMessage}
+          onChange={(e) => setInvitationMessage(e.target.value)}
+          placeholder={
+            isInvite
+              ? "Message personnalisé (optionnel, affiché dans l'e-mail d'invitation)…"
+              : "Message personnalisé (optionnel, affiché dans l'e-mail de confirmation)…"
+          }
+          className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+        />
+      </div>
+
       <div className="flex flex-wrap items-center gap-2.5">
-        <select
-          aria-label="Tarif espèces"
-          value={tierId}
-          onChange={(e) => setTierId(e.target.value)}
-          className="h-9 rounded-md border border-input bg-background px-3 text-sm"
-        >
-          {tiers.map((t) => (
-            <option key={t.id} value={t.id}>
-              {t.name} ({formatPrice(t.price_cents)})
-            </option>
-          ))}
-        </select>
+        {!isInvite ? (
+          <select
+            aria-label="Tarif espèces"
+            value={tierId}
+            onChange={(e) => setTierId(e.target.value)}
+            className="h-9 rounded-md border border-input bg-background px-3 text-sm"
+          >
+            {tiers.map((t) => (
+              <option key={t.id} value={t.id}>
+                {t.name} ({formatPrice(t.price_cents)})
+              </option>
+            ))}
+          </select>
+        ) : (
+          <span className="inline-flex h-9 items-center rounded-md border border-primary/30 bg-primary/10 px-3 text-xs font-semibold text-primary">
+            Invitation BDE · Gratuit (0 €)
+          </span>
+        )}
         {!selectedUserId ? (
           <label className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
             <input
@@ -2024,7 +2089,11 @@ function CashSalePanel({
           </label>
         ) : null}
         <Button size="sm" disabled={busy} onClick={() => void submit()}>
-          {busy ? "Enregistrement…" : "Valider paiement espèces"}
+          {busy
+            ? "Enregistrement…"
+            : isInvite
+              ? "Envoyer l'invitation"
+              : "Valider paiement espèces"}
         </Button>
       </div>
     </div>
