@@ -25,5 +25,5 @@
 
 - Sign-up always approves (docs/sql/auto-approve.sql); unmatched names call autoSyncRoster (src/lib/roster-auto.functions.ts → system_sync_roster, secret-gated) to pull the Sheet and link. Why: private circle, buyers must purchase instantly without admin clicks.
 - Non-Stan guests come from the Sheet's "Non-Stan" tab (parseExternesTab, docs/sql/roster-externes.sql): class_track 'EXT' (shown via classLabel as "Non-Stan"), always non-adherent, last name may be blank and matches on exact first name. Why: invited outsiders must buy instantly at the non-adherent price without a class.
-- Wallet passes (src/lib/wallet.server.ts, /api/wallet/apple|google/$token) carry the same public QR token as /billet/$token and each button stays hidden until its credentials exist. Why: the door scanner must accept Wallet, email and site QRs identically.
+- Google Wallet passes only (src/lib/wallet.server.ts, /api/wallet/google/$token) carry the same public QR token as /billet/$token and the button stays hidden until the issuer and service-account credentials exist; no Apple Wallet support. Why: the door scanner must accept Wallet, email and site QRs identically.
 - The guests tab is "Non-Stan" (EXTERNES_TAB); hyphenated tab names must be quoted and URL-encoded in A1 ranges. Why: an unquoted or renamed tab makes Google reject the whole roster batch.

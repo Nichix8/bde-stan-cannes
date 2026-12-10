@@ -35,7 +35,6 @@ import { Route as ApiQrRouteImport } from './routes/api/qr'
 import { Route as BilletTokenRouteImport } from './routes/billet.$token'
 import { Route as FormulairesIndexRouteImport } from './routes/formulaires.index'
 import { Route as FormulairesSlugRouteImport } from './routes/formulaires.$slug'
-import { Route as ApiWalletAppleTokenRouteImport } from './routes/api/wallet/apple.$token'
 import { Route as ApiWalletGoogleTokenRouteImport } from './routes/api/wallet/google.$token'
 
 const IndexRoute = IndexRouteImport.update({
@@ -168,11 +167,6 @@ const FormulairesSlugRoute = FormulairesSlugRouteImport.update({
   path: '/formulaires/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiWalletAppleTokenRoute = ApiWalletAppleTokenRouteImport.update({
-  id: '/api/wallet/apple/$token',
-  path: '/api/wallet/apple/$token',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const ApiWalletGoogleTokenRoute = ApiWalletGoogleTokenRouteImport.update({
   id: '/api/wallet/google/$token',
   path: '/api/wallet/google/$token',
@@ -206,7 +200,6 @@ export interface FileRoutesByFullPath {
   '/billet/$token': typeof BilletTokenRoute
   '/formulaires/$slug': typeof FormulairesSlugRoute
   '/formulaires/': typeof FormulairesIndexRoute
-  '/api/wallet/apple/$token': typeof ApiWalletAppleTokenRoute
   '/api/wallet/google/$token': typeof ApiWalletGoogleTokenRoute
 }
 export interface FileRoutesByTo {
@@ -236,7 +229,6 @@ export interface FileRoutesByTo {
   '/billet/$token': typeof BilletTokenRoute
   '/formulaires/$slug': typeof FormulairesSlugRoute
   '/formulaires': typeof FormulairesIndexRoute
-  '/api/wallet/apple/$token': typeof ApiWalletAppleTokenRoute
   '/api/wallet/google/$token': typeof ApiWalletGoogleTokenRoute
 }
 export interface FileRoutesById {
@@ -267,7 +259,6 @@ export interface FileRoutesById {
   '/billet/$token': typeof BilletTokenRoute
   '/formulaires/$slug': typeof FormulairesSlugRoute
   '/formulaires/': typeof FormulairesIndexRoute
-  '/api/wallet/apple/$token': typeof ApiWalletAppleTokenRoute
   '/api/wallet/google/$token': typeof ApiWalletGoogleTokenRoute
 }
 export interface FileRouteTypes {
@@ -299,7 +290,6 @@ export interface FileRouteTypes {
     | '/billet/$token'
     | '/formulaires/$slug'
     | '/formulaires/'
-    | '/api/wallet/apple/$token'
     | '/api/wallet/google/$token'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -329,7 +319,6 @@ export interface FileRouteTypes {
     | '/billet/$token'
     | '/formulaires/$slug'
     | '/formulaires'
-    | '/api/wallet/apple/$token'
     | '/api/wallet/google/$token'
   id:
     | '__root__'
@@ -359,7 +348,6 @@ export interface FileRouteTypes {
     | '/billet/$token'
     | '/formulaires/$slug'
     | '/formulaires/'
-    | '/api/wallet/apple/$token'
     | '/api/wallet/google/$token'
   fileRoutesById: FileRoutesById
 }
@@ -390,7 +378,6 @@ export interface RootRouteChildren {
   BilletTokenRoute: typeof BilletTokenRoute
   FormulairesSlugRoute: typeof FormulairesSlugRoute
   FormulairesIndexRoute: typeof FormulairesIndexRoute
-  ApiWalletAppleTokenRoute: typeof ApiWalletAppleTokenRoute
   ApiWalletGoogleTokenRoute: typeof ApiWalletGoogleTokenRoute
 }
 
@@ -578,13 +565,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof FormulairesSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/wallet/apple/$token': {
-      id: '/api/wallet/apple/$token'
-      path: '/api/wallet/apple/$token'
-      fullPath: '/api/wallet/apple/$token'
-      preLoaderRoute: typeof ApiWalletAppleTokenRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/api/wallet/google/$token': {
       id: '/api/wallet/google/$token'
       path: '/api/wallet/google/$token'
@@ -622,7 +602,6 @@ const rootRouteChildren: RootRouteChildren = {
   BilletTokenRoute: BilletTokenRoute,
   FormulairesSlugRoute: FormulairesSlugRoute,
   FormulairesIndexRoute: FormulairesIndexRoute,
-  ApiWalletAppleTokenRoute: ApiWalletAppleTokenRoute,
   ApiWalletGoogleTokenRoute: ApiWalletGoogleTokenRoute,
 }
 export const routeTree = rootRouteImport
