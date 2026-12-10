@@ -6,7 +6,7 @@ import { ModuleShell } from "@/components/bde/ModuleShell";
 import { FinalResults } from "@/components/bde/olympiades/FinalResults";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/lib/auth";
-import { AFTERCLASS_BAL_MASQUE_META } from "@/lib/afterclass";
+import { AFTERCLASS_BAL_MASQUE_META, afterclassEndsAt } from "@/lib/afterclass";
 import { supabase } from "@/lib/supabase";
 import { PreCheckoutDialog, type PreCheckoutTarget } from "@/components/bde/PreCheckoutDialog";
 import { ensureMyTicketConfirmationEmail } from "@/lib/ticket-email.functions";
@@ -205,7 +205,7 @@ function EventsPage() {
                         </span>
                       ) : null}
                       <span className="font-mono-meta text-xs font-medium text-muted-foreground">
-                        {formatEventDate(ev.starts_at)}
+                        {formatEventDate(ev.starts_at, afterclassEndsAt(ev))}
                       </span>
                     </div>
 

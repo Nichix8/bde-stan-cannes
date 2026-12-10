@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { afterclassEndsAt } from "@/lib/afterclass";
 import { supabase } from "@/lib/supabase";
 import { isSameParisDay } from "@/lib/ticket-email-template";
 import {
@@ -885,7 +886,7 @@ function EventBlock({
             ) : null}
           </p>
           <p className="text-sm text-muted-foreground">
-            {formatEventDate(event.starts_at)}
+            {formatEventDate(event.starts_at, afterclassEndsAt(event))}
             {event.location ? ` · ${event.location}` : ""}
             {event.capacity ? ` · capacité ${event.capacity}` : ""}
           </p>

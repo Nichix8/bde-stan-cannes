@@ -23,7 +23,7 @@ const SAMPLE_PAYLOAD: TicketEmailPayload = {
   class_track: "MPSI",
   event_id: "cf7be6ee-4ae3-479c-b682-810baf66794c",
   event_title: "After-Class #2 — Bal Masqué",
-  event_starts_at: "2026-12-17T19:00:00+00:00",
+  event_starts_at: "2026-12-17T18:20:00+00:00",
   event_location: "Naya Club Cannes",
   tier_name: "Tarif Adhérent",
   price_cents: 1300,
@@ -102,6 +102,8 @@ describe("Ticket HTML & plain-text email templates", () => {
     expect(html).toContain("Naya Club Cannes");
     expect(html).toContain("#A689E498");
     expect(html).toContain("✓ BILLET CONFIRMÉ");
+    expect(html).toContain("19:20 – 23:30");
+    expect(text).toContain("19:20 – 23:30");
     expect(text).toContain(`https://bdestancannes.com/billet/${encodeURIComponent(SAMPLE_TOKEN)}`);
   });
 

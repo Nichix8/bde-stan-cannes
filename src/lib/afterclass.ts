@@ -17,8 +17,8 @@ export const AFTERCLASS_BAL_MASQUE_META = {
   shortTitle: "After-Class · Bal Masqué",
   subtitle:
     "Soirée de fin du premier semestre avant les vacances de Noël. Masque ou tenue de soirée recommandée — réservation nominative et billet QR personnel à l'entrée.",
-  defaultStartsAt: "2026-12-17T20:00:00+01:00",
-  defaultEndsAt: "2026-12-18T01:00:00+01:00",
+  defaultStartsAt: "2026-12-17T19:20:00+01:00",
+  defaultEndsAt: "2026-12-17T23:30:00+01:00",
   defaultLocation: "Naya Club Cannes",
   defaultCapacity: 300,
   steps: [
@@ -58,15 +58,35 @@ function toIcsUtc(iso: string): string {
   return new Date(iso).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}Z$/, "Z");
 }
 
+export function afterclassEndsAt(event: {
+  id?: string | null;
+  title?: string | null;
+  starts_at?: string | null;
+}): string | undefined {
+  if (event.id === AFTERCLASS_BAL_MASQUE_EVENT_ID) {
+    return AFTERCLASS_BAL_MASQUE_META.defaultEndsAt;
+  }
+  if (
+    event.title &&
+    /bal\s*masqu/i.test(event.title) &&
+    event.starts_at &&
+    new Date(event.starts_at).toISOString().startsWith("2026-12-17")
+  ) {
+    return AFTERCLASS_BAL_MASQUE_META.defaultEndsAt;
+  }
+  return undefined;
+}
+
 export function downloadAfterclassIcs(opts?: {
   title?: string;
   startsAt?: string;
+  endsAt?: string;
   location?: string;
   description?: string;
 }) {
   const startsAt = opts?.startsAt ?? AFTERCLASS_BAL_MASQUE_META.defaultStartsAt;
   const startDate = new Date(startsAt);
-  const endsAt = new Date(startDate.getTime() + 5 * 3600 * 1000).toISOString();
+  const endsAt = opts?.endsAt ?? new Date(startDate.getTime() + 250 * 60 * 1000).toISOString();
   const title = opts?.title ?? AFTERCLASS_BAL_MASQUE_META.title;
   const location = opts?.location ?? AFTERCLASS_BAL_MASQUE_META.defaultLocation;
   const description =

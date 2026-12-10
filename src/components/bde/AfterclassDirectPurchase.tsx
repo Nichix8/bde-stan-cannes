@@ -227,7 +227,10 @@ export function AfterclassDirectPurchase({ routePath }: { routePath: "/bal-masqu
               {AFTERCLASS_BAL_MASQUE_META.themeBadge}
             </span>
             <span className="font-mono-meta text-xs text-muted-foreground">
-              {formatEventDate(ev?.event.starts_at ?? AFTERCLASS_BAL_MASQUE_META.defaultStartsAt)}
+              {formatEventDate(
+                ev?.event.starts_at ?? AFTERCLASS_BAL_MASQUE_META.defaultStartsAt,
+                AFTERCLASS_BAL_MASQUE_META.defaultEndsAt,
+              )}
             </span>
           </div>
           <p className="mt-2 text-sm font-medium text-foreground">

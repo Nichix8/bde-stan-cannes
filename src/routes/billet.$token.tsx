@@ -6,6 +6,7 @@ import { CalendarDays, CheckCircle2, Download, MapPin, Maximize2, ShieldCheck } 
 import { ModuleShell } from "@/components/bde/ModuleShell";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { afterclassEndsAt } from "@/lib/afterclass";
 import { BDE3_TOKEN_RE } from "@/lib/qr-png";
 import { supabase } from "@/lib/supabase";
 import { formatEventDate, formatPrice } from "@/lib/ticketing";
@@ -169,7 +170,12 @@ function PublicTicketPage() {
               <div className="mt-4 space-y-1.5 text-xs text-slate-200">
                 <p className="flex items-center gap-1.5">
                   <CalendarDays className="size-3.5 shrink-0 text-slate-400" />
-                  <span>{formatEventDate(ticket.event_starts_at)}</span>
+                  <span>
+                    {formatEventDate(
+                      ticket.event_starts_at,
+                      afterclassEndsAt({ title: ticket.event_title, starts_at: ticket.event_starts_at }),
+                    )}
+                  </span>
                 </p>
                 {ticket.event_location ? (
                   <p className="flex items-center gap-1.5">

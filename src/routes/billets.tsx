@@ -8,6 +8,7 @@ import { CheckCircle2, Download, Loader2, Mail, Maximize2, ShieldCheck, WifiOff 
 import { ModuleShell } from "@/components/bde/ModuleShell";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { afterclassEndsAt } from "@/lib/afterclass";
 import { useAuth } from "@/lib/auth";
 import {
   clearQrBundle,
@@ -268,7 +269,7 @@ function TicketsPage() {
               <div className="flex items-start justify-between gap-3">
                 <div>
                   <p className="font-mono-meta text-xs tabular-nums text-muted-foreground">
-                    {formatEventDate(t.events.starts_at)}
+                    {formatEventDate(t.events.starts_at, afterclassEndsAt(t.events))}
                   </p>
                   <h2 className="mt-1 font-display text-2xl font-bold tracking-tight text-foreground">
                     {t.events.title}

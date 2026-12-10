@@ -174,8 +174,8 @@ export async function readPaidEmails(file: File): Promise<Set<string>> {
   return out;
 }
 
-export function formatEventDate(iso: string) {
-  return new Date(iso).toLocaleString("fr-FR", {
+export function formatEventDate(iso: string, endsAt?: string | null) {
+  const base = new Date(iso).toLocaleString("fr-FR", {
     weekday: "long",
     day: "numeric",
     month: "long",
@@ -183,4 +183,13 @@ export function formatEventDate(iso: string) {
     minute: "2-digit",
     timeZone: "Europe/Paris",
   });
+  if (!endsAt) return base;
+  const endDate = new Date(endsAt);
+  if (Number.isNaN(endDate.getTime())) return base;
+  const endTime = endDate.toLocaleTimeString("fr-FR", {
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone: "Europe/Paris",
+  });
+  return `${base} – ${endTime}`;
 }

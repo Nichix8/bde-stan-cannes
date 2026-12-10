@@ -1,3 +1,5 @@
+import { afterclassEndsAt } from "./afterclass";
+
 export type TicketEmailKind = "confirmation" | "reminder";
 
 export type TicketEmailPayload = {
@@ -47,7 +49,7 @@ export function isSameParisDay(isoA: string | null | undefined, refDate: Date = 
   return Boolean(keyA) && keyA === formatParisDayKey(refDate);
 }
 
-export function formatParisEventDate(iso: string): string {
+export function formatParisEventDate(iso: string, endsAt?: string | null): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
   const raw = d.toLocaleString("fr-FR", {
@@ -59,7 +61,16 @@ export function formatParisEventDate(iso: string): string {
     minute: "2-digit",
     timeZone: "Europe/Paris",
   });
-  return raw.charAt(0).toUpperCase() + raw.slice(1);
+  const base = raw.charAt(0).toUpperCase() + raw.slice(1);
+  if (!endsAt) return base;
+  const endDate = new Date(endsAt);
+  if (Number.isNaN(endDate.getTime())) return base;
+  const endTime = endDate.toLocaleTimeString("fr-FR", {
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone: "Europe/Paris",
+  });
+  return `${base} – ${endTime}`;
 }
 
 export function formatEur(cents: number): string {
@@ -95,7 +106,10 @@ export function buildTicketEmailText(
   const firstName = p.first_name?.trim() || "";
   const fullName = [p.first_name, p.last_name].filter(Boolean).join(" ").trim() || "Élève Stanislas";
   const holderLine = [fullName, p.class_track].filter(Boolean).join(" · ");
-  const dateStr = formatParisEventDate(p.event_starts_at);
+  const dateStr = formatParisEventDate(
+    p.event_starts_at,
+    afterclassEndsAt({ id: p.event_id, title: p.event_title, starts_at: p.event_starts_at }),
+  );
   const priceStr = formatEur(p.price_cents);
   const refCode = p.ticket_id.slice(0, 8).toUpperCase();
 
@@ -142,7 +156,10 @@ export function buildTicketEmailHtml(
 
   const firstName = p.first_name?.trim() || "";
   const fullName = [p.first_name, p.last_name].filter(Boolean).join(" ").trim() || "Élève Stanislas";
-  const dateStr = formatParisEventDate(p.event_starts_at);
+  const dateStr = formatParisEventDate(
+    p.event_starts_at,
+    afterclassEndsAt({ id: p.event_id, title: p.event_title, starts_at: p.event_starts_at }),
+  );
   const priceStr = formatEur(p.price_cents);
   const refCode = p.ticket_id.slice(0, 8).toUpperCase();
 
