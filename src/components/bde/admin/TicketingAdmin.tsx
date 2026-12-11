@@ -141,7 +141,7 @@ export function EventsAdmin() {
       const [e, t, k] = await Promise.all([
         db.from("events").select("*").order("starts_at", { ascending: false }),
         db.from("ticket_tiers").select("*").order("position"),
-        db.from("tickets").select("*").order("created_at"),
+        db.from("tickets").select("*").order("created_at", { ascending: false }),
       ]);
       if (e.error || t.error || k.error) throw e.error ?? t.error ?? k.error;
       return {
