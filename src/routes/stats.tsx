@@ -1,21 +1,12 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { ModuleShell, SectionTitle } from "@/components/bde/ModuleShell";
 import { Bars, Figure, NoData } from "@/components/bde/stats/StatPrimitives";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useOlympiadesState } from "@/hooks/use-bde-data";
+import { FinalResults } from "@/components/bde/olympiades/FinalResults";
 import { supabase } from "@/lib/supabase";
-import {
-  computeGeneralStandings,
-  computePoolStandings,
-  createInitialOlympiadesState,
-  FILIERES_2A,
-  SPORTS_META,
-  type OlympiadesSportCode,
-} from "@/lib/olympiades";
-import { biggestWin, pct, entriesSorted, matchProgress, playedMatches, rate, teamRecords, type PublicStats } from "@/lib/stats";
+import { pct, entriesSorted, rate, type PublicStats } from "@/lib/stats";
 import { formatPrice, ORDER_STEPS } from "@/lib/ticketing";
 
 const TITLE = "Stats · BDE Stan Cannes";
@@ -111,192 +102,12 @@ function StatsPage() {
 
 /* ---------------- Olympiades ---------------- */
 
-const SPORT_TABS: { code: OlympiadesSportCode; label: string }[] = [
-  { code: "volleyball", label: "Volley" },
-  { code: "basketball", label: "Basket" },
-  { code: "football", label: "Foot" },
-  { code: "corde", label: "Tir à la corde" },
-];
-
+// Final results from the BDE score sheet (same source as Événements), not the live scoring state.
 function OlympiadesStats() {
-  const { data } = useOlympiadesState();
-  const state = data ?? createInitialOlympiadesState();
-  const standings = useMemo(() => computeGeneralStandings(state), [state]);
-  const records = useMemo(() => teamRecords(state, FILIERES_2A.map((f) => f.code)), [state]);
-  const progress = matchProgress(state);
-  const done = playedMatches(state);
-  const big = biggestWin(state);
-  const goals = done.reduce((n, m) => n + m.scoreA + m.scoreB, 0);
-  const [sport, setSport] = useState<OlympiadesSportCode>("volleyball");
-  const pool = useMemo(() => computePoolStandings(state.matches, sport), [state, sport]);
-  const sportMatches = state.matches.filter((m) => m.sport === sport);
-  const leader = standings[0];
-
   return (
-    <section id="olympiades" className="scroll-mt-24">
-      <SectionTitle title="Olympiades 2e année">
-        Quatre filières (BL, MPSI, PCSI, ECG), cinq épreuves de 13h30 à 19h00 (Relais 13h45, Basket 14h00, Foot 15h45, Volley 16h45, Tir à la corde 17h45).
-      </SectionTitle>
-
-      <div className="grid grid-cols-2 gap-x-6 gap-y-10 lg:grid-cols-4">
-        <Figure label="Matchs joués" value={progress.completed} note={`sur ${progress.total} au programme`} />
-        <Figure label="Points marqués" value={goals} note="buts, paniers et points cumulés" />
-        <Figure label="En tête" value={leader && leader.totalPts > 0 ? leader.totalPts : null} suffix=" pts" note={leader && leader.totalPts > 0 ? leader.team : "Aucun point attribué"} />
-        <Figure label="Plus large victoire" value={big ? Math.abs(big.scoreA - big.scoreB) : null} note={big ? `${big.teamA} ${big.scoreA}–${big.scoreB} ${big.teamB}` : "Pas encore de match terminé"} />
-      </div>
-
-      <h3 className="mt-16 text-lg font-semibold">Classement général par épreuve</h3>
-      <div className="mt-4 overflow-x-auto">
-        <table className="w-full min-w-[680px] text-left text-sm">
-          <thead className="text-muted-foreground">
-            <tr className="border-b border-border">
-              <th className="py-3 pr-4 font-medium">Rang</th>
-              <th className="py-3 pr-4 font-medium">Filière</th>
-              <th className="py-3 pr-4 text-right font-medium">Relais</th>
-              <th className="py-3 pr-4 text-right font-medium">Volley</th>
-              <th className="py-3 pr-4 text-right font-medium">Basket*</th>
-              <th className="py-3 pr-4 text-right font-medium">Foot</th>
-              <th className="py-3 pr-4 text-right font-medium">Corde</th>
-              <th className="py-3 pr-4 text-right font-medium">Finales (+3)</th>
-              <th className="py-3 text-right font-semibold text-foreground">Total</th>
-            </tr>
-          </thead>
-          <tbody className="tabular-nums">
-            {standings.map((r) => (
-              <tr key={r.team} className="border-b border-border/70">
-                <td className="py-4 pr-4 text-muted-foreground">{r.rank}</td>
-                <td className="py-4 pr-4">
-                  <span className="font-semibold text-foreground">{r.meta.label}</span>
-                  <span className="ml-2 hidden text-muted-foreground md:inline">({r.team}) · {r.meta.fullName}</span>
-                </td>
-                {[r.relaisPts, r.volleyballPts, r.basketballPts, r.footballPts, r.cordePts, r.finalesPts].map((v, i) => (
-                  <td key={i} className="py-4 pr-4 text-right">{v}</td>
-                ))}
-                <td className="py-4 text-right font-heading text-xl font-semibold text-foreground">{r.totalPts}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      <p className="mt-2 text-xs text-muted-foreground">
-        En cas d'égalité au classement final, la filière la mieux classée au relais passe devant. Responsables des scores : Rwann, George.
-      </p>
-
-      <div className="mt-16 grid gap-16 lg:grid-cols-12">
-        <div className="lg:col-span-5">
-          <h3 className="text-lg font-semibold">Bilan des filières</h3>
-          <p className="mt-1 text-sm text-muted-foreground">Victoires, nuls et défaites sur tous les sports.</p>
-          <table className="mt-4 w-full text-left text-sm tabular-nums">
-            <thead className="text-muted-foreground">
-              <tr className="border-b border-border">
-                <th className="py-3 font-medium">Filière</th>
-                <th className="py-3 text-right font-medium">J</th>
-                <th className="py-3 text-right font-medium">V</th>
-                <th className="py-3 text-right font-medium">N</th>
-                <th className="py-3 text-right font-medium">D</th>
-                <th className="py-3 text-right font-medium">Diff.</th>
-              </tr>
-            </thead>
-            <tbody>
-              {records.map((r) => (
-                <tr key={r.team} className="border-b border-border/70">
-                  <td className="py-3 font-semibold">{r.team}</td>
-                  <td className="py-3 text-right">{r.played}</td>
-                  <td className="py-3 text-right">{r.won}</td>
-                  <td className="py-3 text-right">{r.drawn}</td>
-                  <td className="py-3 text-right">{r.lost}</td>
-                  <td className="py-3 text-right">{r.scored - r.conceded > 0 ? "+" : ""}{r.scored - r.conceded}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-
-          <h3 className="mt-12 text-lg font-semibold">Délégations</h3>
-          <div className="mt-4">
-            <Bars rows={FILIERES_2A.map((f) => ({ label: f.code, value: f.studentsCount }))} format={(n) => `${n} él.`} />
-          </div>
-        </div>
-
-        <div className="lg:col-span-7">
-          <div className="flex flex-wrap items-baseline justify-between gap-3">
-            <h3 className="text-lg font-semibold">Par sport</h3>
-            <div role="tablist" aria-label="Sport" className="flex gap-1 rounded-full bg-muted p-1">
-              {SPORT_TABS.map((t) => (
-                <button
-                  key={t.code}
-                  role="tab"
-                  type="button"
-                  aria-selected={sport === t.code}
-                  onClick={() => setSport(t.code)}
-                  className={`press rounded-full px-3.5 py-1.5 text-sm transition-colors ${sport === t.code ? "bg-background font-medium text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
-                >
-                  {t.label}
-                </button>
-              ))}
-            </div>
-          </div>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {SPORTS_META.find((s) => s.code === sport)?.format} · {matchProgress(state, sport).completed}/{sportMatches.length} matchs joués
-          </p>
-
-          <table className="mt-4 w-full text-left text-sm tabular-nums">
-            <thead className="text-muted-foreground">
-              <tr className="border-b border-border">
-                <th className="py-3 font-medium">#</th>
-                <th className="py-3 font-medium">Filière</th>
-                <th className="py-3 text-right font-medium">J</th>
-                <th className="py-3 text-right font-medium">Pour</th>
-                <th className="py-3 text-right font-medium">Contre</th>
-                <th className="py-3 text-right font-medium">Pts poule</th>
-              </tr>
-            </thead>
-            <tbody>
-              {pool.map((r) => (
-                <tr key={r.team} className="border-b border-border/70">
-                  <td className="py-3 text-muted-foreground">{r.rank}</td>
-                  <td className="py-3 font-semibold">{r.team}</td>
-                  <td className="py-3 text-right">{r.played}</td>
-                  <td className="py-3 text-right">{r.pointsFor}</td>
-                  <td className="py-3 text-right">{r.pointsAgainst}</td>
-                  <td className="py-3 text-right font-medium">{r.poolPoints}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-
-          <h4 className="mt-10 text-base font-semibold">Tous les matchs</h4>
-          <ul className="mt-3 divide-y divide-border/70">
-            {sportMatches.map((m) => {
-              const showPlaceholderFinalists =
-                m.phase === "final" && m.status === "upcoming" && !m.finalistsConfirmed;
-              const teamALabel = showPlaceholderFinalists ? "1er poule" : m.teamA;
-              const teamBLabel = showPlaceholderFinalists ? "2e poule" : m.teamB;
-              return (
-                <li key={m.id} className="grid grid-cols-[4rem_1fr_auto] items-center gap-4 py-3 text-sm">
-                  <span className="tabular-nums text-muted-foreground">{m.slot}</span>
-                  <span>
-                    <span className={m.status === "completed" && m.scoreA > m.scoreB ? "font-semibold" : ""}>{teamALabel}</span>
-                    <span className="mx-2 text-muted-foreground">–</span>
-                    <span className={m.status === "completed" && m.scoreB > m.scoreA ? "font-semibold" : ""}>{teamBLabel}</span>
-                    <span className="ml-3 text-muted-foreground">{m.court} · {m.round}</span>
-                  </span>
-                  <span className="tabular-nums">
-                    {m.status === "upcoming" ? (
-                      <span className="text-muted-foreground">À venir</span>
-                    ) : (
-                      <span className={m.status === "live" ? "text-primary" : "font-medium"}>
-                        {m.scoreA}–{m.scoreB}
-                        {m.status === "live" ? " · en cours" : ""}
-                      </span>
-                    )}
-                  </span>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
-      </div>
-    </section>
+    <div id="olympiades" className="scroll-mt-24">
+      <FinalResults />
+    </div>
   );
 }
 
