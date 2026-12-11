@@ -14,3 +14,24 @@ export const OLYMPIADES_2A_FINAL = {
     { rank: 4, team: "BL", relais: 4, basket: 3, foot: 0, volley: 3, corde: 3, finales: 0, bonus: 0, total: 13 },
   ] satisfies FinalResultRow[],
 } as const;
+
+/** Relais times and per-event results, from the same score sheet. */
+export const OLYMPIADES_2A_DETAILS = {
+  relais: [
+    { team: "PSI", time: "32,20 s" },
+    { team: "BL", time: "32,80 s" },
+    { team: "ECG", time: "33,71 s" },
+    { team: "MP", time: "34,64 s" },
+  ],
+  finales: [
+    { sport: "Basket", a: "ECG", sa: 21, b: "BL", sb: 7 },
+    { sport: "Foot", a: "ECG", sa: 5, b: "PSI", sb: 1 },
+    { sport: "Volley", a: "ECG", sa: 21, b: "MP", sb: 13 },
+  ],
+  poules: [
+    { sport: "Basket", winner: "ECG" },
+    { sport: "Foot", winner: "ECG" },
+    { sport: "Volley", winner: "MP" },
+    { sport: "Tir à la corde", winner: "Égalité MP / ECG" },
+  ],
+} as const;

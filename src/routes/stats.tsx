@@ -49,8 +49,8 @@ function usePublicStats() {
 }
 
 const SECTIONS = [
-  ["olympiades", "Olympiades"],
   ["communaute", "Communauté"],
+  ["olympiades", "Olympiades"],
   ["votes", "Votes"],
   ["evenements", "Événements"],
   ["boutique", "Boutique"],
@@ -80,8 +80,6 @@ function StatsPage() {
         ))}
       </nav>
 
-      <OlympiadesStats />
-
       {isLoading ? (
         <div className="space-y-6">
           <Skeleton className="h-10 w-64" />
@@ -90,15 +88,16 @@ function StatsPage() {
           </div>
         </div>
       ) : isError || !data ? (
-        <div className="rounded-xl bg-muted/60 px-6 py-8">
+        <><div className="rounded-xl bg-muted/60 px-6 py-8">
           <p className="text-foreground">Les chiffres n'ont pas pu être chargés.</p>
           <button type="button" onClick={() => refetch()} className="press mt-4 text-sm font-medium underline underline-offset-4">
             Réessayer
           </button>
-        </div>
+        </div><OlympiadesStats /></>
       ) : (
         <>
           <CommunityStats s={data} />
+          <OlympiadesStats />
           <VoteStats s={data} />
           <EventStats s={data} />
           <ShopStats s={data} />

@@ -1,4 +1,4 @@
-import { OLYMPIADES_2A_FINAL } from "@/lib/olympiades-results";
+import { OLYMPIADES_2A_DETAILS, OLYMPIADES_2A_FINAL } from "@/lib/olympiades-results";
 
 const COLS = [
   ["relais", "Relais"], ["basket", "Basket"], ["foot", "Foot"], ["volley", "Volley"],
@@ -32,6 +32,32 @@ export function FinalResults() {
             ))}
           </tbody>
         </table>
+      </div>
+      <div className="mt-10 grid gap-10 sm:grid-cols-3">
+        <div>
+          <h3 className="text-sm font-medium text-muted-foreground">Finales</h3>
+          <ul className="mt-3 space-y-2 tabular-nums">
+            {OLYMPIADES_2A_DETAILS.finales.map((f) => (
+              <li key={f.sport}><span className="text-muted-foreground">{f.sport}</span> · <b>{f.a}</b> {f.sa}–{f.sb} {f.b}</li>
+            ))}
+          </ul>
+        </div>
+        <div>
+          <h3 className="text-sm font-medium text-muted-foreground">Poules</h3>
+          <ul className="mt-3 space-y-2">
+            {OLYMPIADES_2A_DETAILS.poules.map((p) => (
+              <li key={p.sport}><span className="text-muted-foreground">{p.sport}</span> · <b>{p.winner}</b></li>
+            ))}
+          </ul>
+        </div>
+        <div>
+          <h3 className="text-sm font-medium text-muted-foreground">Relais</h3>
+          <ol className="mt-3 space-y-2 tabular-nums">
+            {OLYMPIADES_2A_DETAILS.relais.map((r, i) => (
+              <li key={r.team}>{i + 1}. <b>{r.team}</b> <span className="text-muted-foreground">{r.time}</span></li>
+            ))}
+          </ol>
+        </div>
       </div>
     </section>
   );

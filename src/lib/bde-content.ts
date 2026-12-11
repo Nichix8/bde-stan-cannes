@@ -92,7 +92,7 @@ export const allTracks: StudyTrack[] = [
 export const bdeHeaderMeta = {
   school: "Institution Stanislas Cannes — Enseignement supérieur",
   mandate: "Bureau des Étudiants 2026–2027",
-  tagline: "Olympiades 2A, votes, ressources et vie de campus.",
+  tagline: "Soirées, votes, ressources et vie de campus.",
   logoVariant: "color-light-bg" as BdeLogoVariant,
 };
 

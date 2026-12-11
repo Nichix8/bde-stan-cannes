@@ -25,7 +25,7 @@ export const Route = createFileRoute("/")({
       {
         name: "description",
         content:
-          "Espace officiel des étudiants de Stanislas Cannes : After-Class du 17 décembre (Bal Masqué), billets QR, Olympiades 2A, votes et ressources.",
+          "Espace officiel des étudiants de Stanislas Cannes : After-Class du 17 décembre (Bal Masqué), billets QR, votes et ressources.",
       },
       {
         property: "og:title",
