@@ -12,7 +12,8 @@ returns boolean language sql immutable set search_path = public, private as $$
     ('ambre','ricciniclerc'), ('martin','besse'), ('ilana','interligator'),
     ('george','malynovskyy'), ('sacha','naquet'), ('yann','walch'),
     ('lenna','chevallier'), ('gabriel','dompe'), ('nathan','laures'),
-    ('arlena','horobec'), ('pauline','verdier')
+    ('arlena','horobec'), ('pauline','verdier'),
+    ('louanne','pierre'), ('louane','pierre')
   )
 $$;
 revoke all on function private.is_protected_adherent(text, text) from public, anon, authenticated;
