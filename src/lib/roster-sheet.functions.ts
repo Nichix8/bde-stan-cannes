@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
-import { readRosterSheet } from "./roster-sheet.server";
+import { appendExterneToSheet, readRosterSheet } from "./roster-sheet.server";
 
 const AUTO_SYNC_TTL_MS = 30 * 1000; // 30 seconds between automatic Sheet pulls
 const ADMIN_STALE_TTL_MS = 60 * 1000; // 1 minute for background admin refresh
@@ -187,5 +187,50 @@ export const reverifyStudentWithSheet = createServerFn({ method: "POST" })
       adhesionStatus: Boolean(c.adhesion_status),
       classTrack: c.class_track ?? null,
       synced: syncRes.ok,
+    };
+  });
+
+/**
+ * Admin-only: adds a Non-Stan guest directly into private.student_roster (and links any
+ * matching pending account immediately), then mirrors the row to the "Non-Stan" Google Sheet tab.
+ */
+export const addExterneToRoster = createServerFn({ method: "POST" })
+  .inputValidator((d: unknown) =>
+    z
+      .object({
+        accessToken: z.string().min(10),
+        firstName: z.string().trim().min(1, "Prénom requis").max(80),
+        lastName: z.string().trim().max(80).optional(),
+      })
+      .parse(d),
+  )
+  .handler(async ({ data }) => {
+    const db = createClient(supabaseUrl(), supabaseAnonKey(), {
+      global: { headers: { Authorization: `Bearer ${data.accessToken}` } },
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+    const { data: who } = await db.auth.getUser(data.accessToken);
+    if (!who.user) return { ok: false as const, error: "Session expirée" };
+    const { data: isAdmin } = await db.rpc("has_role", { _user_id: who.user.id, _role: "admin" } as never);
+    if (isAdmin !== true) return { ok: false as const, error: "Réservé aux admins" };
+
+    const first = data.firstName.trim();
+    const last = (data.lastName ?? "").trim();
+
+    const { data: added, error } = await db.rpc("admin_add_externe", {
+      _first_name: first,
+      _last_name: last,
+    } as never);
+    if (error) return { ok: false as const, error: error.message };
+
+    const mirror = await appendExterneToSheet(first, last);
+    const r = (added ?? {}) as { relinked?: number };
+    return {
+      ok: true as const,
+      firstName: first,
+      lastName: last,
+      relinked: r.relinked ?? 0,
+      sheetSynced: mirror.ok,
+      sheetError: mirror.ok ? undefined : mirror.error,
     };
   });

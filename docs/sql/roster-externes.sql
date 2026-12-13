@@ -14,7 +14,7 @@ begin
   end if;
   if (_nf = r_nf and _nl = r_nl) or (_nf = r_nl and _nl = r_nf) then s := 1;
   elsif length(_nl) >= 3 and length(_nf) >= 2 and (
-        (_nf = r_nf and (r_nl like _nl || '%' or r_nl like '%' || _nl or _nl like r_nl || '%'))
+        (_nf = r_nf and (r_nl like _nl || '%' or r_nl like '%' || _nl or (length(_nl) >= 4 and r_nl like '%' || _nl || '%') or _nl like r_nl || '%' or (length(r_nl) >= 4 and _nl like '%' || r_nl || '%')))
      or (_nl = r_nf and (r_nl like _nf || '%' or r_nl like '%' || _nf))
      or (_nl = r_nl and (r_nf like _nf || '%' or _nf like r_nf || '%'))) then s := 0.95;
   else
@@ -66,3 +66,27 @@ begin
   return jsonb_build_object('rows', up, 'adherents', adh, 'total', (select count(*) from private.student_roster), 'profiles_matched', prof);
 end $$;
 revoke all on function private.apply_roster_rows(jsonb) from public, anon, authenticated;
+
+-- Admin: add a single Non-Stan guest directly from /admin without editing Google Sheets first.
+create or replace function public.admin_add_externe(_first_name text, _last_name text default '')
+returns jsonb language plpgsql security definer set search_path = public, private as $$
+declare
+  fn text := btrim(coalesce(_first_name, ''));
+  ln text := btrim(coalesce(_last_name, ''));
+  nf text := public.normalize_student_name(fn);
+  nl text := public.normalize_student_name(ln);
+  rid int;
+  relinked int;
+begin
+  if not public.has_role(auth.uid(), 'admin') then raise exception 'FORBIDDEN'; end if;
+  if nf = '' then raise exception 'FIRST_NAME_REQUIRED'; end if;
+  insert into private.student_roster (class_track, last_name, first_name, norm_last_name, norm_first_name, adhesion_status, gender, age)
+  values ('EXT', ln, fn, nl, nf, false, '', null)
+  on conflict (norm_first_name, norm_last_name) do update
+    set class_track = 'EXT', last_name = excluded.last_name, first_name = excluded.first_name, adhesion_status = false
+  returning id into rid;
+  relinked := private.rematch_unlinked();
+  return jsonb_build_object('id', rid, 'first_name', fn, 'last_name', ln, 'class_track', 'EXT', 'relinked', relinked);
+end $$;
+revoke all on function public.admin_add_externe(text, text) from public, anon;
+grant execute on function public.admin_add_externe(text, text) to authenticated;

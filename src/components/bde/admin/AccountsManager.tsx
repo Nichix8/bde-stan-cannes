@@ -1,8 +1,8 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { classLabel } from "@/lib/afterclass-flow";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { toast } from "sonner";
-import { Search } from "lucide-react";
+import { Search, UserPlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -10,7 +10,7 @@ import { supabase } from "@/lib/supabase";
 import type { AccountStatus, Profile } from "@/lib/auth";
 import { isBdeAdminMember } from "@/lib/bde-team";
 import { useServerFn } from "@tanstack/react-start";
-import { syncRosterFromSheet } from "@/lib/roster-sheet.functions";
+import { addExterneToRoster, syncRosterFromSheet } from "@/lib/roster-sheet.functions";
 
 const labels: Record<AccountStatus, string> = { pending: "En attente", approved: "Validé", rejected: "Refusé" };
 
@@ -19,6 +19,10 @@ export function AccountsManager() {
   const [syncing, setSyncing] = useState(false);
   const autoSyncedRef = useRef(false);
   const syncSheet = useServerFn(syncRosterFromSheet);
+  const addExterneFn = useServerFn(addExterneToRoster);
+  const [extFirst, setExtFirst] = useState("");
+  const [extLast, setExtLast] = useState("");
+  const [addingExt, setAddingExt] = useState(false);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<"all" | AccountStatus>("all");
 
@@ -91,6 +95,39 @@ export function AccountsManager() {
     }
   }
 
+  async function handleAddExterne(e: FormEvent) {
+    e.preventDefault();
+    if (!supabase || addingExt) return;
+    const first = extFirst.trim();
+    const last = extLast.trim();
+    if (!first) return void toast.error("Entre au moins un prénom.");
+    setAddingExt(true);
+    try {
+      const { data: sess } = await supabase.auth.getSession();
+      const token = sess.session?.access_token;
+      if (!token) return void toast.error("Reconnecte-toi pour ajouter un externe.");
+      const res = await addExterneFn({ data: { accessToken: token, firstName: first, lastName: last } });
+      if (!res.ok) return void toast.error(res.error);
+      const fullName = [res.firstName, res.lastName].filter(Boolean).join(" ");
+      if (res.sheetSynced) {
+        toast.success(
+          `${fullName} ajouté(e) en Non-Stan et synchronisé(e) sur le Sheet${res.relinked > 0 ? ` (${res.relinked} compte validé)` : ""}.`,
+        );
+      } else {
+        toast.warning(
+          `${fullName} ajouté(e) en base (peut acheter tout de suite), mais miroir Sheet impossible : ${res.sheetError ?? "erreur"}.`,
+        );
+      }
+      setExtFirst("");
+      setExtLast("");
+      qc.invalidateQueries({ queryKey: ["accounts"] });
+      qc.invalidateQueries({ queryKey: ["admin_roster_list"] });
+      qc.invalidateQueries({ queryKey: ["admin_profiles_map"] });
+    } finally {
+      setAddingExt(false);
+    }
+  }
+
 
   const pending = data.filter((p) => p.status === "pending").length;
   const adherentsCount = data.filter((p) => Boolean(p.adhesion_status || isBdeAdminMember(p.first_name, p.last_name))).length;
@@ -121,6 +158,28 @@ export function AccountsManager() {
             {syncing ? "Synchronisation…" : "Synchroniser avec le Google Sheet"}
           </Button>
         </div>
+        <form onSubmit={handleAddExterne} className="flex flex-wrap items-center gap-2 rounded-xl border border-border/70 bg-muted/30 p-3">
+          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+            <UserPlus className="size-3.5" />
+            Ajouter un externe (Non-Stan) :
+          </span>
+          <Input
+            value={extFirst}
+            onChange={(e) => setExtFirst(e.target.value)}
+            placeholder="Prénom *"
+            className="h-8 w-40 bg-background text-sm"
+            required
+          />
+          <Input
+            value={extLast}
+            onChange={(e) => setExtLast(e.target.value)}
+            placeholder="Nom (optionnel)"
+            className="h-8 w-44 bg-background text-sm"
+          />
+          <Button type="submit" size="sm" className="h-8 rounded-full" disabled={addingExt || !extFirst.trim()}>
+            {addingExt ? "Ajout…" : "Ajouter Non-Stan"}
+          </Button>
+        </form>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="relative w-full sm:max-w-xs">
             <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
