@@ -16,7 +16,7 @@ import { CLASS_OPTIONS, pickTier, splitGoogleName, toClassOption } from "@/lib/a
 import { useAuth } from "@/lib/auth";
 import { confirmTicketPayment } from "@/lib/helloasso.functions";
 import { payForTicket } from "@/lib/pay-ticket";
-import { reverifyStudentWithSheet } from "@/lib/roster-sheet.functions";
+import { refreshRosterIfStale, reverifyStudentWithSheet } from "@/lib/roster-sheet.functions";
 import {
   ensureMyTicketConfirmationEmail,
   resendMyTicketEmail,
@@ -106,6 +106,7 @@ async function applyStudentIdentity(
           firstName: cleanFirst,
           lastName: cleanLast,
           classTrack: cleanCls,
+          forceSync: true,
         },
       });
     }
@@ -121,6 +122,18 @@ export function AfterclassDirectPurchase({ routePath }: { routePath: "/bal-masqu
   const [editing, setEditing] = useState(false);
   const [autoFinishing, setAutoFinishing] = useState(false);
   const attemptedAutoRef = useRef<string | null>(null);
+  const refreshedSheetRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!session || profile?.status !== "approved") return;
+    if (refreshedSheetRef.current === session.user.id) return;
+    refreshedSheetRef.current = session.user.id;
+    void refreshRosterIfStale({ data: { accessToken: session.access_token } })
+      .then((r) => {
+        if (r.ok && r.updated) void refresh();
+      })
+      .catch(() => {});
+  }, [session, profile?.status, refresh]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -677,6 +690,7 @@ function DetailsStep({ onDone }: { onDone: () => void }) {
 
 function PendingStep({ onEdit }: { onEdit: () => void }) {
   const { session, profile, refresh } = useAuth();
+  const qc = useQueryClient();
   const [checking, setChecking] = useState(false);
 
   async function recheck() {
@@ -689,8 +703,10 @@ function PendingStep({ onEdit }: { onEdit: () => void }) {
           firstName: profile?.first_name ?? undefined,
           lastName: profile?.last_name ?? undefined,
           classTrack: profile?.class_track ?? undefined,
+          forceSync: true,
         },
       });
+      await qc.invalidateQueries({ queryKey: ["my_roster_candidates"] });
       await refresh();
       if (rev.matched || rev.approved) {
         toast.success("Nom trouvé sur la liste ! Accès activé.");

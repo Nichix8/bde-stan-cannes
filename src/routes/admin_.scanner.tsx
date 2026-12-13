@@ -223,6 +223,8 @@ function ScannerPage() {
     playFeedbackTone(r.result, soundOnRef.current);
     navigator.vibrate?.(r.result === "valid" ? 70 : [90, 50, 90]);
   };
+  const recordOutcomeRef = useRef(recordOutcome);
+  recordOutcomeRef.current = recordOutcome;
 
   useEffect(() => {
     let scanner: any;
@@ -256,7 +258,7 @@ function ScannerPage() {
             const keyToSuppress = r.ticket_id ?? parsedId ?? text;
             recentTicketScansRef.current.set(keyToSuppress, Date.now());
 
-            recordOutcome(r);
+            recordOutcomeRef.current(r);
             // Fast 600ms unlock so the next student in the 300-person queue scans immediately
             setTimeout(() => {
               busyRef.current = false;

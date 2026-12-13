@@ -5,6 +5,7 @@ import { ModuleShell, SectionTitle } from "@/components/bde/ModuleShell";
 import { Bars, Figure, NoData } from "@/components/bde/stats/StatPrimitives";
 import { Skeleton } from "@/components/ui/skeleton";
 import { FinalResults } from "@/components/bde/olympiades/FinalResults";
+import { classLabel } from "@/lib/afterclass-flow";
 import { supabase } from "@/lib/supabase";
 import { pct, entriesSorted, rate, type PublicStats } from "@/lib/stats";
 import { formatPrice, ORDER_STEPS } from "@/lib/ticketing";
@@ -126,7 +127,7 @@ function CommunityStats({ s }: { s: PublicStats }) {
       </div>
       <div className="lg:col-span-6 lg:col-start-7 lg:pt-20">
         <h3 className="mb-4 text-lg font-semibold">Par filière</h3>
-        {m.by_track.length ? <Bars highlightFirst rows={m.by_track.map((t) => ({ label: t.track, value: t.count }))} /> : <NoData />}
+        {m.by_track.length ? <Bars highlightFirst rows={m.by_track.map((t) => ({ label: classLabel(t.track), value: t.count }))} /> : <NoData />}
       </div>
     </section>
   );

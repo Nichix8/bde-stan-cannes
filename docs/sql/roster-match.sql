@@ -3,7 +3,7 @@
 -- One roster row can be claimed by a single account (student_roster.profile_id).
 alter table private.student_roster add column if not exists profile_id uuid unique references auth.users(id) on delete set null;
 
-create or replace function private.norm_class(_c text) returns text language sql immutable as $$
+create or replace function private.norm_class(_c text) returns text language sql immutable set search_path = public, private as $$
   select replace(replace(upper(regexp_replace(coalesce(_c,''), '\s', '', 'g')), 'BTS', 'STS'), 'ECG ', 'ECG')
 $$;
 

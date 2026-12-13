@@ -51,32 +51,36 @@ returns jsonb language plpgsql security definer set search_path = public, privat
 declare up int := 0; adh int; prof int;
 begin
   insert into private.student_roster (class_track, last_name, first_name, norm_last_name, norm_first_name, adhesion_status, gender, age)
-  select r->>'class', r->>'last', r->>'first',
-         public.normalize_student_name(r->>'last'), public.normalize_student_name(r->>'first'),
-         coalesce((r->>'adherent')::boolean, false), coalesce(nullif(r->>'gender',''),'M'),
+  select r->>'class', coalesce(r->>'last',''), r->>'first',
+         public.normalize_student_name(coalesce(r->>'last','')), public.normalize_student_name(r->>'first'),
+         case when r->>'class' = 'EXT' then false else coalesce((r->>'adherent')::boolean, false) end,
+         case when r->>'class' = 'EXT' then coalesce(r->>'gender','') else coalesce(nullif(r->>'gender',''),'M') end,
          nullif(r->>'age','')::int
     from jsonb_array_elements(_rows) r
-   where public.normalize_student_name(r->>'last') <> '' and public.normalize_student_name(r->>'first') <> ''
+   where public.normalize_student_name(r->>'first') <> ''
+     and (r->>'class' = 'EXT' or public.normalize_student_name(r->>'last') <> '')
   on conflict (norm_first_name, norm_last_name) do update
     set class_track = excluded.class_track, last_name = excluded.last_name, first_name = excluded.first_name,
         adhesion_status = excluded.adhesion_status, gender = excluded.gender, age = excluded.age;
   get diagnostics up = row_count;
 
-  -- Explicitly confirmed people and every admin remain adherents after every sync.
+  -- Explicitly confirmed people and every admin remain adherents after every sync (never Non-Stan guests).
   update private.student_roster r set adhesion_status = true
-   where private.is_protected_adherent(r.norm_first_name, r.norm_last_name)
-      or exists (
-        select 1 from public.user_roles ur
-        where ur.user_id = r.profile_id and ur.role = 'admin'
-      );
+   where r.class_track <> 'EXT'
+     and (private.is_protected_adherent(r.norm_first_name, r.norm_last_name)
+       or exists (
+         select 1 from public.user_roles ur
+         where ur.user_id = r.profile_id and ur.role = 'admin'
+       ));
 
   update public.profiles p
      set adhesion_status = r.adhesion_status or public.has_role(p.id, 'admin'),
          class_track = r.class_track,
+         age = coalesce(r.age, p.age),
          status = case when p.status = 'pending' then 'approved' else p.status end
     from private.student_roster r
    where r.profile_id = p.id
-      or (r.profile_id is null and (
+      or (r.profile_id is null and r.norm_last_name <> '' and (
         (public.normalize_student_name(p.first_name) = r.norm_first_name and public.normalize_student_name(p.last_name) = r.norm_last_name)
         or (public.normalize_student_name(p.first_name) = r.norm_last_name and public.normalize_student_name(p.last_name) = r.norm_first_name)
       ));

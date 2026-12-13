@@ -144,6 +144,7 @@ function LoginPage() {
                 <Label htmlFor="tr">Filière</Label>
                 <select id="tr" value={f.class_track} onChange={set("class_track")} className="mt-1 h-9.5 w-full rounded-xl border border-input bg-background/50 px-3 text-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring">
                   {tracks.map((t) => <option key={t}>{t}</option>)}
+                  <option value="EXT">Pas à Stanislas</option>
                 </select>
               </div>
               {rosterMatch?.matched && (

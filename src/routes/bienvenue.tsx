@@ -5,6 +5,7 @@ import { ModuleShell } from "@/components/bde/ModuleShell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { classLabel } from "@/lib/afterclass-flow";
 import { useAuth } from "@/lib/auth";
 import { verifyStudentInRoster } from "@/lib/student-roster";
 import { reverifyStudentWithSheet } from "@/lib/roster-sheet.functions";
@@ -104,6 +105,7 @@ function Onboarding() {
               firstName: f.first_name.trim(),
               lastName: f.last_name.trim(),
               classTrack: finalTrack,
+              forceSync: true,
             },
           });
           if (rev.matched) {
@@ -123,7 +125,7 @@ function Onboarding() {
     const isApprovedNow = serverMatched || access === "approved";
     toast.success(
       serverMatched
-        ? `Compte reconnu (${serverTrack}${serverAdherent ? " · Adhérent BDE" : " · Non-adhérent"}) — accès activé !`
+        ? `Compte reconnu (${classLabel(serverTrack)}${serverAdherent ? " · Adhérent BDE" : " · Non-adhérent"}) — accès activé !`
         : "Profil enregistré. Ton nom n'apparaît pas sur la liste officielle : le BDE va valider ton compte manuellement."
     );
     void navigate({

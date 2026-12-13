@@ -1,9 +1,11 @@
-import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useRef, useState } from "react";
 import { Check, UserCheck } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { classLabel } from "@/lib/afterclass-flow";
 import { useAuth } from "@/lib/auth";
+import { reverifyStudentWithSheet } from "@/lib/roster-sheet.functions";
 import { supabase } from "@/lib/supabase";
 
 export type RosterCandidate = {
@@ -30,7 +32,9 @@ export function RosterSelfMatch({
   onMatched?: (() => void) | undefined;
 }) {
   const { session, refresh } = useAuth();
+  const qc = useQueryClient();
   const [claimingId, setClaimingId] = useState<number | null>(null);
+  const autoSyncedRef = useRef<string | null>(null);
 
   const { data: candidates = [], isLoading } = useQuery<RosterCandidate[]>({
     queryKey: ["my_roster_candidates", session?.user.id, firstName, lastName, classTrack],
@@ -45,6 +49,30 @@ export function RosterSelfMatch({
       return (data ?? []) as RosterCandidate[];
     },
   });
+
+  useEffect(() => {
+    if (!session || isLoading || candidates.length > 0) return;
+    const key = `${session.user.id}:${firstName ?? ""}:${lastName ?? ""}:${classTrack ?? ""}`;
+    if (autoSyncedRef.current === key) return;
+    autoSyncedRef.current = key;
+    void reverifyStudentWithSheet({
+      data: {
+        accessToken: session.access_token,
+        firstName: firstName?.trim() || undefined,
+        lastName: lastName?.trim() || undefined,
+        classTrack: classTrack?.trim() || undefined,
+      },
+    })
+      .then(async (rev) => {
+        if (rev.matched || rev.approved) {
+          await refresh();
+          onMatched?.();
+        } else if (rev.synced) {
+          await qc.invalidateQueries({ queryKey: ["my_roster_candidates"] });
+        }
+      })
+      .catch(() => {});
+  }, [session, isLoading, candidates.length, firstName, lastName, classTrack, qc, refresh, onMatched]);
 
   async function confirmCandidate(c: RosterCandidate) {
     if (claimingId !== null) return;
@@ -67,7 +95,7 @@ export function RosterSelfMatch({
       await refresh();
       const adh = Boolean((data as { adhesion_status?: boolean } | null)?.adhesion_status);
       toast.success(
-        `Compte validé (${c.first_name} ${c.last_name} · ${c.class_track}${adh ? " · Tarif Adhérent BDE" : " · Tarif Non-adhérent"}) !`,
+        `Compte validé (${c.first_name} ${c.last_name} · ${classLabel(c.class_track)}${adh ? " · Tarif Adhérent BDE" : " · Tarif Non-adhérent"}) !`,
       );
       onMatched?.();
     } finally {
@@ -96,7 +124,7 @@ export function RosterSelfMatch({
               <p className="truncate text-sm font-semibold text-foreground">
                 {c.first_name} {c.last_name}
               </p>
-              <p className="text-xs text-muted-foreground">{c.class_track}</p>
+              <p className="text-xs text-muted-foreground">{classLabel(c.class_track)}</p>
             </div>
             <Button
               type="button"

@@ -34,6 +34,8 @@ export function AccountsManager() {
         const r = await syncSheet({ data: { accessToken: token, onlyIfStale: true } });
         if (r.ok && !r.skipped) {
           qc.invalidateQueries({ queryKey: ["accounts"] });
+          qc.invalidateQueries({ queryKey: ["admin_roster_list"] });
+          qc.invalidateQueries({ queryKey: ["admin_profiles_map"] });
         }
       } catch {
         /* ignore background sync errors */
@@ -82,6 +84,8 @@ export function AccountsManager() {
       if (!r.ok) return void toast.error(r.error);
       toast.success(`Google Sheet synchronisé : ${r.total} élèves, ${r.adherents} adhérents, ${r.profilesMatched} compte(s) mis à jour.`);
       qc.invalidateQueries({ queryKey: ["accounts"] });
+      qc.invalidateQueries({ queryKey: ["admin_roster_list"] });
+      qc.invalidateQueries({ queryKey: ["admin_profiles_map"] });
     } finally {
       setSyncing(false);
     }
@@ -96,7 +100,10 @@ export function AccountsManager() {
     return data.filter((p) => {
       if (statusFilter !== "all" && p.status !== statusFilter) return false;
       if (!q) return true;
-      const hay = [p.first_name, p.last_name, p.email, p.class_track].filter(Boolean).join(" ").toLowerCase();
+      const hay = [p.first_name, p.last_name, p.email, p.class_track, classLabel(p.class_track)]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase();
       return hay.includes(q);
     });
   }, [data, search, statusFilter]);

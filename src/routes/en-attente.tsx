@@ -1,4 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -31,6 +32,7 @@ function Pending() {
   const { session, profile, access, refresh } = useAuth();
   const { redirect: redirectTo } = Route.useSearch();
   const navigate = useNavigate();
+  const qc = useQueryClient();
   const [checking, setChecking] = useState(false);
 
   const nextTarget = redirectTo ?? "/evenements";
@@ -45,8 +47,10 @@ function Pending() {
           firstName: profile?.first_name ?? undefined,
           lastName: profile?.last_name ?? undefined,
           classTrack: profile?.class_track ?? undefined,
+          forceSync: true,
         },
       });
+      await qc.invalidateQueries({ queryKey: ["my_roster_candidates"] });
       await refresh();
       if (rev.matched || rev.approved) {
         toast.success("Compte validé automatiquement !");

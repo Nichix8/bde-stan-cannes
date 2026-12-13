@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from "
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabase";
 import { isBdeAdminMember } from "@/lib/bde-team";
+import { reverifyStudentWithSheet } from "@/lib/roster-sheet.functions";
 
 export type AccountStatus = "pending" | "approved" | "rejected";
 export type Profile = {
@@ -47,7 +48,7 @@ const AuthContext = createContext<AuthState>({
   refresh: async () => {},
 });
 
-async function loadAccount(userId: string) {
+async function loadAccount(userId: string, accessToken?: string) {
   const db = supabase as any;
   const [{ data: rawProfile, error: profileError }, { data: admin, error: roleError }] = await Promise.all([
     db.from("profiles").select("*").eq("id", userId).maybeSingle(),
@@ -77,6 +78,19 @@ async function loadAccount(userId: string) {
         if (claim?.matched) {
           const { data: fresh } = await db.from("profiles").select("*").eq("id", userId).maybeSingle();
           if (fresh) profile = fresh as Profile;
+        } else if (accessToken) {
+          const rev = await reverifyStudentWithSheet({
+            data: {
+              accessToken,
+              firstName: profile.first_name,
+              lastName: profile.last_name,
+              classTrack: profile.class_track ?? undefined,
+            },
+          });
+          if (rev.matched || rev.approved) {
+            const { data: fresh } = await db.from("profiles").select("*").eq("id", userId).maybeSingle();
+            if (fresh) profile = fresh as Profile;
+          }
         }
       } catch {
         // RPC is optional if offline
@@ -105,7 +119,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setIsAdmin(false);
     } else {
       try {
-        const acc = await loadAccount(s.user.id);
+        const acc = await loadAccount(s.user.id, s.access_token);
         setProfile(acc.profile);
         setIsAdmin(acc.isAdmin);
       } catch (error) {

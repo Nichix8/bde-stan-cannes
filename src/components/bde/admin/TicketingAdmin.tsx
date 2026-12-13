@@ -1,15 +1,17 @@
 import { isMinor } from "@/lib/minor";
 import { classLabel } from "@/lib/afterclass-flow";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import { AlertTriangle, Banknote, CheckCircle2, Mail, Search, Send, Upload, UserPlus } from "lucide-react";
+import { AlertTriangle, Banknote, CheckCircle2, Mail, RefreshCw, Search, Send, Upload, UserPlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { afterclassEndsAt } from "@/lib/afterclass";
+import { syncRosterFromSheet } from "@/lib/roster-sheet.functions";
 import { supabase } from "@/lib/supabase";
 import { isSameParisDay } from "@/lib/ticket-email-template";
 import {
@@ -133,8 +135,50 @@ const box = "rounded-2xl border border-border/80 bg-card p-5 shadow-2xs";
 
 export function EventsAdmin() {
   const qc = useQueryClient();
+  const syncSheet = useServerFn(syncRosterFromSheet);
+  const autoSyncedRef = useRef(false);
+  const [syncingSheet, setSyncingSheet] = useState(false);
   const { data: profiles } = useProfiles();
   const { data: roster = [] } = useAdminRoster();
+
+  useEffect(() => {
+    if (!supabase || autoSyncedRef.current) return;
+    autoSyncedRef.current = true;
+    void (async () => {
+      const { data: sess } = await supabase.auth.getSession();
+      const token = sess.session?.access_token;
+      if (!token) return;
+      try {
+        const r = await syncSheet({ data: { accessToken: token, onlyIfStale: true } });
+        if (r.ok && !r.skipped) {
+          void qc.invalidateQueries({ queryKey: ["admin_roster_list"] });
+          void qc.invalidateQueries({ queryKey: ["admin_profiles_map"] });
+          void qc.invalidateQueries({ queryKey: ["accounts"] });
+        }
+      } catch {
+        /* ignore background sync errors */
+      }
+    })();
+  }, [qc, syncSheet]);
+
+  async function manualSyncSheet() {
+    setSyncingSheet(true);
+    try {
+      const { data: sess } = await supabase.auth.getSession();
+      const token = sess.session?.access_token;
+      if (!token) return void toast.error("Reconnecte-toi pour synchroniser.");
+      const r = await syncSheet({ data: { accessToken: token } });
+      if (!r.ok) return void toast.error(r.error);
+      toast.success(
+        `Google Sheet synchronisé : ${r.total} élèves, ${r.adherents} adhérents, ${r.profilesMatched} compte(s) mis à jour.`,
+      );
+      void qc.invalidateQueries({ queryKey: ["admin_roster_list"] });
+      void qc.invalidateQueries({ queryKey: ["admin_profiles_map"] });
+      void qc.invalidateQueries({ queryKey: ["accounts"] });
+    } finally {
+      setSyncingSheet(false);
+    }
+  }
   const { data, isLoading } = useQuery({
     queryKey: ["admin_events"],
     queryFn: async () => {
@@ -217,9 +261,20 @@ export function EventsAdmin() {
             )
           ) : null}
         </div>
-        <Button asChild size="sm">
-          <Link to="/admin/scanner">Scanner</Link>
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={syncingSheet}
+            onClick={() => void manualSyncSheet()}
+          >
+            <RefreshCw className={`mr-1.5 size-3.5 ${syncingSheet ? "animate-spin" : ""}`} />
+            {syncingSheet ? "Synchro…" : "Sync Google Sheet"}
+          </Button>
+          <Button asChild size="sm">
+            <Link to="/admin/scanner">Scanner</Link>
+          </Button>
+        </div>
       </div>
 
       {isLoading ? <p className="text-sm text-muted-foreground">Chargement…</p> : null}
@@ -302,7 +357,7 @@ function AdherentsCsvImporter({
   const candidates = useMemo<MatchCandidate[]>(() => {
     const out: MatchCandidate[] = roster.map((r) => ({
       id: `roster:${r.id}`,
-      label: `${r.first_name} ${r.last_name} · ${r.class_track}`,
+      label: `${r.first_name} ${r.last_name} · ${classLabel(r.class_track)}`,
       firstName: r.first_name,
       lastName: r.last_name,
       classTrack: r.class_track,
@@ -1821,7 +1876,12 @@ function CashSalePanel({
   };
 
   const suggestions = useMemo(() => {
-    const q = lookup.trim().toLowerCase();
+    const fold = (s: string) =>
+      s
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase();
+    const q = fold(lookup.trim());
     if (q.length < 2) return [];
     const out: {
       key: string;
@@ -1838,9 +1898,11 @@ function CashSalePanel({
 
     if (profiles) {
       for (const p of profiles.values()) {
-        const hay = `${p.first_name ?? ""} ${p.last_name ?? ""} ${p.email ?? ""} ${p.class_track ?? ""}`.toLowerCase();
+        const hay = fold(
+          `${p.first_name ?? ""} ${p.last_name ?? ""} ${p.email ?? ""} ${p.class_track ?? ""} ${classLabel(p.class_track)}`,
+        );
         if (!hay.includes(q)) continue;
-        const k = `${(p.first_name ?? "").toLowerCase()}|${(p.last_name ?? "").toLowerCase()}`;
+        const k = `${fold(p.first_name ?? "")}|${fold(p.last_name ?? "")}`;
         seen.add(k);
         out.push({
           key: `p:${p.id}`,
@@ -1859,9 +1921,9 @@ function CashSalePanel({
 
     if (out.length < 10) {
       for (const r of roster) {
-        const hay = `${r.first_name} ${r.last_name} ${r.class_track}`.toLowerCase();
+        const hay = fold(`${r.first_name} ${r.last_name} ${r.class_track} ${classLabel(r.class_track)}`);
         if (!hay.includes(q)) continue;
-        const k = `${r.first_name.toLowerCase()}|${r.last_name.toLowerCase()}`;
+        const k = `${fold(r.first_name)}|${fold(r.last_name)}`;
         if (seen.has(k)) continue;
         out.push({
           key: `r:${r.id}`,

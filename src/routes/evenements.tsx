@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { ModuleShell } from "@/components/bde/ModuleShell";
 import { FinalResults } from "@/components/bde/olympiades/FinalResults";
@@ -9,6 +9,7 @@ import { useAuth } from "@/lib/auth";
 import { AFTERCLASS_BAL_MASQUE_META, afterclassEndsAt } from "@/lib/afterclass";
 import { supabase } from "@/lib/supabase";
 import { PreCheckoutDialog, type PreCheckoutTarget } from "@/components/bde/PreCheckoutDialog";
+import { refreshRosterIfStale } from "@/lib/roster-sheet.functions";
 import { ensureMyTicketConfirmationEmail } from "@/lib/ticket-email.functions";
 import {
   formatEventDate,
@@ -68,10 +69,22 @@ export function useEventsData() {
 }
 
 function EventsPage() {
-  const { session, profile, isAdherent, access } = useAuth();
+  const { session, profile, isAdherent, access, refresh } = useAuth();
   const qc = useQueryClient();
   const [busy, setBusy] = useState<string | null>(null);
   const [preCheckout, setPreCheckout] = useState<PreCheckoutTarget | null>(null);
+  const refreshedSheetRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!session || access !== "approved") return;
+    if (refreshedSheetRef.current === session.user.id) return;
+    refreshedSheetRef.current = session.user.id;
+    void refreshRosterIfStale({ data: { accessToken: session.access_token } })
+      .then((r) => {
+        if (r.ok && r.updated) void refresh();
+      })
+      .catch(() => {});
+  }, [session, access, refresh]);
   const { data, isLoading, error } = useEventsData();
   const { data: mine = [] } = useQuery<TicketRow[]>({
     queryKey: ["my_tickets", session?.user.id],

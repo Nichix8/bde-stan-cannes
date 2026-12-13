@@ -1,11 +1,11 @@
 import { createServerFn } from "@tanstack/react-start";
 import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
-import { EXTERNES_RANGE, parseExternesTab, parseRosterTab, ROSTER_CLASS_TABS, ROSTER_SHEET_ID, type RosterSheetRow } from "./roster-sheet";
+import { readRosterSheet } from "./roster-sheet.server";
 
-const GATEWAY_URL = "https://connector-gateway.lovable.dev/google_sheets/v4";
-const AUTO_SYNC_TTL_MS = 2 * 60 * 1000; // 2 minutes between automatic Sheet pulls
-const ADMIN_STALE_TTL_MS = 10 * 60 * 1000; // 10 minutes for background admin refresh
+const AUTO_SYNC_TTL_MS = 30 * 1000; // 30 seconds between automatic Sheet pulls
+const ADMIN_STALE_TTL_MS = 60 * 1000; // 1 minute for background admin refresh
+const FORCE_MIN_INTERVAL_MS = 5 * 1000; // 5-second burst guard on forced syncs
 
 let lastSheetSyncAt = 0;
 let inFlightSync: Promise<SheetSyncOutcome> | null = null;
@@ -25,35 +25,13 @@ const supabaseAnonKey = () =>
   (import.meta.env["VITE_SUPABASE_ANON_KEY"] as string | undefined) ??
   "sb_publishable_1QWe1HbCD4M3fiWnpEqQLw_t8B5nERq";
 
-async function fetchSheetRows(): Promise<{ ok: true; rows: RosterSheetRow[] } | { ok: false; error: string }> {
-  const lk = process.env["LOVABLE_API_KEY"];
-  const sk = process.env["GOOGLE_SHEETS_API_KEY"];
-  if (!lk || !sk) return { ok: false, error: "Google Sheet non connecté" };
-
-  const qs = ROSTER_CLASS_TABS.map((t) => `ranges=${t}!B2:G300`).join("&") + `&ranges=${EXTERNES_RANGE}!B2:F300`;
-  const res = await fetch(`${GATEWAY_URL}/spreadsheets/${ROSTER_SHEET_ID}/values:batchGet?${qs}`, {
-    headers: { Authorization: `Bearer ${lk}`, "X-Connection-Api-Key": sk },
-  });
-  if (!res.ok) {
-    const body = await res.text();
-    console.error(`Roster sheet read failed [${res.status}]: ${body}`);
-    return { ok: false, error: `Lecture du Sheet impossible (${res.status})` };
-  }
-  const json = (await res.json()) as { valueRanges?: { values?: string[][] }[] };
-  const rows: RosterSheetRow[] = [];
-  ROSTER_CLASS_TABS.forEach((tab, i) => rows.push(...parseRosterTab(tab, json.valueRanges?.[i]?.values ?? [])));
-  rows.push(...parseExternesTab(json.valueRanges?.[ROSTER_CLASS_TABS.length]?.values ?? []));
-  if (rows.length < 50) return { ok: false, error: `Seulement ${rows.length} élèves lus — synchro annulée` };
-  return { ok: true, rows };
-}
-
 /**
  * Pulls the latest Google Sheet into private.student_roster using the shared server secret,
- * deduplicating concurrent calls and honoring a TTL unless force=true.
+ * deduplicating concurrent calls and honoring a TTL (or short 5s burst guard when force=true).
  */
 async function syncSheetWithServerSecret(opts: { force?: boolean; ttlMs?: number } = {}): Promise<SheetSyncOutcome> {
-  const ttl = opts.ttlMs ?? AUTO_SYNC_TTL_MS;
-  if (!opts.force && Date.now() - lastSheetSyncAt < ttl) {
+  const minWait = opts.force ? FORCE_MIN_INTERVAL_MS : (opts.ttlMs ?? AUTO_SYNC_TTL_MS);
+  if (Date.now() - lastSheetSyncAt < minWait) {
     return { ok: true, read: 0, total: 0, adherents: 0, profilesMatched: 0, relinked: 0, skipped: true };
   }
   if (inFlightSync) return inFlightSync;
@@ -61,8 +39,8 @@ async function syncSheetWithServerSecret(opts: { force?: boolean; ttlMs?: number
   inFlightSync = (async (): Promise<SheetSyncOutcome> => {
     const secret = process.env["TICKET_PAYMENT_SECRET"]?.trim();
     if (!secret) return { ok: false, error: "Secret serveur non configuré" };
-    const fetched = await fetchSheetRows();
-    if (!fetched.ok) return fetched;
+    const fetched = await readRosterSheet();
+    if ("error" in fetched) return { ok: false, error: fetched.error };
 
     const db = createClient(supabaseUrl(), supabaseAnonKey(), {
       auth: { persistSession: false, autoRefreshToken: false },
@@ -89,7 +67,7 @@ async function syncSheetWithServerSecret(opts: { force?: boolean; ttlMs?: number
   return inFlightSync;
 }
 
-/** Admin-only: reads every class tab of the BDE Sheet and applies it to the roster + matching profiles. */
+/** Admin-only: reads every class tab + Non-Stan of the BDE Sheet and applies it to the roster + matching profiles. */
 export const syncRosterFromSheet = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) =>
     z.object({ accessToken: z.string().min(10), onlyIfStale: z.boolean().optional() }).parse(d),
@@ -116,8 +94,8 @@ export const syncRosterFromSheet = createServerFn({ method: "POST" })
     const { data: isAdmin } = await db.rpc("has_role", { _user_id: who.user.id, _role: "admin" } as never);
     if (isAdmin !== true) return { ok: false as const, error: "Réservé aux admins" };
 
-    const fetched = await fetchSheetRows();
-    if (!fetched.ok) return { ok: false as const, error: fetched.error };
+    const fetched = await readRosterSheet();
+    if ("error" in fetched) return { ok: false as const, error: fetched.error };
 
     const { data: result, error } = await db.rpc("admin_sync_roster", { _rows: fetched.rows } as never);
     if (error) return { ok: false as const, error: error.message };
@@ -131,6 +109,27 @@ export const syncRosterFromSheet = createServerFn({ method: "POST" })
       adherents: r.adherents,
       profilesMatched: r.profiles_matched,
       relinked: r.relinked ?? 0,
+    };
+  });
+
+/**
+ * Lightweight background refresh for any signed-in student (e.g., on /bal-masque or /evenements)
+ * so recent adhesion or Non-Stan updates on Google Sheets take effect within 1 minute automatically.
+ */
+export const refreshRosterIfStale = createServerFn({ method: "POST" })
+  .inputValidator((d: unknown) => z.object({ accessToken: z.string().min(10) }).parse(d))
+  .handler(async ({ data }) => {
+    const db = createClient(supabaseUrl(), supabaseAnonKey(), {
+      global: { headers: { Authorization: `Bearer ${data.accessToken}` } },
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+    const { data: who } = await db.auth.getUser(data.accessToken);
+    if (!who.user) return { ok: false as const, updated: false };
+    const syncRes = await syncSheetWithServerSecret({ force: false, ttlMs: ADMIN_STALE_TTL_MS });
+    if (!syncRes.ok) return { ok: false as const, updated: false };
+    return {
+      ok: true as const,
+      updated: !syncRes.skipped && (syncRes.profilesMatched > 0 || syncRes.relinked > 0),
     };
   });
 

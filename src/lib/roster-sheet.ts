@@ -11,16 +11,28 @@ export interface RosterSheetRow {
   age: string;
 }
 
-/** Keeps only numbered student rows; summary lines ("Total Students"…) have no number in column B. */
+const SUMMARY_OR_HEADER_RE = /^(total\b|non-?adh[eé]rents?\b|adhesion\b|adh[eé]sion\b|taux\b|nom\b|pr[eé]nom\b|num\.?$)/i;
+const PURE_NUMBER_OR_PCT_RE = /^\d+([.,]\d+)?%?$/;
+
+function isValidNameCell(v: string): boolean {
+  return Boolean(v) && !PURE_NUMBER_OR_PCT_RE.test(v) && !SUMMARY_OR_HEADER_RE.test(v);
+}
+
+/** Keeps numbered student rows, plus unnumbered rows that clearly contain a student's name (skipping headers & summaries). */
 export function parseRosterTab(classTrack: string, values: string[][]): RosterSheetRow[] {
   const out: RosterSheetRow[] = [];
   for (const r of values) {
     const [num, last, first, adh, age, gender] = r.map((c) => String(c ?? "").trim());
-    if (!num || !/^\d+$/.test(num) || !last || !first) continue;
+    const numbered = Boolean(num && /^\d+$/.test(num));
+    if (numbered) {
+      if (!last || !first) continue;
+    } else {
+      if (num || !isValidNameCell(last ?? "") || !isValidNameCell(first ?? "")) continue;
+    }
     out.push({
       class: classTrack,
-      last,
-      first,
+      last: last!,
+      first: first!,
       adherent: (adh ?? "").toLowerCase() === "oui",
       gender: gender === "F" ? "F" : "M",
       age: /^\d+$/.test(age ?? "") ? (age as string) : "",
@@ -35,16 +47,21 @@ export const EXTERNES_TAB = "Non-Stan";
 export const EXTERNES_RANGE = encodeURIComponent(`'${EXTERNES_TAB}'`);
 export const EXTERNAL_CLASS = "EXT";
 
-/** Guests are never adherents and have no class; the last name may be blank. */
+/** Guests are never adherents and have no class; the last name (or row number) may be blank. */
 export function parseExternesTab(values: string[][]): RosterSheetRow[] {
   const out: RosterSheetRow[] = [];
   for (const r of values) {
     const [num, last, first, age, gender] = r.map((c) => String(c ?? "").trim());
-    if (!num || !/^\d+$/.test(num) || !first) continue;
+    const numbered = Boolean(num && /^\d+$/.test(num));
+    if (numbered) {
+      if (!first) continue;
+    } else {
+      if (num || !isValidNameCell(first ?? "") || (last && SUMMARY_OR_HEADER_RE.test(last))) continue;
+    }
     out.push({
       class: EXTERNAL_CLASS,
       last: last ?? "",
-      first,
+      first: first!,
       adherent: false,
       gender: gender === "F" || gender === "M" ? gender : "",
       age: /^\d+$/.test(age ?? "") ? (age as string) : "",
