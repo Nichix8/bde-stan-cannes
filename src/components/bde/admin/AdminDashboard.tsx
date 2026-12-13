@@ -7,9 +7,9 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { MemberBadge } from "@/components/bde/ModuleShell";
 import { isBdeAdminMember } from "@/lib/bde-team";
 import { useAdminMetrics } from "@/hooks/use-bde-data";
-import { AFTERCLASS_BAL_MASQUE_EVENT_ID } from "@/lib/afterclass";
+
 import { rowsToCsv, rowsToXlsx, type ExportRow } from "@/lib/admin-exports";
-import { mockHoodieOrders, type HoodieOrder } from "@/lib/bde-modules-mock";
+import { type HoodieOrder } from "@/lib/bde-modules-mock";
 import { supabase } from "@/lib/supabase";
 
 const fmtEur = (cents: number) =>
@@ -38,10 +38,12 @@ export function AdminDashboard() {
   const { data } = useAdminMetrics();
   const rev = data?.revenue;
   const byEvent = rev?.by_event ?? [];
+  const chronological = [...byEvent].sort(
+    (a, b) => Date.parse(a.starts_at) - Date.parse(b.starts_at),
+  );
   const currentEvent =
-    byEvent.find((e) => e.event_id === AFTERCLASS_BAL_MASQUE_EVENT_ID) ??
-    byEvent.find((e) => new Date(e.starts_at) >= new Date()) ??
-    byEvent[0];
+    chronological.find((e) => Date.parse(e.starts_at) > Date.now() - 6 * 3600000) ??
+    chronological.at(-1);
   const cards = [
     {
       label: "Fonds Récoltés",
@@ -160,7 +162,7 @@ export function AdminDashboard() {
   );
 }
 
-export function ExportManager({ orders = mockHoodieOrders }: { orders?: HoodieOrder[] }) {
+export function ExportManager() {
   const [activeTab, setActiveTab] = useState<"adherents" | "submissions" | "orders">("adherents");
 
   const { data: profiles = [] } = useQuery({
@@ -189,6 +191,32 @@ export function ExportManager({ orders = mockHoodieOrders }: { orders?: HoodieOr
     },
   });
 
+  const {
+    data: shopOrders = [],
+    isError: ordersError,
+    isLoading: ordersLoading,
+  } = useQuery({
+    queryKey: ["export_hoodie_orders"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("hoodie_orders")
+        .select("id,user_id,size,color,nickname,status,hoodie_products(name,price_cents)")
+        .neq("status", "cancelled")
+        .order("created_at", { ascending: false });
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
+  const orders = shopOrders.map((order) => {
+    const p = profiles.find((profile: { id: string }) => profile.id === order.user_id);
+    return {
+      ...order,
+      name: [p?.first_name, p?.last_name].filter(Boolean).join(" ") || "—",
+      track: p?.class_track ?? "—",
+      member: p?.adhesion_status === true,
+      price: order.hoodie_products ? order.hoodie_products.price_cents / 100 : null,
+    };
+  });
   const handleExportProfiles = (format: "csv" | "xlsx") => {
     const rows = profiles.map((p: any) => ({
       Prénom: p.first_name || "",
@@ -243,7 +271,17 @@ export function ExportManager({ orders = mockHoodieOrders }: { orders?: HoodieOr
   };
 
   const handleExportOrders = (format: "csv" | "xlsx") => {
-    const rows = hoodieOrdersToRows(orders);
+    const rows = orders.map((o) => ({
+      Nom: o.name,
+      Filière: o.track,
+      Adhérent: o.member ? "Oui" : "Non",
+      Article: o.hoodie_products?.name ?? "",
+      Taille: o.size,
+      Couleur: o.color,
+      Surnom: o.nickname,
+      Statut: o.status,
+      "Prix (€)": o.price,
+    }));
     if (format === "csv") {
       download(rowsToCsv(rows), "text/csv;charset=utf-8", "commande-pulls.csv");
     } else {
@@ -267,7 +305,7 @@ export function ExportManager({ orders = mockHoodieOrders }: { orders?: HoodieOr
           </p>
         </div>
         <Tabs value={activeTab} onValueChange={(v: any) => setActiveTab(v)}>
-          <TabsList>
+          <TabsList className="flex flex-wrap h-auto">
             <TabsTrigger value="adherents">Adhérents ({profiles.length})</TabsTrigger>
             <TabsTrigger value="submissions">Formulaires ({formSubs.length})</TabsTrigger>
             <TabsTrigger value="orders">Commandes ({orders.length})</TabsTrigger>
@@ -277,7 +315,7 @@ export function ExportManager({ orders = mockHoodieOrders }: { orders?: HoodieOr
 
       {activeTab === "adherents" && (
         <div>
-          <div className="flex items-center justify-between border-b border-border/60 bg-muted/30 px-5 py-3">
+          <div className="flex flex-wrap gap-3 items-center justify-between border-b border-border/60 bg-muted/30 px-5 py-3">
             <span className="text-xs text-muted-foreground">{profiles.length} élèves inscrits enregistrés</span>
             <div className="flex gap-2">
               <Button size="sm" variant="outline" onClick={() => handleExportProfiles("csv")}>
@@ -327,7 +365,7 @@ export function ExportManager({ orders = mockHoodieOrders }: { orders?: HoodieOr
 
       {activeTab === "submissions" && (
         <div>
-          <div className="flex items-center justify-between border-b border-border/60 bg-muted/30 px-5 py-3">
+          <div className="flex flex-wrap gap-3 items-center justify-between border-b border-border/60 bg-muted/30 px-5 py-3">
             <span className="text-xs text-muted-foreground">{formSubs.length} réponse(s) reçue(s)</span>
             <div className="flex gap-2">
               <Button size="sm" variant="outline" disabled={!formSubs.length} onClick={() => handleExportSubmissions("csv")}>
@@ -354,9 +392,7 @@ export function ExportManager({ orders = mockHoodieOrders }: { orders?: HoodieOr
                     <TableCell className="text-xs text-muted-foreground">
                       {new Date(s.created_at).toLocaleString("fr-FR")}
                     </TableCell>
-                    <TableCell className="text-xs font-mono">
-                      {JSON.stringify(s.answers)}
-                    </TableCell>
+                    <TableCell className="text-xs font-mono">{JSON.stringify(s.answers)}</TableCell>
                   </TableRow>
                 ))
               ) : (
@@ -373,13 +409,24 @@ export function ExportManager({ orders = mockHoodieOrders }: { orders?: HoodieOr
 
       {activeTab === "orders" && (
         <div>
-          <div className="flex items-center justify-between border-b border-border/60 bg-muted/30 px-5 py-3">
-            <span className="text-xs text-muted-foreground">{orders.length} commande(s)</span>
+          <div className="flex flex-wrap gap-3 items-center justify-between border-b border-border/60 bg-muted/30 px-5 py-3">
+            <span className="text-xs text-muted-foreground">
+              Boutique · {orders.length} commande(s). Pour les pulls de promo, ouvre Formulaires.
+            </span>
             <div className="flex gap-2">
-              <Button size="sm" variant="outline" onClick={() => handleExportOrders("csv")}>
+              <Button
+                disabled={!orders.length}
+                size="sm"
+                variant="outline"
+                onClick={() => handleExportOrders("csv")}
+              >
                 <Download className="size-3.5" /> CSV
               </Button>
-              <Button size="sm" onClick={() => handleExportOrders("xlsx")}>
+              <Button
+                disabled={!orders.length}
+                size="sm"
+                onClick={() => handleExportOrders("xlsx")}
+              >
                 <Download className="size-3.5" /> Excel (.xlsx)
               </Button>
             </div>
@@ -396,20 +443,26 @@ export function ExportManager({ orders = mockHoodieOrders }: { orders?: HoodieOr
             <TableBody>
               {orders.length ? (
                 orders.map((o) => (
-                  <TableRow key={o.name}>
+                  <TableRow key={o.id}>
                     <TableCell className="font-medium">
                       <span className="mr-2">{o.name}</span>
                       <MemberBadge member={o.member} />
                     </TableCell>
                     <TableCell>{o.track}</TableCell>
                     <TableCell>{o.size}</TableCell>
-                    <TableCell className="text-right">{o.price} €</TableCell>
+                    <TableCell className="text-right">
+                      {o.price == null ? "—" : o.price + " €"}
+                    </TableCell>
                   </TableRow>
                 ))
               ) : (
                 <TableRow>
                   <TableCell colSpan={4} className="py-6 text-center text-muted-foreground">
-                    Aucune commande enregistrée.
+                    {ordersError
+                      ? "Commandes indisponibles."
+                      : ordersLoading
+                        ? "Chargement…"
+                        : "Aucune commande enregistrée."}
                   </TableCell>
                 </TableRow>
               )}

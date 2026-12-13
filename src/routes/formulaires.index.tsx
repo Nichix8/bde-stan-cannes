@@ -7,8 +7,8 @@ export const PUBLIC_FORM_CATALOG = [
     slug: "pull-promo",
     formId: "pull-promo-2026",
     title: "Pull de promo",
-    subtitle: "Classe, nom, taille, mot au dos et couleur. Une minute, sans compte.",
-    badge: "Ouvert · Sans login",
+    subtitle: "Choisis ta taille et le mot au dos de ton pull.",
+    badge: "Sans compte",
   },
 ] as const;
 
@@ -27,15 +27,17 @@ export const Route = createFileRoute("/formulaires/")({
 });
 
 function FormulairesIndexPage() {
-  const copyLink = (slug: string) => {
+  const copyLink = async (slug: string) => {
     const url =
       typeof window !== "undefined"
         ? `${window.location.origin}/formulaires/${slug}`
         : `/formulaires/${slug}`;
-    if (typeof navigator !== "undefined" && navigator.clipboard) {
-      void navigator.clipboard.writeText(url);
+    try {
+      await navigator.clipboard.writeText(url);
+      toast.success("Lien copié.");
+    } catch {
+      window.prompt("Copie le lien du formulaire", url);
     }
-    toast.success(`Lien copié : ${url}`);
   };
 
   return (

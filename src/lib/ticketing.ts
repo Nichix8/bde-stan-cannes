@@ -1,5 +1,3 @@
-import * as XLSX from "xlsx";
-
 export type EventRow = {
   id: string;
   title: string;
@@ -21,6 +19,10 @@ export type TierRow = {
   position: number;
   eligibility?: TierEligibility;
 };
+/** The bureau creates complimentary invitations separately from self-service bookings. */
+export function publicTier(tier: TierRow) {
+  return !(tier.price_cents === 0 && /^invitation\s+bureau\s+bde$/i.test(tier.name.trim()));
+}
 export type TicketStatus = "reserved" | "paid" | "used" | "cancelled";
 export type PaymentMethod = "online" | "cash" | "free";
 export type TicketRow = {
@@ -163,6 +165,7 @@ export function ticketError(message: string) {
 
 /** Lit un xlsx/csv et renvoie les emails trouvés dans une colonne « email »/« mail ». */
 export async function readPaidEmails(file: File): Promise<Set<string>> {
+  const XLSX = await import("xlsx");
   const wb = XLSX.read(await file.arrayBuffer());
   const out = new Set<string>();
   for (const name of wb.SheetNames) {

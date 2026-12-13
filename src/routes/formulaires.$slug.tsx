@@ -44,8 +44,19 @@ function DirectFormPage() {
   return (
     <div className="min-h-screen bg-background">
       <SiteHeader />
-      <main className="mx-auto max-w-2xl px-5 pb-24 pt-12 sm:pt-16">
-        {isPull ? <PullPromoForm /> : isOlympiades ? (
+      <main
+        className={isPull ? "wrap split-page login" : "mx-auto max-w-2xl px-5 pb-24 pt-12 sm:pt-16"}
+      >
+        {isPull ? (
+          <>
+            <div className="bill-art">
+              <img src="/campagne/promo.webp" alt="Illustration du pull de promo" />
+            </div>
+            <div className="module-body">
+              <PullPromoForm />
+            </div>
+          </>
+        ) : isOlympiades ? (
           <div className="space-y-6 py-10">
             <h1 className="font-heading text-4xl sm:text-5xl">Les Olympiades 2A sont terminées</h1>
             <p className="text-lg text-muted-foreground">Ce formulaire est fermé. Merci à toutes les équipes et aux bénévoles !</p>

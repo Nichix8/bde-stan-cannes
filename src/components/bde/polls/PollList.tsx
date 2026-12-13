@@ -7,7 +7,7 @@ import { supabase } from "@/lib/supabase";
 import { PollCard } from "./PollCard";
 
 export function PollList({ limit, openOnly = false, emptyText }: { limit?: number; openOnly?: boolean; emptyText?: string }) {
-  const { data, isLoading } = usePolls();
+  const { data, isLoading, isError, refetch } = usePolls();
   const { access, session, isAdmin } = useAuth();
   const qc = useQueryClient();
   const userId = session?.user.id;
@@ -25,6 +25,15 @@ export function PollList({ limit, openOnly = false, emptyText }: { limit?: numbe
     qc.invalidateQueries({ queryKey: ["my_votes"] });
     qc.invalidateQueries({ queryKey: ["admin_votes"] });
   };
+  if (isError)
+    return (
+      <p>
+        Votes indisponibles.{" "}
+        <button className="underline" onClick={() => void refetch()}>
+          Réessayer
+        </button>
+      </p>
+    );
   if (isLoading) return <Skeleton className="h-48 w-full" />;
   const polls = (data ?? []).filter((p) => !openOnly || !p.isClosed).slice(0, limit);
   if (!polls.length)

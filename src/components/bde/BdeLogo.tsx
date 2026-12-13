@@ -19,10 +19,21 @@ export function BdeLogo({
   variant = "horizontal",
   className = "",
 }: {
-  variant?: BdeLogoVariant;
+  variant?: BdeLogoVariant | "riviera";
   className?: string;
 }) {
   const [useFallback, setUseFallback] = useState(false);
+
+  if (variant === "riviera") {
+    return (
+      <span className="wordmark" role="img" aria-label="BDE Stan Cannes">
+        <img src="/soleil.svg" width="46" height="46" alt="" />
+        <span>
+          BDE STAN<small>CANNES</small>
+        </span>
+      </span>
+    );
+  }
 
   // In Lovable's cloud environment, assetPointers[variant].url (/__l5e/...) is served by the proxy.
   // In standard Vite dev/build/production deployments, the static files in /public guarantee

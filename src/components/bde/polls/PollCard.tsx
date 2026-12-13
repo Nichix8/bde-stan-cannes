@@ -132,7 +132,11 @@ export function PollCard({
           <div className="mt-4 flex items-center justify-end gap-3">
             {blocked ? (
               access === "anonymous" ? (
-                <Button asChild variant="outline"><Link to="/connexion">{blocked}</Link></Button>
+                  <Button asChild variant="outline">
+                    <Link to="/connexion" search={{ redirect: "/votes" }}>
+                      {blocked}
+                    </Link>
+                  </Button>
               ) : (
                 <span className="text-sm text-muted-foreground">{blocked}</span>
               )

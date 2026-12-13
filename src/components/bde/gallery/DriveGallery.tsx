@@ -1,9 +1,9 @@
 import { useState } from "react";
-import { ChevronLeft, ChevronRight, Download, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, Download, X, ArrowUpRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
-import { mockGallery, type GalleryImage } from "@/lib/bde-modules-mock";
+import { type GalleryImage } from "@/lib/bde-modules-mock";
 
 function GalleryTile({ image, onOpen }: { image: GalleryImage; onOpen: () => void }) {
   const [loaded, setLoaded] = useState(false);
@@ -41,14 +41,40 @@ export function ImageLightbox({
     <Dialog open={!!image} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-w-5xl rounded-2xl border-none bg-primary p-2 text-primary-foreground [&>button]:hidden">
         <DialogTitle className="sr-only">{image?.description ?? "Photo"}</DialogTitle>
-        {image ? <img src={image.url} alt={image.description} className="max-h-[80vh] w-full rounded-xl object-contain" /> : null}
+        {image ? (
+          <img
+            src={image.url}
+            alt={image.description}
+            className="max-h-[80vh] w-full rounded-xl object-contain"
+          />
+        ) : null}
         <div className="flex items-center justify-between gap-2 p-2">
           <p className="text-sm">{image?.description}</p>
           <div className="flex gap-1">
-            <Button variant="ghost" size="icon" aria-label="Précédente" onClick={() => onIndexChange(((index ?? 0) - 1 + images.length) % images.length)}><ChevronLeft /></Button>
-            <Button variant="ghost" size="icon" aria-label="Suivante" onClick={() => onIndexChange(((index ?? 0) + 1) % images.length)}><ChevronRight /></Button>
-            <Button asChild variant="ghost" size="icon" aria-label="Télécharger"><a href={image?.url} download><Download /></a></Button>
-            <Button variant="ghost" size="icon" aria-label="Fermer" onClick={onClose}><X /></Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label="Précédente"
+              onClick={() => onIndexChange(((index ?? 0) - 1 + images.length) % images.length)}
+            >
+              <ChevronLeft />
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label="Suivante"
+              onClick={() => onIndexChange(((index ?? 0) + 1) % images.length)}
+            >
+              <ChevronRight />
+            </Button>
+            <Button asChild variant="ghost" size="icon" aria-label="Télécharger">
+              <a href={image?.url} download>
+                <Download />
+              </a>
+            </Button>
+            <Button variant="ghost" size="icon" aria-label="Fermer" onClick={onClose}>
+              <X />
+            </Button>
           </div>
         </div>
       </DialogContent>
@@ -64,28 +90,26 @@ export function DriveGallery({ images = [] }: { images?: GalleryImage[] }) {
 
   if (!images.length) {
     return (
-      <div className="overflow-hidden rounded-2xl border border-border/80 bg-card shadow-2xs">
-        <div className="flex items-center justify-between border-b border-border/80 bg-muted/40 px-5 py-3 text-sm">
-          <div className="flex items-center gap-2">
-            <span className="size-2 rounded-full bg-emerald-500" />
-            <span className="text-sm text-muted-foreground">
-              Dossier Google Drive officiel du BDE
-            </span>
+      <div className="flex flex-col gap-4">
+        <a className="album-link archive" href={DRIVE_FOLDER_URL} target="_blank" rel="noreferrer">
+          <div>
+            <p className="eyeline mb-3">Google Drive</p>
+            <h2 className="section-title">Les archives</h2>
+            <p className="mt-4 flex items-center gap-2 font-bold">
+              Ouvrir le dossier <ArrowUpRight size={18} />
+            </p>
           </div>
-          <a
-            className="text-xs font-semibold underline underline-offset-4 hover:text-foreground"
-            href={DRIVE_FOLDER_URL}
-            target="_blank"
-            rel="noreferrer"
-          >
-            Ouvrir dans Drive ↗
-          </a>
-        </div>
-        <iframe
-          title="Photos et archives du BDE"
-          src={`https://drive.google.com/embeddedfolderview?id=${DRIVE_FOLDER_ID}#grid`}
-          className="h-[60vh] w-full bg-background"
-        />
+          <img src="/soleil.svg" alt="" />
+        </a>
+        <details>
+          <summary className="cursor-pointer py-3 font-bold">Parcourir les archives ici</summary>
+          <iframe
+            loading="lazy"
+            title="Photos et archives du BDE"
+            src={`https://drive.google.com/embeddedfolderview?id=${DRIVE_FOLDER_ID}#grid`}
+            className="h-[52vh] w-full rounded-xl border bg-white"
+          />
+        </details>
       </div>
     );
   }
@@ -106,4 +130,3 @@ export function DriveGallery({ images = [] }: { images?: GalleryImage[] }) {
     </div>
   );
 }
-

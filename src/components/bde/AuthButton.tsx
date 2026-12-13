@@ -1,54 +1,69 @@
 import { Link, useNavigate, useRouter } from "@tanstack/react-router";
-import { LogOut } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { LogOut, UserRound } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { signOut } from "@/lib/supabase";
-
-const DIRECT_PURCHASE_PATHS = ["/bal-masque", "/afterclass"];
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuTrigger,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+} from "@/components/ui/dropdown-menu";
+import { toast } from "sonner";
 
 export function AuthButton() {
   const { session, profile, isAdherent, isBdeMember, loading } = useAuth();
   const navigate = useNavigate();
   const router = useRouter({ warn: false });
-  const pathname =
-    router?.state?.location?.pathname ??
-    (typeof window !== "undefined" ? window.location.pathname : "/");
-  if (loading) return null;
+  const pathname = router?.state?.location?.pathname ?? "/";
+  const direct = pathname === "/bal-masque" || pathname === "/afterclass";
   if (!session) {
-    if (DIRECT_PURCHASE_PATHS.includes(pathname)) return null;
-    const redirect =
-      pathname && pathname !== "/" && !pathname.startsWith("/connexion") ? pathname : undefined;
+    if (direct || pathname === "/connexion") return null;
+    const redirect = pathname === "/" || pathname.startsWith("/billet/") ? undefined : pathname;
     return (
-      <Button asChild variant="outline" size="sm">
-        <Link to="/connexion" search={redirect ? { redirect } : {}}>
-          Se connecter
-        </Link>
-      </Button>
+      <Link
+        className="account-link"
+        to="/connexion"
+        search={redirect ? { redirect } : {}}
+        aria-label="Connexion"
+      >
+        <UserRound size={17} />
+        <span className="hidden sm:block">Connexion</span>
+      </Link>
     );
   }
-  const name = profile?.first_name || session.user.email;
   return (
-    <div className="flex items-center gap-2 text-sm">
-      <Link to="/billets" className="text-muted-foreground hover:text-foreground">Mes billets</Link>
-      <span className="hidden text-muted-foreground sm:inline">{name}</span>
-      {isAdherent ? (
-        <span className="hidden rounded border border-primary/30 bg-primary/10 px-1.5 py-0.5 text-[11px] font-medium text-primary sm:inline-block">
-          {isBdeMember ? "Membre BDE" : "Adhérent"}
+    <DropdownMenu>
+      <DropdownMenuTrigger className="account-link" aria-label="Mon compte" disabled={loading}>
+        <UserRound size={17} />
+        <span className="hidden max-w-24 truncate sm:block">
+          {profile?.first_name || "Mon compte"}
         </span>
-      ) : null}
-      <Button
-        variant="ghost"
-        size="icon"
-        aria-label="Déconnexion"
-        onClick={async () => {
-          await signOut();
-          if (!DIRECT_PURCHASE_PATHS.includes(pathname)) {
-            navigate({ to: "/connexion", replace: true });
-          }
-        }}
-      >
-        <LogOut />
-      </Button>
-    </div>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="max-w-[90vw]">
+        <DropdownMenuLabel className="break-words">
+          {profile?.first_name || session.user.email}
+          {isAdherent && (
+            <div className="text-xs font-normal">{isBdeMember ? "Membre BDE" : "Adhérent"}</div>
+          )}
+        </DropdownMenuLabel>
+        <DropdownMenuItem asChild>
+          <Link to="/billets">Mes billets</Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem
+          onSelect={async () => {
+            try {
+              await signOut();
+              if (!direct) await navigate({ to: "/connexion", replace: true });
+            } catch {
+              toast.error("Déconnexion impossible. Réessaie.");
+            }
+          }}
+        >
+          <LogOut className="size-4" />
+          Déconnexion
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }

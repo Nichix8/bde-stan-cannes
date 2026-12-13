@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { ModuleShell } from "@/components/bde/ModuleShell";
 import { DriveGallery } from "@/components/bde/gallery/DriveGallery";
-import { mockGallery } from "@/lib/bde-modules-mock";
+import { ArrowUpRight } from "lucide-react";
 import { EXTERNAL_ALBUMS } from "@/lib/gallery-albums";
 
 export const Route = createFileRoute("/galerie")({
@@ -17,24 +17,28 @@ export const Route = createFileRoute("/galerie")({
     ],
   }),
   component: () => (
-    <ModuleShell title="Galerie" intro="Les photos du BDE, directement depuis le Drive du BDE.">
-      <section aria-labelledby="albums" className="mb-16">
-        <h2 id="albums" className="font-heading text-2xl sm:text-3xl">Albums</h2>
-        <ul className="mt-6 divide-y divide-border border-y border-border">
-          {EXTERNAL_ALBUMS.map((a) => (
-            <li key={a.url}>
-              <a href={a.url} target="_blank" rel="noopener noreferrer" className="group flex items-baseline justify-between gap-6 py-5">
-                <span>
-                  <span className="block font-heading text-xl group-hover:underline">{a.title}</span>
-                  <span className="text-sm text-muted-foreground">{a.date}</span>
-                </span>
-                <span className="shrink-0 text-sm text-muted-foreground">Voir sur {a.source} →</span>
-              </a>
-            </li>
-          ))}
-        </ul>
+    <ModuleShell title="Galerie">
+      <section className="grid gap-5 sm:grid-cols-2" aria-label="Albums du BDE">
+        {EXTERNAL_ALBUMS.map((a) => (
+          <a
+            href={a.url}
+            key={a.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="album-link"
+          >
+            <img src="/campagne/after.webp" alt="" width={960} height={640} />
+            <div>
+              <p className="eyeline mb-3">{a.date}</p>
+              <h2 className="section-title">{a.title}</h2>
+              <p className="mt-4 flex items-center gap-2 font-bold">
+                Voir sur {a.source} <ArrowUpRight size={18} />
+              </p>
+            </div>
+          </a>
+        ))}
+        <DriveGallery />
       </section>
-      <DriveGallery images={mockGallery} />
     </ModuleShell>
   ),
 });

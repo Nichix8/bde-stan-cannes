@@ -1,3 +1,4 @@
+import { EventPoster } from "./EventPoster";
 import { isMinor } from "@/lib/minor";
 import { classLabel } from "@/lib/afterclass-flow";
 import { useMemo, useState } from "react";
@@ -174,7 +175,7 @@ export function EventsAdmin() {
     void qc.invalidateQueries({ queryKey: ["admin_metrics"] });
     void qc.invalidateQueries({ queryKey: ["admin_email_status"] });
     void qc.invalidateQueries({ queryKey: ["events"] });
-    void qc.invalidateQueries({ queryKey: ["home_afterclass_event"] });
+    void qc.invalidateQueries({ queryKey: ["afterclass_direct_bal_masque"] });
     void qc.invalidateQueries({ queryKey: ["admin_profiles_map"] });
     void qc.invalidateQueries({ queryKey: ["admin_roster_list"] });
   };
@@ -926,6 +927,9 @@ function EventBlock({
             <Send className="mr-1.5 size-3.5" />
             Envoyer invitation
           </Button>
+          {event.published && !event.test_only && Date.parse(event.starts_at) > Date.now() && (
+            <EventPoster event={event} />
+          )}
           <Button size="sm" variant="outline" onClick={() => setEditingEvent((v) => !v)}>
             Modifier
           </Button>

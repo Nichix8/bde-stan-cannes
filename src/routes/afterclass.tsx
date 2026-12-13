@@ -6,17 +6,15 @@ export const Route = createFileRoute("/afterclass")({
   ssr: false,
   head: () => ({
     meta: [
-      { title: "Billet After-Class #2 — Bal Masqué · BDE Stan Cannes" },
+      { title: "Billet After-Class · BDE Stan Cannes" },
       {
         name: "description",
-        content:
-          "Achète directement ton billet nominatif QR pour l'After-Class #2 — Bal Masqué du jeudi 17 décembre (Naya Club Cannes).",
+        content: "Achète directement ton billet nominatif QR pour la prochaine After-Class.",
       },
-      { property: "og:title", content: "Billet After-Class #2 — Bal Masqué · BDE Stan Cannes" },
+      { property: "og:title", content: "Billet After-Class · BDE Stan Cannes" },
       {
         property: "og:description",
-        content:
-          "Billetterie directe After-Class #2 — Bal Masqué (17 décembre · Naya Club Cannes). Adhérent 13 € · Non-adhérent 23 €.",
+        content: "Ta place pour la prochaine soirée du BDE.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

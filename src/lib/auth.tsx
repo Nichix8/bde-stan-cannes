@@ -18,7 +18,10 @@ export type Profile = {
 export type VoteAccess = "anonymous" | "pending" | "rejected" | "approved";
 
 /** Règle : seul un compte connecté ET validé par le BDE peut voter. */
-export function voteAccess(signedIn: boolean, status: AccountStatus | null | undefined): VoteAccess {
+export function voteAccess(
+  signedIn: boolean,
+  status: AccountStatus | null | undefined,
+): VoteAccess {
   if (!signedIn) return "anonymous";
   if (status === "approved") return "approved";
   if (status === "rejected") return "rejected";
@@ -48,23 +51,19 @@ const AuthContext = createContext<AuthState>({
 });
 
 async function loadAccount(userId: string) {
-  const db = supabase as any;
-  const [{ data: rawProfile, error: profileError }, { data: admin, error: roleError }] = await Promise.all([
-    db.from("profiles").select("*").eq("id", userId).maybeSingle(),
-    db.rpc("has_role", { _user_id: userId, _role: "admin" }),
-  ]);
+  const db = supabase;
+  const [{ data: rawProfile, error: profileError }, { data: admin, error: roleError }] =
+    await Promise.all([
+      db.from("profiles").select("*").eq("id", userId).maybeSingle(),
+      db.rpc("has_role", { _user_id: userId, _role: "admin" }),
+    ]);
   if (profileError) throw profileError;
   if (roleError) throw roleError;
 
   let profile = (rawProfile as Profile | null) ?? null;
-  let isAdmin = admin === true;
+  const isAdmin = admin === true;
 
   if (profile) {
-    const isBureau = isBdeAdminMember(profile.first_name, profile.last_name);
-    if (isBureau) {
-      isAdmin = true;
-    }
-
     // Always let the server-side Sheet roster (private.student_roster) decide approval & adhesion.
     // Never grant adherent status from a stale client-side list.
     if (profile.status === "pending" && profile.first_name && profile.last_name) {
@@ -75,18 +74,17 @@ async function loadAccount(userId: string) {
           _class_track: profile.class_track ?? null,
         });
         if (claim?.matched) {
-          const { data: fresh } = await db.from("profiles").select("*").eq("id", userId).maybeSingle();
+          const { data: fresh } = await db
+            .from("profiles")
+            .select("*")
+            .eq("id", userId)
+            .maybeSingle();
           if (fresh) profile = fresh as Profile;
         }
       } catch {
         // RPC is optional if offline
       }
     }
-
-    profile = {
-      ...profile,
-      adhesion_status: Boolean(profile.adhesion_status || isBureau),
-    };
   }
 
   return { profile, isAdmin };
@@ -131,8 +129,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     session,
     profile,
     isAdmin,
-    isAdherent: Boolean(profile?.adhesion_status) || isBdeAdminMember(profile?.first_name, profile?.last_name),
-    isBdeMember: isBdeAdminMember(profile?.first_name, profile?.last_name),
+    isAdherent: Boolean(profile?.adhesion_status),
+    isBdeMember: isAdmin && isBdeAdminMember(profile?.first_name, profile?.last_name),
     access: voteAccess(!!session, profile?.status),
     refresh: () => sync(session),
   };

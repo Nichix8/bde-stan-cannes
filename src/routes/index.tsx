@@ -1,378 +1,234 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useMemo, useState } from "react";
-import { ArrowRight } from "lucide-react";
-import { toast } from "sonner";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Button } from "@/components/ui/button";
-import { SiteFooter, SiteHeader } from "@/components/bde/SiteHeader";
-import { PollList } from "@/components/bde/polls/PollList";
-import { useWellbeing } from "@/hooks/use-bde-data";
-import { useAuth } from "@/lib/auth";
+import { useState, useEffect } from "react";
 import {
-  AFTERCLASS_BAL_MASQUE_META,
-  computeCountdown,
-  downloadAfterclassIcs,
-  type CountdownParts,
-} from "@/lib/afterclass";
+  ArrowDownRight,
+  ArrowUpRight,
+  CalendarDays,
+  Clock3,
+  Ticket,
+  ArrowRight,
+} from "lucide-react";
+import { SiteFooter, SiteHeader } from "@/components/bde/SiteHeader";
+import { EventTools, Programme, Venue } from "@/components/bde/Programme";
+import { PollList } from "@/components/bde/polls/PollList";
+import { useProgramme } from "@/hooks/use-programme";
+import {
+  campaign,
+  eventArtwork,
+  eventTime,
+  highlights,
+  parisDate,
+  type AgendaItem,
+} from "@/lib/programme";
+import { computeCountdown, type CountdownParts } from "@/lib/afterclass";
+import { useAuth } from "@/lib/auth";
+import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabase";
-import { formatEventDate, type EventRow } from "@/lib/ticketing";
+import { WeeklyMood } from "@/components/bde/WeeklyMood";
 
 export const Route = createFileRoute("/")({
   staticData: { sitemap: true },
   head: () => ({
     meta: [
-      { title: "BDE Stan Cannes · After-Class Bal Masqué, Billetterie & Vie Étudiante" },
+      { title: "BDE Stan Cannes · Événements, billets et vie étudiante" },
       {
         name: "description",
         content:
-          "Espace officiel des étudiants de Stanislas Cannes : After-Class du 17 décembre (Bal Masqué), billets QR, votes et ressources.",
+          "Le BDE de Stanislas Cannes. Retrouve les soirées, tes billets, les photos, les votes et le programme de ta promo.",
       },
-      {
-        property: "og:title",
-        content: "BDE Stan Cannes · After-Class Bal Masqué (17 décembre)",
-      },
-      {
-        property: "og:description",
-        content:
-          "Réserve ta place et récupère ton billet QR pour l'After-Class Bal Masqué du 17 décembre.",
-      },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: BdeHome,
 });
 
-function useUpcomingAfterclass() {
-  return useQuery<EventRow | null>({
-    queryKey: ["home_afterclass_event"],
-    queryFn: async () => {
-      if (!supabase) return null;
-      const { data, error } = await (supabase as any)
-        .from("events")
-        .select("*")
-        .eq("published", true)
-        .eq("test_only", false)
-        .gte("starts_at", new Date(Date.now() - 6 * 3600 * 1000).toISOString())
-        .order("starts_at", { ascending: true })
-        .limit(1);
-      if (error || !data?.length) return null;
-      return data[0] as EventRow;
-    },
-    staleTime: 30_000,
-  });
-}
-
-function AfterclassCountdown({ targetIso }: { targetIso: string }) {
-  const [parts, setParts] = useState<CountdownParts | null>(null);
-
+function Countdown({ start }: { start: string }) {
+  const [parts, setParts] = useState<CountdownParts>();
   useEffect(() => {
-    const update = () => setParts(computeCountdown(targetIso));
-    update();
-    const id = window.setInterval(update, 1000);
-    return () => window.clearInterval(id);
-  }, [targetIso]);
-
-  if (parts?.isLive) {
-    return (
-      <div className="inline-flex items-center gap-2 rounded-2xl border border-primary/30 bg-primary/10 px-4 py-3 text-sm font-semibold text-primary">
-        <span className="size-2 animate-pulse rounded-full bg-primary" />
-        Ce soir · Présente ton billet QR à l'entrée
-      </div>
-    );
-  }
-
-  const units = [
-    { label: "Jours", value: parts ? String(parts.days).padStart(2, "0") : "--" },
-    { label: "Heures", value: parts ? String(parts.hours).padStart(2, "0") : "--" },
-    { label: "Minutes", value: parts ? String(parts.minutes).padStart(2, "0") : "--" },
-    { label: "Secondes", value: parts ? String(parts.seconds).padStart(2, "0") : "--" },
-  ];
-
+    const tick = () => setParts(computeCountdown(start));
+    tick();
+    const timer = window.setInterval(tick, 1000);
+    return () => window.clearInterval(timer);
+  }, [start]);
+  if (parts?.isLive) return null;
   return (
-    <div aria-label="Compte à rebours avant l'After-Class du 17 décembre" className="grid grid-cols-4 gap-2 sm:gap-3">
-      {units.map((u) => (
-        <div
-          key={u.label}
-          className="rounded-2xl border border-border/80 bg-card px-3 py-3 text-center sm:px-4 sm:py-4"
-        >
-          <div className="font-heading text-2xl font-bold tabular-nums tracking-tight text-foreground sm:text-4xl">
-            {u.value}
-          </div>
-          <div className="mt-1 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
-            {u.label}
-          </div>
-        </div>
+    <div className="countdown" role="timer" aria-label="Temps avant l’événement">
+      {(["days", "hours", "minutes", "seconds"] as const).map((key, i) => (
+        <span key={key}>
+          {parts ? String(parts[key]).padStart(2, "0") : "––"}
+          <small>{["Jours", "Heures", "Min", "Sec"][i]}</small>
+        </span>
       ))}
     </div>
   );
 }
 
-function BentoDashboard() {
-  const { session, access } = useAuth();
-  const { data: afterclassEvent } = useUpcomingAfterclass();
-  const { data: wellbeingData = [] } = useWellbeing();
-  const qc = useQueryClient();
-  const [submitted, setSubmitted] = useState(false);
-  const [selectedMood, setSelectedMood] = useState<number | null>(null);
-
-  const targetStartsAt = afterclassEvent?.starts_at ?? AFTERCLASS_BAL_MASQUE_META.defaultStartsAt;
-  const eventLocation = afterclassEvent?.location ?? AFTERCLASS_BAL_MASQUE_META.defaultLocation;
-  const eventTitle = afterclassEvent?.title ?? AFTERCLASS_BAL_MASQUE_META.title;
-
-  const averageScore = wellbeingData.length
-    ? Math.round(
-        (wellbeingData.reduce((s, w) => s + w.score, 0) / wellbeingData.length) *
-          10,
-      ) / 10
-    : null;
-
-  const handleScore = async (score: number) => {
-    if (access !== "approved" || !supabase || !session) {
-      toast.info("Connecte-toi avec ton compte validé pour noter ta semaine.");
-      return;
-    }
-    setSelectedMood(score);
-    const d = new Date();
-    d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
-    const { error } = await (supabase as any).from("wellbeing_entries").insert({
-      user_id: session.user.id,
-      week_start: d.toISOString().slice(0, 10),
-      score,
-    });
-    if (!error) {
-      toast.success("Note enregistrée.");
-      setSubmitted(true);
-      qc.invalidateQueries({ queryKey: ["wellbeing"] });
-    } else {
-      setSelectedMood(null);
-      toast.error("Erreur : " + error.message);
-    }
-  };
-
-  const moods = [
-    { score: 1, label: "Tendu" },
-    { score: 2, label: "Difficile" },
-    { score: 3, label: "Moyen" },
-    { score: 4, label: "Bien" },
-    { score: 5, label: "Top" },
-  ];
-
+function Spotlight({ item }: { item: AgendaItem | undefined }) {
+  const { session } = useAuth();
+  const { data: ticket } = useQuery({
+    queryKey: ["my_tickets", "home", session?.user.id, item?.id],
+    enabled: !!session && !!item,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("tickets")
+        .select("status")
+        .eq("user_id", session!.user.id)
+        .eq("event_id", item!.id)
+        .in("status", ["paid", "reserved", "used"])
+        .limit(1);
+      if (error) throw error;
+      return data?.[0]?.status ?? null;
+    },
+  });
+  const masquerade = item?.id === campaign.id;
+  const art = item ? eventArtwork(item) : "riviera";
+  const title = masquerade ? "Bal masqué" : (item?.title ?? "Stan Cannes");
+  const live = item && Date.parse(item.start) <= Date.now();
   return (
-    <>
-      {/* Annonce principale : After-Class 17 Décembre — Bal Masqué */}
-      <section className="border-b border-border/80 bg-background">
-        <div className="mx-auto max-w-7xl px-4 pb-12 pt-10 sm:px-6 sm:pb-16 sm:pt-14 lg:px-8">
-          <div className="reveal grid gap-8 lg:grid-cols-12 lg:items-center">
-            <div className="lg:col-span-7">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary/[0.06] px-3 py-1 text-xs font-semibold text-primary">
-                  {AFTERCLASS_BAL_MASQUE_META.themeBadge}
-                </span>
-                <span className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-3 py-1 text-xs font-medium text-muted-foreground">
-                  <span className="size-1.5 rounded-full bg-primary" />
-                  {formatEventDate(targetStartsAt, AFTERCLASS_BAL_MASQUE_META.defaultEndsAt)}
-                </span>
-              </div>
-
-              <h1 className="mt-4 text-balance font-heading text-4xl font-bold leading-[1.04] tracking-[-0.03em] text-foreground sm:text-6xl">
-                {eventTitle}
-              </h1>
-
-
-              <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
-                <span className="inline-flex items-center gap-1.5">
-                  {eventLocation}
-                </span>
-                <span aria-hidden="true">·</span>
-                <span>Adhérent 13 € · Non-adhérent 23 €</span>
-              </p>
-
-              <div className="mt-6 flex flex-wrap items-center gap-2.5">
-                <Button asChild size="lg" className="press rounded-full px-5">
-                  <Link to="/bal-masque">
-                    Prendre ma place <ArrowRight className="ml-1 size-4" />
-                  </Link>
-                </Button>
-                <Button asChild variant="outline" size="lg" className="press rounded-full bg-card px-4">
-                  <Link to="/billets">
-                    Mon billet QR
-                  </Link>
-                </Button>
-                <Button
-                  onClick={() => {
-                    downloadAfterclassIcs({
-                      title: eventTitle,
-                      startsAt: targetStartsAt,
-                      endsAt: AFTERCLASS_BAL_MASQUE_META.defaultEndsAt,
-                      location: eventLocation,
-                    });
-                    toast.success("Calendrier (.ics) téléchargé.");
-                  }}
-                  variant="ghost"
-                  size="lg"
-                  className="press rounded-full px-4 text-muted-foreground hover:text-foreground"
-                >
-                  + Calendrier
-                </Button>
-              </div>
-            </div>
-
-            <div className="lg:col-span-5">
-              <div className="rounded-2xl border border-border/80 bg-muted/30 p-4 sm:p-5">
-                <div className="mb-3 flex items-center justify-between text-xs">
-                  <span className="workspace-kicker text-muted-foreground">Compte à rebours · 17 décembre</span>
-                  <span className="font-mono-meta text-primary">Bal Masqué</span>
-                </div>
-                <AfterclassCountdown targetIso={targetStartsAt} />
-              </div>
-            </div>
+    <section className={"spotlight art-" + art} aria-labelledby="spotlight-title">
+      <picture>
+        {masquerade && <source media="(max-width: 700px)" srcSet="/campagne/masque-small.webp" />}
+        <img src={"/campagne/" + art + ".webp"} fetchPriority="high" alt="" />
+      </picture>
+      <div className="wrap">
+        <div className="spotlight-content">
+          <div className="eyeline">
+            <span className="signal" />
+            {masquerade ? "After-Class #2" : item ? "À l’affiche" : "Bureau des étudiants"}
           </div>
-
-        </div>
-      </section>
-
-      <section className="border-b border-border/80 bg-muted/40">
-        <div className="mx-auto grid max-w-7xl gap-6 px-4 py-10 sm:px-6 sm:py-14 lg:grid-cols-12 lg:px-8">
-          <div id="sondages" className="reveal scroll-mt-24 rounded-2xl border border-border/80 bg-card p-6 lg:col-span-7">
-            <div className="flex items-baseline justify-between">
-              <h2 className="text-xl font-semibold tracking-tight sm:text-2xl">Le vote du moment</h2>
-              <Link to="/votes" className="text-xs font-medium text-primary hover:underline">
-                Tous les votes →
+          <h1
+            className={"poster-title" + (title.length > 12 ? " long-title" : "")}
+            id="spotlight-title"
+          >
+            {title}
+            {masquerade && (
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 360 24"
+                className="stroke"
+                preserveAspectRatio="none"
+              >
+                <path
+                  fill="currentColor"
+                  d="M0 21C72 5 221 -4 334 4L358 8L342 9L354 11Q150 7 8 24L26 20Z"
+                />
+              </svg>
+            )}
+          </h1>
+          {item ? (
+            <div className="event-meta">
+              <span>
+                <CalendarDays size={18} />
+                {parisDate(item.start, { weekday: "long", day: "numeric", month: "long" }).replace(
+                  /^./,
+                  (c) => c.toUpperCase(),
+                )}
+              </span>
+              <span>
+                <Clock3 size={18} />
+                {eventTime(item)}
+              </span>
+              {item.location && <Venue location={item.location} />}
+            </div>
+          ) : (
+            <p>Le rendez-vous des étudiants de Stanislas à Cannes.</p>
+          )}
+          <div className="spotlight-links">
+            {ticket || live ? (
+              <Link to="/billets" className="pill-link">
+                <Ticket />
+                {ticket === "reserved" ? "Finaliser ma place" : "Mes billets"}
               </Link>
-            </div>
-            <div className="mt-5">
-              <PollList limit={1} openOnly emptyText="Aucun vote en cours." />
-            </div>
-          </div>
-
-          <div className="reveal flex flex-col justify-between rounded-2xl border border-border/80 bg-card p-6 lg:col-span-5" style={{ animationDelay: "60ms" }}>
-            <div>
-              <div className="flex items-baseline justify-between">
-                <h2 className="text-xl font-semibold tracking-tight sm:text-2xl">Ta semaine ?</h2>
-                {averageScore !== null ? (
-                  <span className="font-mono-meta rounded-full bg-muted px-2.5 py-0.5 text-xs tabular-nums text-muted-foreground">
-                    Moy. {averageScore}/5
-                  </span>
-                ) : null}
-              </div>
-            </div>
-            <div className="mt-6 grid grid-cols-5 gap-2">
-              {moods.map((m) => {
-                const isSelected = selectedMood === m.score;
-                return (
-                  <button
-                    key={m.score}
-                    type="button"
-                    disabled={submitted}
-                    onClick={() => handleScore(m.score)}
-                    className={`press flex flex-col items-center rounded-xl border py-3.5 transition-colors disabled:opacity-60 ${
-                      isSelected
-                        ? "border-primary bg-primary/10 text-primary"
-                        : "border-border bg-background hover:border-primary/40 hover:bg-muted/50"
-                    }`}
-                  >
-                    <span className="font-heading text-lg font-bold tabular-nums">{m.score}</span>
-                    <span className="mt-0.5 text-[11px] text-muted-foreground">{m.label}</span>
-                  </button>
-                );
-              })}
-            </div>
-            {submitted ? (
-              <p className="mt-3 text-xs font-medium text-primary">Merci, c'est noté pour cette semaine.</p>
-            ) : null}
+            ) : masquerade ? (
+              <Link to="/bal-masque" className="pill-link">
+                <Ticket />
+                Prendre ma place
+                <ArrowUpRight />
+              </Link>
+            ) : (
+              <Link
+                to="/evenements"
+                hash={item ? "event-" + item.id : "agenda"}
+                className="pill-link"
+              >
+                {item ? "Voir les tarifs" : "Voir l’agenda"}
+                <ArrowUpRight />
+              </Link>
+            )}
+            {item && <EventTools item={item} compact />}
           </div>
         </div>
-      </section>
-    </>
+        {item && <Countdown start={item.start} />}
+      </div>
+    </section>
   );
 }
 
-function AgendaSection() {
-  const milestones = [
-    {
-      date: "17 déc.",
-      day: "Jeudi · Thème : Bal Masqué",
-      title: "After-Class #2 — Bal Masqué",
-      desc: "Soirée de fin du premier semestre avant les vacances de Noël. Réservation et billet QR en ligne.",
-      active: true,
-      badge: "Billetterie ouverte",
-      href: "/evenements",
-    },
-    {
-      date: "Nov–Déc",
-      day: "Boutique",
-      title: "Pulls de Promo 2026–2027",
-      desc: "Taille, couleur et mot au dos, en ligne.",
-      active: true,
-      badge: "Commander",
-      href: "/formulaires/pull-promo",
-    },
-    {
-      date: "Jan–Mars",
-      day: "Semestre 2",
-      title: "J-100 Concours, SDE & Olympiades 1A",
-      desc: "Goûter J-100 (3 janv.), Soirée Des Étoiles (13-27 janv.) et Olympiades 1A (20 mars).",
-      active: false,
-      badge: "Calendrier 26–27",
-      href: "/evenements",
-    },
-  ];
-
+function CampusHighlights() {
   return (
-    <section id="agenda" className="bg-background py-10 sm:py-14">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="flex items-baseline justify-between">
-          <h2 className="reveal text-xl font-semibold tracking-tight sm:text-2xl">À venir</h2>
-          <Link to="/evenements" className="text-xs font-medium text-primary hover:underline">
-            Voir la billetterie →
+    <section className="highlights">
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="section-title">
+          À la une
+          <svg aria-hidden="true" viewBox="0 0 42 42">
+            <path
+              d="M2 27 6 2l6 1-7 24ZM11 30 32 6l5 6-24 21ZM17 37l23-5 1 6-24 2Z"
+              fill="currentColor"
+            />
+          </svg>
+        </h2>
+        <a
+          href="#agenda"
+          className="inline-flex items-center gap-2 py-3 text-sm font-bold hover:underline underline-offset-4"
+        >
+          Voir l’agenda <ArrowDownRight size={19} />
+        </a>
+      </div>
+      <div className="covers">
+        {highlights.map(({ title, tag, image, ...target }) => (
+          <Link key={image} {...target} className="cover">
+            <img src={"/campagne/" + image + ".webp"} width="960" height="640" alt="" />
+            <span className="eyeline">{tag}</span>
+            <h3>{title}</h3>
+            <ArrowUpRight aria-hidden="true" />
           </Link>
-        </div>
-        <div className="reveal mt-5 grid gap-3 sm:grid-cols-3">
-          {milestones.map((m) => (
-            <Link
-              key={m.title}
-              to={m.href}
-              className={`group flex flex-col justify-between rounded-2xl border p-5 transition-colors hover:border-primary/40 ${
-                m.active ? "border-primary/35 bg-primary/[0.03]" : "border-border/80 bg-card"
-              }`}
-            >
-              <div>
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-mono-meta text-xs font-semibold tabular-nums text-primary">
-                    {m.date}
-                  </span>
-                  <span
-                    className={`rounded-full px-2.5 py-0.5 text-[11px] font-medium ${
-                      m.active ? "bg-primary/15 text-primary" : "bg-muted text-muted-foreground"
-                    }`}
-                  >
-                    {m.badge}
-                  </span>
-                </div>
-                <h3 className="mt-3 text-base font-semibold text-foreground transition-colors group-hover:text-primary">
-                  {m.title}
-                </h3>
-                <p className="mt-1 text-xs text-muted-foreground">{m.day}</p>
-              </div>
-              <div className="mt-4 flex items-center text-xs font-medium text-muted-foreground group-hover:text-foreground">
-                Ouvrir <ArrowRight className="ml-1 size-3.5 transition-transform duration-150 group-hover:translate-x-1" />
-              </div>
-            </Link>
-          ))}
-        </div>
+        ))}
       </div>
     </section>
   );
 }
 
 export function BdeHome() {
+  const { items } = useProgramme();
   return (
-    <main className="min-h-screen bg-background text-foreground antialiased selection:bg-primary/15">
+    <>
       <SiteHeader />
-      <BentoDashboard />
-      <AgendaSection />
+      <main>
+        <Spotlight item={items.find((item) => !item.tentative)} />
+        <div className="wrap">
+          <CampusHighlights />
+          <Programme items={items} limit={4} />
+          <section className="campus-voice" id="sondages">
+            <div>
+              <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
+                <h2 className="section-title">À toi de voter</h2>
+                <Link
+                  className="inline-flex items-center gap-2 text-sm font-bold hover:underline"
+                  to="/votes"
+                >
+                  Tous les votes <ArrowRight size={16} />
+                </Link>
+              </div>
+              <PollList
+                limit={1}
+                openOnly
+                emptyText="Pas de vote en cours. Retrouve les résultats des derniers sondages."
+              />
+            </div>
+            <WeeklyMood />
+          </section>
+        </div>
+      </main>
       <SiteFooter />
-    </main>
+    </>
   );
 }

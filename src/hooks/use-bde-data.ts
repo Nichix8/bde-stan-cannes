@@ -16,15 +16,21 @@ import {
 
 export function usePolls() {
   return useQuery<PollData[]>({
+    staleTime: 30_000,
+    retry: 1,
     queryKey: ["polls"],
     queryFn: () =>
       (async () => {
         const { data, error } = await (supabase as any)
           .from("polls")
-          .select("id,title,description,public_results,is_closed,closed_at,created_at,poll_options(id,label)")
+          .select(
+            "id,title,description,public_results,is_closed,closed_at,created_at,poll_options(id,label)",
+          )
           .order("created_at", { ascending: false });
         if (error) throw error;
-        const { data: results, error: resultsError } = await (supabase as any).from("poll_results").select("*");
+        const { data: results, error: resultsError } = await (supabase as any)
+          .from("poll_results")
+          .select("*");
         if (resultsError) throw resultsError;
         return data.map((p: any) => ({
           id: p.id,
@@ -80,27 +86,44 @@ export function useWellbeing() {
   });
 }
 
-export function useForumPosts() {
+export function useForumPosts(moderator = false) {
   return useQuery<(ForumPost & { realAuthor?: string })[]>({
-    queryKey: ["forum_posts"],
-    queryFn: () =>
-      (async () => {
-        const { data, error } = await (supabase as any)
+    queryKey: ["forum_posts", moderator],
+    queryFn: async () => {
+      // The public client never requests the author or class on anonymous posts.
+      const fields = "id,content,comments,anonymous,created_at";
+      const namedFields = "id,content,comments,anonymous,created_at,author,track";
+      const [posts, anonymous] = await Promise.all([
+        supabase
           .from("forum_posts")
-          .select("id, author, track, content, comments, anonymous, created_at")
-          .order("created_at", { ascending: false });
-        if (error) throw error;
-        return (data ?? []).map((p: any) => ({
-          id: p.id,
-          author: p.anonymous ? "Élève anonyme" : (p.author || "Élève"),
-          realAuthor: p.author || "Élève",
-          track: (p.track ?? "Stan") as any,
-          createdAt: new Date(p.created_at).toLocaleDateString("fr-FR"),
-          content: p.content,
-          comments: p.comments ?? 0,
-          anonymous: !!p.anonymous,
-        }));
-      })(),
+          .select(namedFields)
+          .eq("anonymous", false)
+          .order("created_at", { ascending: false }),
+        (moderator
+          ? supabase.from("forum_posts").select(namedFields)
+          : supabase.from("forum_posts").select(fields)
+        )
+          .eq("anonymous", true)
+          .order("created_at", { ascending: false }),
+      ]);
+      if (posts.error) throw posts.error;
+      if (anonymous.error) throw anonymous.error;
+      return [...posts.data, ...anonymous.data]
+        .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))
+        .map((p) => {
+          const author = ("author" in p && typeof p.author === "string" && p.author) || "Élève";
+          return {
+            id: p.id,
+            author: p.anonymous ? "Élève anonyme" : author,
+            ...(moderator ? { realAuthor: author } : {}),
+            track: (("track" in p && p.track) || "Stan") as ForumPost["track"],
+            createdAt: new Date(p.created_at).toLocaleDateString("fr-FR"),
+            content: p.content,
+            comments: p.comments,
+            anonymous: p.anonymous,
+          };
+        });
+    },
   });
 }
 
@@ -200,7 +223,8 @@ export function useAdminMetrics() {
             .eq("adhesion_status", true),
           supabase
             .from("polls")
-            .select("id", { count: "exact", head: true }),
+            .select("id", { count: "exact", head: true })
+            .eq("is_closed", false),
           (supabase as any).rpc("admin_revenue_summary"),
         ]);
 

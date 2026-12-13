@@ -39,7 +39,12 @@ const db = supabase as any;
 function ShopPage() {
   const { session, access } = useAuth();
   const qc = useQueryClient();
-  const { data: products = [], isLoading } = useQuery<HoodieProduct[]>({
+  const {
+    data: products = [],
+    isLoading,
+    isError,
+    refetch,
+  } = useQuery<HoodieProduct[]>({
     queryKey: ["hoodie_products"],
     queryFn: async () => {
       const { data, error } = await db.from("hoodie_products").select("*").eq("active", true).order("created_at");
@@ -58,11 +63,37 @@ function ShopPage() {
   });
 
   return (
-    <ModuleShell title="Sweat BDE" intro="Choisis ta taille et ton surnom au dos. Le paiement se règle auprès du BDE ; ta commande avance ensuite étape par étape.">
-      {isLoading ? <p className="text-sm text-muted-foreground">Chargement…</p> : null}
-      {!isLoading && !products.length ? (
-        <p className="rounded-xl bg-muted/60 px-6 py-10 text-muted-foreground">Les commandes ne sont pas encore ouvertes.</p>
-      ) : null}
+    <ModuleShell title="Boutique">
+      <section className="merch">
+        <img
+          src="/campagne/promo.webp"
+          width={960}
+          height={640}
+          alt="Illustration du pull, visuel non contractuel"
+        />
+        <div>
+          <p className="eyeline mb-3">Collection 26 — 27</p>
+          <h2 className="section-title">Pull de promo</h2>
+          <p className="mt-4 mb-6 max-w-sm">
+            Choisis ta taille et le mot au dos. Le BDE te recontacte pour le paiement et le retrait.
+          </p>
+          <Button asChild size="lg" className="booking-action">
+            <Link to="/formulaires/$slug" params={{ slug: "pull-promo" }}>
+              Personnaliser mon pull
+            </Link>
+          </Button>
+          <p className="mt-4 text-xs text-muted-foreground">Sans compte · Visuel d’illustration</p>
+        </div>
+      </section>
+      {isLoading && <p role="status">Recherche des autres articles…</p>}
+      {isError && (
+        <p>
+          Autres articles indisponibles.{" "}
+          <button className="underline" onClick={() => void refetch()}>
+            Réessayer
+          </button>
+        </p>
+      )}
       {products.map((p) => (
         <OrderForm key={p.id} product={p} canOrder={!!session && access === "approved"} signedIn={!!session} onDone={() => qc.invalidateQueries({ queryKey: ["my_orders"] })} />
       ))}
@@ -146,7 +177,11 @@ function OrderForm({ product, canOrder, signedIn, onDone }: { product: HoodiePro
         ) : signedIn ? (
           <p className="text-sm text-muted-foreground">Ton compte doit être validé par le BDE pour commander.</p>
         ) : (
-          <Button asChild variant="outline"><Link to="/connexion">Se connecter pour commander</Link></Button>
+          <Button asChild variant="outline">
+            <Link to="/connexion" search={{ redirect: "/boutique" }}>
+              Se connecter pour commander
+            </Link>
+          </Button>
         )}
       </div>
     </section>

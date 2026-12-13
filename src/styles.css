@@ -1,6 +1,7 @@
 @import "tailwindcss" source(none);
 @source "../src";
 @import "tw-animate-css";
+@import "./riviera.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -59,35 +60,35 @@
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
-  --font-sans: "Instrument Sans", system-ui, -apple-system, sans-serif;
-  --font-display: "Instrument Sans", system-ui, -apple-system, sans-serif;
+  --font-sans: "DM Sans", system-ui, -apple-system, sans-serif;
+  --font-display: "DM Sans", system-ui, -apple-system, sans-serif;
   --font-hand: "Caveat", cursive;
 }
 
 :root {
   color-scheme: light;
-  --radius: 0.875rem;
+  --radius: 0.65rem;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
-  --background: oklch(0.985 0.004 248);
-  --foreground: oklch(0.205 0.04 258);
+  --background: oklch(0.978 0.012 87);
+  --foreground: oklch(0.195 0.01 75);
   --card: oklch(1 0 0);
   --card-foreground: var(--foreground);
   --popover: oklch(1 0 0);
   --popover-foreground: var(--foreground);
-  --primary: oklch(0.46 0.17 258);
+  --primary: oklch(0.505 0.176 35);
   --primary-foreground: oklch(0.99 0.003 250);
-  --secondary: oklch(0.945 0.01 252);
+  --secondary: oklch(0.927 0.016 87);
   --secondary-foreground: var(--foreground);
-  --muted: oklch(0.958 0.006 250);
-  --muted-foreground: oklch(0.47 0.022 255);
-  --accent: oklch(0.935 0.024 256);
-  --accent-foreground: oklch(0.24 0.06 258);
+  --muted: oklch(0.939 0.015 87);
+  --muted-foreground: oklch(0.452 0.015 75);
+  --accent: oklch(0.915 0.05 52);
+  --accent-foreground: oklch(0.25 0.04 44);
   --destructive: oklch(0.577 0.245 27.325);
   --destructive-foreground: oklch(0.984 0.003 247.858);
-  --border: oklch(0.895 0.01 252);
-  --input: oklch(0.82 0.014 252);
-  --ring: oklch(0.46 0.17 258);
+  --border: oklch(0.866 0.018 83);
+  --input: oklch(0.785 0.018 83);
+  --ring: oklch(0.556 0.18 33);
   --chart-1: oklch(0.646 0.222 41.116);
   --chart-2: oklch(0.6 0.118 184.704);
   --chart-3: oklch(0.398 0.07 227.392);

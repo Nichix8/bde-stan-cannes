@@ -64,8 +64,11 @@ export function PullPromoForm() {
 
   return (
     <>
-      <h1 className="text-balance font-heading text-4xl sm:text-6xl">Pull de promo</h1>
-      <form onSubmit={onSubmit} noValidate className="mt-10 space-y-6">
+      <h1 className="poster-title">Pull de promo</h1>
+      <p className="mt-3 text-muted-foreground">
+        Collection 2026–2027 · Sans compte. Paiement et retrait auprès du BDE.
+      </p>
+      <form onSubmit={onSubmit} noValidate className="mt-6 space-y-4">
         <Field id="pp-cls" label="Classe" error={errors["classTrack"]}>
           <select id="pp-cls" className={inputCls} value={classTrack} onChange={(e) => setClassTrack(e.target.value)}>
             <option value="">Choisir…</option>

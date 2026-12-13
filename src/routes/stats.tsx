@@ -54,7 +54,7 @@ function StatsPage() {
   return (
     <ModuleShell
       title="Les chiffres du BDE"
-      intro="Tout ce qui se passe à Stan, compté en direct. Seuls des totaux et des moyennes sont publiés, jamais de noms ; les groupes de moins de 5 personnes sont masqués."
+      intro="Les chiffres de la promo, sans noms. Les groupes de moins de 5 personnes sont masqués."
       aside={
         data ? (
           <p className="text-sm text-muted-foreground">
@@ -63,7 +63,10 @@ function StatsPage() {
         ) : null
       }
     >
-      <nav aria-label="Sections des stats" className="-mt-8 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none]">
+      <nav
+        aria-label="Sections des stats"
+        className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none]"
+      >
         {SECTIONS.map(([id, label]) => (
           <a key={id} href={`#${id}`} className="press shrink-0 rounded-full bg-muted px-4 py-2 text-sm text-foreground transition-colors hover:bg-secondary">
             {label}

@@ -6,6 +6,15 @@ import { ModuleShell } from "@/components/bde/ModuleShell";
 import { FinalResults } from "@/components/bde/olympiades/FinalResults";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/lib/auth";
+import { EventTools, Programme, Venue } from "@/components/bde/Programme";
+import {
+  campaign,
+  eventArtwork,
+  fromEvent,
+  isCurrent,
+  matchesDate,
+  programme,
+} from "@/lib/programme";
 import { AFTERCLASS_BAL_MASQUE_META, afterclassEndsAt } from "@/lib/afterclass";
 import { supabase } from "@/lib/supabase";
 import { PreCheckoutDialog, type PreCheckoutTarget } from "@/components/bde/PreCheckoutDialog";
@@ -13,6 +22,7 @@ import { ensureMyTicketConfirmationEmail } from "@/lib/ticket-email.functions";
 import {
   formatEventDate,
   formatPrice,
+  publicTier,
   ticketError,
   tierAvailability,
   TICKET_STATUS_LABEL,
@@ -23,19 +33,19 @@ import {
 
 export const Route = createFileRoute("/evenements")({
   staticData: { sitemap: true },
+  validateSearch: (raw: Record<string, unknown>): { date?: string } =>
+    typeof raw["date"] === "string" ? { date: raw["date"] } : {},
   head: () => ({
     meta: [
-      { title: "After-Class Bal Masqué & Événements · BDE Stan Cannes" },
+      { title: "Agenda & billetterie · BDE Stan Cannes" },
       {
         name: "description",
-        content:
-          "Réserve ta place pour l'After-Class du 17 décembre (Bal Masqué), récupère ton billet QR personnel et consulte les résultats des Olympiades 2A.",
+        content: "Retrouve les prochaines dates du BDE et réserve ta place.",
       },
-      { property: "og:title", content: "After-Class Bal Masqué & Événements · BDE Stan Cannes" },
+      { property: "og:title", content: "Agenda & billetterie · BDE Stan Cannes" },
       {
         property: "og:description",
-        content:
-          "Billetterie QR nominative pour l'After-Class Bal Masqué du 17 décembre et archives Olympiades 2A.",
+        content: "Agenda, réservations et résultats des Olympiades 2A.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -49,9 +59,16 @@ const db = supabase as any;
 export function useEventsData() {
   return useQuery({
     queryKey: ["events"],
+    refetchInterval: 30_000,
+    retry: 1,
     queryFn: async () => {
       const [e, t, c] = await Promise.all([
-        db.from("events").select("*").eq("published", true).eq("test_only", false).order("starts_at"),
+        db
+          .from("events")
+          .select("*")
+          .eq("published", true)
+          .eq("test_only", false)
+          .order("starts_at"),
         db.from("ticket_tiers").select("*").order("position"),
         db.rpc("tier_counts"),
       ]);
@@ -72,15 +89,14 @@ function EventsPage() {
   const qc = useQueryClient();
   const [busy, setBusy] = useState<string | null>(null);
   const [preCheckout, setPreCheckout] = useState<PreCheckoutTarget | null>(null);
-  const { data, isLoading, error } = useEventsData();
+  const { data, isLoading, error, refetch } = useEventsData();
+  const { date } = Route.useSearch();
+  const navigate = Route.useNavigate();
   const { data: mine = [] } = useQuery<TicketRow[]>({
     queryKey: ["my_tickets", session?.user.id],
     enabled: !!session,
     queryFn: async () => {
-      const { data, error } = await db
-        .from("tickets")
-        .select("*")
-        .eq("user_id", session!.user.id);
+      const { data, error } = await db.from("tickets").select("*").eq("user_id", session!.user.id);
       if (error) throw error;
       return data ?? [];
     },
@@ -134,9 +150,9 @@ function EventsPage() {
   }
 
   const now = new Date();
-  const upcoming = (data?.events ?? []).filter(
-    (e) => new Date(e.starts_at) >= new Date(now.getTime() - 6 * 3600e3),
-  );
+  const upcoming = (data?.events ?? []).filter((e) => isCurrent(fromEvent(e), now.getTime()));
+
+  const dates = programme(data?.events, now.getTime());
 
   return (
     <ModuleShell
@@ -144,22 +160,19 @@ function EventsPage() {
       aside={
         session ? (
           <Button asChild variant="outline" className="press rounded-full">
-            <Link to="/billets">
-              Mes billets QR
-            </Link>
+            <Link to="/billets">Mes billets QR</Link>
           </Button>
         ) : null
       }
     >
-      {/* 1. Billetterie Soirées (After-Class 17 Décembre — Bal Masqué en tête de page) */}
-      <section id="afterclass" className="mb-16">
-
+      <section id="afterclass">
         {session && access === "approved" ? (
           <div className="mb-6 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-primary/25 bg-primary/[0.04] px-4 py-3 text-sm">
             <span>
               Connecté en tant que{" "}
               <strong className="font-semibold">
-                {[profile?.first_name, profile?.last_name].filter(Boolean).join(" ") || profile?.email}
+                {[profile?.first_name, profile?.last_name].filter(Boolean).join(" ") ||
+                  profile?.email}
               </strong>
               {profile?.class_track ? ` (${profile.class_track})` : ""}
             </span>
@@ -172,68 +185,86 @@ function EventsPage() {
         {isLoading ? <div className="h-48 animate-pulse rounded-2xl bg-muted" /> : null}
         {error ? (
           <p className="rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">
-            Impossible de charger les événements. Rafraîchis la page.
+            Billetterie indisponible.{" "}
+            <button className="underline" onClick={() => void refetch()}>
+              Réessayer
+            </button>
           </p>
         ) : null}
         {data && !upcoming.length ? (
           <p className="rounded-xl bg-muted/60 px-6 py-8 text-muted-foreground">
-            Aucune soirée ouverte pour l'instant. Les prochaines dates seront annoncées par le bureau.
+            Aucune soirée ouverte pour l'instant. Les prochaines dates seront annoncées par le
+            bureau.
           </p>
         ) : null}
 
         <div className="space-y-6">
           {upcoming.map((ev) => {
-            const tiers = data!.tiers.filter((t) => t.event_id === ev.id);
+            const tiers = data!.tiers.filter((t) => t.event_id === ev.id && publicTier(t));
+            const item = fromEvent(ev);
             const eventTaken = data!.counts
               .filter((c) => c.event_id === ev.id)
               .reduce((a, c) => a + Number(c.taken), 0);
             const myTicket = mine.find((t) => t.event_id === ev.id && t.status !== "cancelled");
             const myTier = myTicket ? tiers.find((t) => t.id === myTicket.tier_id) : null;
-            const isBalMasque = /bal\s*masqu|after/i.test(ev.title + " " + (ev.description ?? ""));
+            const isBalMasque = item.id === campaign.id;
+            const canReserve = tiers.some(
+              (t) =>
+                tierAvailability(
+                  t,
+                  ev,
+                  Number(data!.counts.find((c) => c.tier_id === t.id)?.taken ?? 0),
+                  eventTaken,
+                  now,
+                ).open,
+            );
 
             return (
-              <article
-                key={ev.id}
-                className="rounded-2xl border border-border/80 bg-card p-6 shadow-2xs sm:p-8"
-              >
-                <div className="grid gap-8 lg:grid-cols-12">
+              <article key={ev.id} id={"event-" + ev.id} className="event-bill">
+                <div className="grid gap-6 lg:grid-cols-12">
                   <div className="lg:col-span-5">
-                    <div className="flex flex-wrap items-center gap-2">
-                      {isBalMasque ? (
-                        <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
-                          {AFTERCLASS_BAL_MASQUE_META.themeBadge}
-                        </span>
-                      ) : null}
-                      <span className="font-mono-meta text-xs font-medium text-muted-foreground">
-                        {formatEventDate(ev.starts_at, afterclassEndsAt(ev))}
-                      </span>
+                    <div className="bill-art">
+                      <img src={"/campagne/" + eventArtwork(item) + ".webp"} alt="" />
+                      <h2>
+                        {isBalMasque ? (
+                          <>
+                            <span className="eyeline block mb-2">After-Class #2</span>Bal masqué
+                          </>
+                        ) : (
+                          ev.title
+                        )}
+                      </h2>
                     </div>
-
-                    <h2 className="mt-3 text-balance font-heading text-3xl font-semibold tracking-tight sm:text-4xl">
-                      {ev.title}
-                    </h2>
-
-                    {ev.description && !ev.description.trim().replace(/\.$/, "").endsWith(AFTERCLASS_BAL_MASQUE_META.themeBadge) ? (
-                      <p className="mt-3 max-w-[52ch] text-sm leading-relaxed text-muted-foreground sm:text-base">
-                        {ev.description}
+                    <div className="mt-5 space-y-3">
+                      <p className="font-bold first-letter:uppercase">
+                        {formatEventDate(ev.starts_at, afterclassEndsAt(ev))}
                       </p>
-                    ) : null}
-
-                    <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm text-muted-foreground">
-                      {ev.location ? (
-                        <span className="inline-flex items-center gap-1.5">
-                          {ev.location}
-                        </span>
+                      {ev.location && <Venue location={ev.location} />}
+                      {isBalMasque ? (
+                        <p className="text-sm text-muted-foreground">
+                          Un masque ou une tenue de soirée, à toi de choisir. Présente ton billet
+                          nominatif à l’entrée.
+                        </p>
                       ) : null}
-                      {ev.capacity ? (
-                        <span className="inline-flex items-center gap-1.5">
-                          {Math.max(ev.capacity - eventTaken, 0)} / {ev.capacity} places disponibles
-                        </span>
-                      ) : null}
+                      {ev.description &&
+                        ev.description.trim().replace(/\.$/, "") !==
+                          AFTERCLASS_BAL_MASQUE_META.themeBadge && (
+                          <p className="text-sm text-muted-foreground">{ev.description}</p>
+                        )}
+                      <div className="flex flex-wrap gap-2">
+                        <EventTools item={item} />
+                      </div>
                     </div>
                   </div>
-
-                  <div className="lg:col-span-7">
+                  <div className="lg:col-span-7 lg:p-5 lg:pl-8">
+                    <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
+                      <h3 className="text-2xl">Billetterie</h3>
+                      {ev.capacity != null && (
+                        <span className="text-sm font-bold text-primary">
+                          {Math.max(ev.capacity - eventTaken, 0)} places restantes
+                        </span>
+                      )}
+                    </div>
                     {myTicket ? (
                       <div className="rounded-2xl border border-primary/30 bg-primary/[0.04] p-5 sm:p-6">
                         <div className="flex flex-wrap items-start justify-between gap-3">
@@ -243,20 +274,18 @@ function EventsPage() {
                             </span>
                             <h3 className="mt-1 text-xl font-semibold text-foreground">
                               Ta place
-                              {myTier ? ` · ${myTier.name} (${formatPrice(myTier.price_cents)})` : ""}
+                              {myTier
+                                ? ` · ${myTier.name} (${formatPrice(myTier.price_cents)})`
+                                : ""}
                             </h3>
                           </div>
                         </div>
 
                         {myTicket.status === "paid" ? (
                           <div className="mt-4 space-y-3">
-                            <p className="text-sm text-muted-foreground">
-                              Payé. Ton QR est prêt.
-                            </p>
+                            <p className="text-sm text-muted-foreground">Payé. Ton QR est prêt.</p>
                             <Button asChild size="lg" className="press rounded-full">
-                              <Link to="/billets">
-                                Ouvrir mon QR code
-                              </Link>
+                              <Link to="/billets">Ouvrir mon QR code</Link>
                             </Button>
                           </div>
                         ) : myTicket.status === "reserved" ? (
@@ -303,13 +332,6 @@ function EventsPage() {
                       </div>
                     ) : !session ? (
                       <div className="space-y-4">
-                        <div className="rounded-xl border border-border bg-muted/40 p-4 text-sm">
-                          <Button asChild className="rounded-full">
-                            <Link to="/connexion" search={{ redirect: "/evenements" }}>
-                              Se connecter pour réserver
-                            </Link>
-                          </Button>
-                        </div>
                         <ul className="space-y-2.5">
                           {tiers.map((t) => (
                             <li
@@ -323,6 +345,23 @@ function EventsPage() {
                             </li>
                           ))}
                         </ul>
+                        {canReserve ? (
+                          <Button asChild size="lg" className="w-full booking-action">
+                            {isBalMasque ? (
+                              <Link to="/bal-masque">Prendre ma place</Link>
+                            ) : (
+                              <Link to="/connexion" search={{ redirect: "/evenements" }}>
+                                Se connecter pour réserver
+                              </Link>
+                            )}
+                          </Button>
+                        ) : (
+                          <p className="text-sm text-muted-foreground">
+                            {tiers.length
+                              ? "Les réservations sont closes ou complètes."
+                              : "Tarifs à venir."}
+                          </p>
+                        )}
                       </div>
                     ) : access !== "approved" ? (
                       <div className="rounded-xl border border-border bg-muted/50 p-5 text-sm">
@@ -351,7 +390,9 @@ function EventsPage() {
                             >
                               <div>
                                 <div className="flex flex-wrap items-center gap-2">
-                                  <p className="text-base font-semibold text-foreground">{t.name}</p>
+                                  <p className="text-base font-semibold text-foreground">
+                                    {t.name}
+                                  </p>
                                   <span className="font-heading text-xl font-bold tabular-nums text-foreground">
                                     {formatPrice(t.price_cents)}
                                   </span>
@@ -376,10 +417,16 @@ function EventsPage() {
                                 size="default"
                                 className="rounded-full px-5"
                                 variant={av.open ? "default" : "outline"}
-                                disabled={!av.open || busy === t.id}
+                                disabled={!av.open || busy !== null}
                                 onClick={() => reserve(t.id)}
                               >
-                                {busy === t.id ? "Redirection…" : av.open ? (t.price_cents > 0 ? "Réserver et payer" : "Réserver ma place") : "Non applicable"}
+                                {busy === t.id
+                                  ? "Redirection…"
+                                  : av.open
+                                    ? t.price_cents > 0
+                                      ? "Réserver et payer"
+                                      : "Réserver ma place"
+                                    : "Non applicable"}
                               </Button>
                             </li>
                           );
@@ -398,7 +445,21 @@ function EventsPage() {
         </div>
       </section>
 
-      {/* 2. Résultats & Archive Olympiades 2A */}
+      {date && !isLoading && !dates.some((d) => matchesDate(d, date)) && (
+        <p role="status" className="rounded-xl bg-muted p-4">
+          Cette date n’est plus au programme.{" "}
+          <Link to="/evenements" search={{}} className="underline">
+            Voir les autres dates
+          </Link>
+        </p>
+      )}
+      <Programme
+        items={dates}
+        selected={date}
+        onSelect={(id) =>
+          void navigate({ search: id ? { date: id } : {}, resetScroll: false, replace: true })
+        }
+      />
       <div className="border-t border-border pt-12">
         <FinalResults />
       </div>

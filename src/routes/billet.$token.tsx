@@ -147,7 +147,7 @@ function PublicTicketPage() {
         </div>
       ) : (
         <article className="mx-auto max-w-md overflow-hidden rounded-2xl border border-border/80 bg-card shadow-sm">
-          <div className="bg-[#1c2533] px-6 py-5 text-white">
+          <div className="border-t-[6px] border-[var(--sun)] bg-foreground px-6 py-5 text-white">
             <div className="flex items-start justify-between gap-3">
               <div>
                 <p className="font-mono-meta text-[11px] font-semibold uppercase tracking-wider text-slate-300">
@@ -164,7 +164,11 @@ function PublicTicketPage() {
                     : "bg-emerald-400/20 text-emerald-200 ring-1 ring-emerald-400/40"
                 }`}
               >
-                {ticket?.status === "used" ? "Déjà scanné" : "Valide"}
+                {ticket?.status === "used"
+                  ? "Déjà scanné"
+                  : ticket?.status === "paid"
+                    ? "Payé"
+                    : "À vérifier"}
               </span>
             </div>
 

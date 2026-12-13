@@ -340,11 +340,11 @@ function ScannerPage() {
   const v = result ? VIEW[result.result] : null;
 
   return (
-    <div className="flex min-h-screen flex-col bg-slate-950 text-slate-50">
+    <div className="flex min-h-screen flex-col bg-foreground text-slate-50">
       <SiteHeader />
 
       <main className="flex-1">
-        <div className="border-b border-white/10 bg-slate-900/80">
+        <div className="border-b border-white/10 bg-black/25">
           <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-3">
             <div className="flex items-center gap-2.5">
               <Link
@@ -355,7 +355,7 @@ function ScannerPage() {
                 <ArrowLeft className="size-3.5" /> Billetterie
               </Link>
               <span className="inline-flex items-center gap-1.5 text-sm font-semibold">
-                <QrCode className="size-4 text-sky-400" /> Contrôle Entrée
+                <QrCode className="size-4 text-[var(--sun)]" /> Contrôle Entrée
               </span>
             </div>
 
@@ -365,7 +365,7 @@ function ScannerPage() {
                   aria-label="Filtrer par événement"
                   value={selectedEventId}
                   onChange={(e) => setSelectedEventId(e.target.value)}
-                  className="h-8 rounded-full border border-white/15 bg-slate-950 px-3 text-xs text-slate-200"
+                  className="h-11 max-w-full rounded-full border border-white/15 bg-slate-950 px-3 text-xs text-slate-200"
                 >
                   <option value="all">Tous les événements</option>
                   {doorData.events.map((ev) => (

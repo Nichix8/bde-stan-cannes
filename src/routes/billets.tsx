@@ -67,7 +67,12 @@ const STATUS_BADGE: Record<TicketRow["status"], string> = {
 function TicketsPage() {
   const { session, profile } = useAuth();
   const qc = useQueryClient();
-  const { data = [], isLoading } = useQuery<Full[]>({
+  const {
+    data = [],
+    isLoading,
+    isError,
+    refetch,
+  } = useQuery<Full[]>({
     queryKey: ["my_tickets_full", session?.user.id],
     enabled: !!session,
     queryFn: async () => {
@@ -221,11 +226,10 @@ function TicketsPage() {
   return (
     <ModuleShell
       title="Mes billets"
-      intro="Présente ce QR code à l'entrée (luminosité au maximum). Tu peux aussi l'enregistrer en photo ou l'ouvrir depuis ton e-mail sans te connecter."
       aside={
-        <Button asChild variant="outline" className="press rounded-full bg-card">
-          <Link to="/evenements">Voir les soirées</Link>
-        </Button>
+        data.length ? (
+          <span className="text-sm text-muted-foreground">Touche ton QR pour l’agrandir.</span>
+        ) : undefined
       }
     >
       {confirming ? (
@@ -243,7 +247,9 @@ function TicketsPage() {
         >
           <ShieldCheck className="size-20" />
           <span className="font-display text-4xl font-bold">Billet scanné avec succès</span>
-          <span className="font-mono-meta text-lg">{new Date(scannedAt).toLocaleTimeString("fr-FR")}</span>
+          <span className="font-mono-meta text-lg">
+            {new Date(scannedAt).toLocaleTimeString("fr-FR")}
+          </span>
           <span className="text-sm opacity-90">Bonne soirée !</span>
         </button>
       ) : null}
@@ -252,7 +258,15 @@ function TicketsPage() {
           <div className="h-80 animate-pulse rounded-2xl bg-muted" />
         </div>
       ) : null}
-      {!isLoading && !data.length ? (
+      {isError && (
+        <p role="alert">
+          Billets indisponibles.{" "}
+          <button className="underline" onClick={() => void refetch()}>
+            Réessayer
+          </button>
+        </p>
+      )}
+      {session && !isError && !isLoading && !data.length ? (
         <div className="rounded-2xl border border-border/80 bg-card px-6 py-10 text-sm text-muted-foreground">
           Aucun billet pour le moment.{" "}
           <Link to="/evenements" className="font-medium text-primary hover:underline">
@@ -260,14 +274,14 @@ function TicketsPage() {
           </Link>
         </div>
       ) : null}
-      <div className="grid gap-6 md:grid-cols-2">
+      <div className={data.length === 1 ? "mx-auto max-w-lg" : "grid gap-6 md:grid-cols-2"}>
         {data.map((t) => (
           <article
             key={t.id}
-            className="overflow-hidden rounded-2xl border border-border/80 bg-card shadow-2xs"
+            className="overflow-hidden rounded-2xl border border-border bg-card border-t-[6px] border-t-[var(--sun)]"
           >
             <div className="p-6">
-              <div className="flex items-start justify-between gap-3">
+              <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <p className="font-mono-meta text-xs tabular-nums text-muted-foreground">
                     {formatEventDate(t.events.starts_at, afterclassEndsAt(t.events))}
@@ -358,6 +372,13 @@ function TicketsPage() {
           </article>
         ))}
       </div>
+      {!!data.length && (
+        <div className="text-center">
+          <Link to="/evenements" className="inline-flex p-3 font-bold underline underline-offset-4">
+            Voir les prochaines soirées
+          </Link>
+        </div>
+      )}
       <PreCheckoutDialog
         target={preCheckout}
         accessToken={session?.access_token}
@@ -523,7 +544,11 @@ function StaticQr({
           </DialogHeader>
           <div className="flex flex-col items-center py-3">
             {src ? (
-              <img src={src} alt="QR code plein écran" className="size-72 [image-rendering:pixelated]" />
+              <img
+                src={src}
+                alt="QR code plein écran"
+                className="aspect-square h-auto w-full max-w-72 [image-rendering:pixelated]"
+              />
             ) : null}
             {holderLabel ? (
               <p className="mt-3 text-center text-sm font-semibold text-slate-900">{holderLabel}</p>

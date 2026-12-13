@@ -1,3 +1,5 @@
+import { RESOURCE_FORM_ID } from "@/lib/resource-proposal";
+import { ResourceReview } from "./ResourceReview";
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Download, FileSpreadsheet } from "lucide-react";
@@ -11,10 +13,15 @@ type Submission = { id: string; form_id: string; answers: Record<string, unknown
 
 const FORM_LABELS: Record<string, string> = {
   "pull-promo-2026": "Pull de promo",
+  [RESOURCE_FORM_ID]: "Fiches proposées",
   "olympiades-2a-capitaines": "Équipes inscrites",
   "olympiades-2a-benevoles": "Bénévoles",
 };
 const COLUMN_LABELS: Record<string, string> = {
+  title: "Titre",
+  url: "Lien",
+  track: "Filière",
+  subject: "Matière",
   firstName: "Prénom", lastName: "Nom", classTrack: "Classe", phone: "Téléphone", email: "Email",
   shift: "Créneau", choice1: "Choix 1", choice2: "Choix 2", notes: "Remarques", filiere: "Classe",
   captainName: "Capitaine", captainPhone: "Tél. capitaine", volleyRef: "Volley", footRef: "Foot",
@@ -101,6 +108,8 @@ export function FormsAdmin() {
       )}
       {rows.length === 0 ? (
         <p className="rounded-xl bg-muted/60 px-6 py-10 text-muted-foreground">Aucune réponse pour l'instant.</p>
+      ) : current === RESOURCE_FORM_ID ? (
+        <ResourceReview rows={rows} />
       ) : (
       <div className="overflow-x-auto rounded-xl border border-border">
         <Table>

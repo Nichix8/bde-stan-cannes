@@ -1,54 +1,39 @@
-# Agora Stanislas Hub
+# BDE Stan Cannes
 
-@project:be0504e7-ecdf-4ce1-81ee-13479a36de7e:"Foro Agora v2" in the same design system as foro agora, create a page for the BDE in stanislas cannes. we will use it for surveys, decision making among students, displaying info, informing, organizing parties and the after classes, some fun perks... etc. change colors from foro agora to adapt to the theme, but use the same design system. for now keep it simple but editable: we'll add features later on. i already bought a domain so i'll make sure to conect it asap
+Site étudiant de l’Institut Stanislas à Cannes. L’application utilise TanStack Start, React, TanStack Query, Tailwind CSS et le projet Supabase du BDE.
 
-This project was built with [Lovable](https://lovable.dev).
-
-## Architecture backend
-
-Le backend est prévu pour Supabase (PostgreSQL, Auth et RLS). La migration
-[`supabase/migrations/20261007160000_bde_platform.sql`](./supabase/migrations/20261007160000_bde_platform.sql)
-crée les profils, sondages, formulaires, radar de bien-être et forum. Les tables
-de votes et de modération sont réservées aux administrateurs ; les vues
-`poll_results`, `public_forum_posts` et `public_forum_comments` sont les seules
-surfaces publiques utiles.
-
-Variables frontend :
+## Développement
 
 ```sh
-VITE_SUPABASE_URL=https://<projet>.supabase.co
-VITE_SUPABASE_ANON_KEY=<clé-anon>
-```
-
-Le client Auth est disponible dans
-[`src/lib/supabase.ts`](./src/lib/supabase.ts). Les exports administrateurs CSV/XLSX
-sont fournis par [`src/lib/admin-exports.ts`](./src/lib/admin-exports.ts) et
-doivent être appelés depuis une session portant le rôle `admin`.
-
-### Galerie Google Drive
-
-Déployer [`supabase/functions/gallery/index.ts`](./supabase/functions/gallery/index.ts)
-comme Edge Function et partager le dossier Drive avec le compte de service en
-lecture seule. Configurer `GOOGLE_DRIVE_FOLDER_ID`,
-`GOOGLE_SERVICE_ACCOUNT_EMAIL` et `GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY` dans les
-secrets Supabase. La fonction utilise un jeton OAuth signé, ne renvoie que les
-fichiers image du dossier et garde une réponse en cache cinq minutes.
-
-## Build with Lovable
-
-Continue developing this project in the [Lovable editor](https://lovable.dev/projects/b49dea92-cb82-4860-85e3-dea80e55687b).
-
-- **Ship faster**: describe what you want to build and Lovable handles the code.
-- **Stay in sync**: every change made in Lovable is committed straight to this repository.
-- **Full ownership**: this code is yours. Push to `main` on GitHub and your changes sync back into Lovable, ready for your next prompt.
-
-## Development
-
-Prefer working locally? You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
-
-```sh
-git clone <this-repository-url>
-cd <repository-name>
-npm i
+npm ci
 npm run dev
 ```
+
+Le client [Supabase](./src/lib/supabase.ts) accepte `VITE_SUPABASE_URL` et `VITE_SUPABASE_PUBLISHABLE_KEY` ou `VITE_SUPABASE_ANON_KEY`. Sans configuration locale, il utilise le projet du BDE. Pour tester les écritures, utiliser un projet de préproduction et des comptes de test. Garder les secrets de paiement, de messagerie et de compte de service côté serveur.
+
+```sh
+npm test
+npx tsc --noEmit
+npm run build
+npm run lint
+```
+
+## Mise à jour de la saison
+
+- Publier un événement dans la billetterie BDE. Le prochain événement publié apparaît en couverture. Les événements de test restent hors de l’agenda public.
+- Modifier [le programme](./src/lib/programme.ts) pour les dates prévisionnelles et les articles à la une. Un événement publié remplace une prévision si son titre correspond et si sa date se situe à moins de 28 jours de la prévision. Les favoris restent sur l’appareil de l’élève. L’export calendrier est une copie ponctuelle.
+- Générer une affiche depuis la billetterie sur le domaine public. Le QR de l’affiche pointe vers la page de réservation du domaine courant. Les codes d’entrée nominatifs restent dans les billets.
+- Ajouter les liens des albums dans [gallery-albums.ts](./src/lib/gallery-albums.ts). Les images de [campagne](./public/campagne) sont des illustrations générées pour le site. Les photos des événements restent hébergées par le BDE.
+- Vérifier les propositions dans **Formulaires → Fiches proposées**. Contrôler le contenu et le partage en lecture seule avant de publier un lien public.
+
+## Intégrations et données
+
+Le projet Supabase externe est la référence. Comparer le schéma actif avec [la configuration des comptes](./docs/supabase-auth-setup.sql) et [les scripts fonctionnels](./docs/sql) avant une évolution. Le démarrage de l’application ne lance aucune migration.
+
+Pour la validation des fiches, tester puis appliquer [resource-review.sql](./docs/sql/resource-review.sql) sur le schéma existant. Il réserve la publication directe aux administrateurs et les propositions aux comptes approuvés. Vérifier avec un élève et un administrateur que seule la proposition est enregistrée avant validation et qu’un autre formulaire public reste utilisable.
+
+Les pages `/bal-masque` et `/afterclass` gardent l’inscription et le paiement sur un même parcours. Supabase détermine les tarifs et réserve les places. Pour les places payantes, seul le serveur confirme le règlement auprès de HelloAsso. La liste des élèves et les commandes de pulls utilisent les intégrations Google Sheets. Les commandes sont enregistrées en base avant la copie vers Sheets.
+
+La [fonction de galerie](./supabase/functions/gallery/index.ts) utilise un compte de service Google en lecture seule avec `GOOGLE_DRIVE_FOLDER_ID`, `GOOGLE_SERVICE_ACCOUNT_EMAIL` et `GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY` dans les secrets Supabase.
+
+Le projet reste associé à [l’éditeur Lovable](https://lovable.dev/projects/b49dea92-cb82-4860-85e3-dea80e55687b).
