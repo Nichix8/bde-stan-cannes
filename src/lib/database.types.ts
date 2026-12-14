@@ -8,16 +8,36 @@ import type {
   HoodieProduct,
 } from "./ticketing";
 
+type RosterCandidate = {
+  id: number;
+  first_name: string;
+  last_name: string;
+  class_track: string;
+  score: number;
+};
+type RosterIdentity = {
+  _first_name: string | null;
+  _last_name: string | null;
+  _class_track: string | null;
+};
 export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
 
 type Platform = {
   public: {
     Tables: {
-      ticket_tiers: { Row: TierRow };
-      events: { Row: EventRow };
+      ticket_tiers: { Row: TierRow; Insert: Omit<TierRow, "id">; Update: Partial<TierRow> };
+      events: {
+        Row: EventRow;
+        Insert: Omit<EventRow, "id" | "published">;
+        Update: Partial<EventRow>;
+      };
       tickets: { Row: TicketRow; Update: Partial<TicketRow> };
-      hoodie_orders: { Row: HoodieOrderRow };
-      hoodie_products: { Row: HoodieProduct };
+      hoodie_orders: { Row: HoodieOrderRow; Update: Partial<HoodieOrderRow> };
+      hoodie_products: {
+        Row: HoodieProduct;
+        Insert: Pick<HoodieProduct, "name" | "price_cents" | "colors" | "nickname_max">;
+        Update: Partial<HoodieProduct>;
+      };
       forum_posts: {
         Row: {
           id: string;
@@ -177,6 +197,45 @@ export type Database = {
         Args: Record<never, never>;
         Returns: { tier_id: string; event_id: string; taken: number }[];
       };
+      admin_roster_candidates: {
+        Args: { _profile: string };
+        Returns: (RosterCandidate & { taken: boolean })[];
+      };
+      admin_link_roster: { Args: { _profile: string; _roster: number }; Returns: unknown };
+      my_roster_candidates: { Args: RosterIdentity; Returns: RosterCandidate[] };
+      claim_roster_candidate: {
+        Args: RosterIdentity & { _roster_id: number };
+        Returns: { adhesion_status?: boolean };
+      };
+      admin_list_roster: { Args: Record<never, never>; Returns: RosterEntry[] };
+      admin_roster_demographics: {
+        Args: Record<never, never>;
+        Returns: { id: number; age: number | null; gender: string | null }[];
+      };
+      admin_apply_adherents: {
+        Args: { _roster_ids: number[]; _profile_ids: string[]; _replace: boolean };
+        Returns: { roster_updated: number };
+      };
+      admin_upsert_roster_adherent: {
+        Args: { _first_name: string; _last_name: string; _class_track: string; _adherent: boolean };
+        Returns: number;
+      };
+      admin_create_cash_ticket: {
+        Args: {
+          _event: string;
+          _tier: string;
+          _user_id: string | null;
+          _first_name: string | null;
+          _last_name: string | null;
+          _email: string | null;
+          _class_track: string | null;
+          _age: number | null;
+          _adherent: boolean | null;
+          _free: boolean;
+          _message: string | null;
+        };
+        Returns: string;
+      };
       scan_ticket: { Args: { _token: string }; Returns: ScanResult };
       manual_check_in_ticket: { Args: { _ticket: string }; Returns: ScanResult };
       admin_event_checkins: { Args: { _event: string }; Returns: CheckinRow[] };
@@ -187,4 +246,16 @@ export type Database = {
       };
     };
   };
+};
+
+export type RosterEntry = {
+  id: number;
+  age?: number | null;
+  gender?: string | null;
+  class_track: string;
+  first_name: string;
+  last_name: string;
+  norm_first_name: string;
+  norm_last_name: string;
+  adhesion_status: boolean;
 };

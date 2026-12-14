@@ -41,6 +41,7 @@ export function publicTier(tier: TierRow) {
 export type TicketStatus = "reserved" | "paid" | "used" | "cancelled";
 export type PaymentMethod = "online" | "cash" | "free";
 export type TicketRow = {
+  test_only?: boolean;
   id: string;
   event_id: string;
   tier_id: string;

@@ -1,3 +1,7 @@
+import { classLabel, CLASS_OPTIONS, toClassOption } from "./afterclass-flow";
+import { isMinor } from "./minor";
+import type { CheckinRow } from "./door";
+import type { HoodieOrder } from "./bde-modules-mock";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import type { Database, Json } from "./database.types";
@@ -69,7 +73,10 @@ export async function fetchAdminExportRows(client: Client): Promise<ExportRow[]>
 export function rowsToCsv(rows: ExportRow[]): string {
   if (!rows.length) return "\ufeff";
   const columns = [...new Set(rows.flatMap((row) => Object.keys(row)))];
-  const escape = (value: ExportRow[string]) => `"${String(value ?? "").replaceAll('"', '""')}"`;
+  const escape = (raw: ExportRow[string]) => {
+    const value = typeof raw === "string" && /^[\s]*[=+@-]/.test(raw) ? "'" + raw : raw;
+    return `"${String(value ?? "").replaceAll('"', '""')}"`;
+  };
   return `\ufeff${[columns, ...rows.map((row) => columns.map((column) => row[column] ?? null))]
     .map((line) => line.map(escape).join(";"))
     .join("\r\n")}`;
@@ -128,4 +135,120 @@ export async function downloadWorkbook(
     a.click();
     URL.revokeObjectURL(url);
   }
+}
+
+type Student = {
+  first_name: string | null;
+  last_name: string | null;
+  class_track: string | null;
+  age?: number | null;
+  gender?: string | null;
+  adhesion_status: boolean;
+};
+
+export function rosterRows(students: Student[], filter: "all" | "members" | "others"): ExportRow[] {
+  const member = (s: Student) => toClassOption(s.class_track) !== "EXT" && s.adhesion_status;
+  return students
+    .filter((s) => filter === "all" || member(s) === (filter === "members"))
+    .map((s) => ({
+      Nom: s.last_name ?? "",
+      Prénom: s.first_name ?? "",
+      Classe: classLabel(s.class_track),
+      Âge: s.age ?? "",
+      Mineur: s.age == null ? "À vérifier" : isMinor(s.age) ? "Oui" : "Non",
+      Genre: s.gender ?? "",
+      "Adhérent BDE": member(s) ? "Oui" : "Non",
+    }));
+}
+
+export function participantRows(checkins: CheckinRow[], byClass: boolean): ExportRow[] {
+  const attendees = checkins
+    .filter((r) => r.status === "paid" || r.status === "used")
+    .sort((a, b) => (a.name ?? "").localeCompare(b.name ?? "", "fr"));
+  const name = (r: CheckinRow) => r.name?.trim() || "Nom à vérifier";
+  if (!byClass)
+    return attendees.map((r) => ({
+      Classe: classLabel(r.class_track),
+      Nom: name(r),
+      Âge: r.age ?? "",
+      Mineur: r.age == null ? "À vérifier" : isMinor(r.age) ? "OUI" : "Non",
+      Adhérent: toClassOption(r.class_track) !== "EXT" && r.adherent ? "Oui" : "Non",
+      Tarif: r.tier ?? "",
+      "Statut entrée": r.status === "used" ? "Entré" : "Payé à venir",
+    }));
+  const groups = new Map<string, string[]>(CLASS_OPTIONS.map((o) => [classLabel(o.value), []]));
+  for (const r of attendees) {
+    const label = classLabel(toClassOption(r.class_track)) || "Classe à vérifier";
+    if (!groups.has(label)) groups.set(label, []);
+    const marker = isMinor(r.age) ? "[MINEUR] " : r.age == null ? "[ÂGE À VÉRIFIER] " : "";
+    groups.get(label)!.push(marker + name(r));
+  }
+  const count = Math.max(...Array.from(groups.values(), (g) => g.length));
+  return Array.from({ length: count }, (_, i) =>
+    Object.fromEntries(Array.from(groups, ([label, names]) => [label, names[i] ?? ""])),
+  );
+}
+
+// Keep lists complete even when the API limits a single response to 1,000 rows.
+export async function allRows<T>(
+  page: (
+    start: number,
+    end: number,
+  ) => PromiseLike<{ data: T[] | null; error: { message: string } | null }>,
+) {
+  const result: T[] = [];
+  for (let offset = 0; ; offset += 500) {
+    const { data, error } = await page(offset, offset + 499);
+    if (error) throw new Error(error.message);
+    result.push(...(data ?? []));
+    if (!data || data.length < 500) return result;
+  }
+}
+
+export async function fetchRoster(
+  client: Client,
+): Promise<{ students: Student[]; warning?: string }> {
+  try {
+    const students = await allRows((a, b) =>
+      client.rpc("admin_list_roster").order("id").range(a, b),
+    );
+    if (students.every((s) => "age" in s && "gender" in s)) return { students };
+    try {
+      const extra = await allRows((a, b) =>
+        client.rpc("admin_roster_demographics").order("id").range(a, b),
+      );
+      const details = new Map(extra.map((r) => [r.id, r]));
+      return { students: students.map((s) => ({ ...s, ...details.get(s.id) })) };
+    } catch {
+      return {
+        students,
+        warning: "Âges ou genres indisponibles. Vérifie les données avant diffusion.",
+      };
+    }
+  } catch {
+    const students = await allRows((a, b) =>
+      client
+        .from("profiles")
+        .select("first_name,last_name,class_track,age,adhesion_status")
+        .order("id")
+        .range(a, b),
+    );
+    return {
+      students,
+      warning:
+        "Liste officielle indisponible. Seuls les profils inscrits sont inclus, sans le genre.",
+    };
+  }
+}
+
+export function hoodieOrdersToRows(
+  orders: (Omit<HoodieOrder, "track" | "price"> & { track: string; price: number | null })[],
+): ExportRow[] {
+  return orders.map((o) => ({
+    Nom: o.name,
+    Filière: classLabel(o.track),
+    Adhérent: o.member ? "Oui" : "Non",
+    Taille: o.size,
+    "Prix (€)": o.price,
+  }));
 }
