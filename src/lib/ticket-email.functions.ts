@@ -7,7 +7,7 @@ import {
   buildTicketEmailSubject,
   buildTicketEmailText,
   DEFAULT_PUBLIC_ORIGIN,
-  isSameParisDay,
+  isSameCannesDay,
   resolvePublicOrigin,
   type TicketEmailKind,
   type TicketEmailPayload,
@@ -97,7 +97,7 @@ async function performSendTicketEmail(
       }
       // If the buyer just purchased today and already received their QR confirmation email today,
       // skip redundant same-day J-0 reminder so event-day purchases + reminders stay within 300/day quota.
-      if (!opts.includeSameDayConfirmations && isSameParisDay(payload.confirmation_sent_at)) {
+      if (!opts.includeSameDayConfirmations && isSameCannesDay(payload.confirmation_sent_at)) {
         return { sent: false, reason: "confirmed_today" };
       }
     }
@@ -115,7 +115,12 @@ async function performSendTicketEmail(
     [payload.first_name, payload.last_name].filter(Boolean).join(" ").trim() || undefined;
   const publicOrigin = resolvePublicOrigin(opts.origin ?? DEFAULT_PUBLIC_ORIGIN);
   const subject = buildTicketEmailSubject(payload, kind);
-  const htmlContent = buildTicketEmailHtml(payload, kind, publicOrigin, (await import("./wallet.server")).walletAvailability());
+  const htmlContent = buildTicketEmailHtml(
+    payload,
+    kind,
+    publicOrigin,
+    (await import("./wallet.server")).walletAvailability(),
+  );
   const textContent = buildTicketEmailText(payload, kind, publicOrigin);
   const attachmentName = buildTicketAttachmentName(payload.event_title, payload.ticket_id);
 
@@ -142,9 +147,7 @@ async function performSendTicketEmail(
     const errBody = await res.text();
     console.error(`Brevo send failed [${res.status}]: ${errBody}`);
     const quotaExceeded =
-      res.status === 402 ||
-      res.status === 429 ||
-      /quota|credit|limit/i.test(errBody);
+      res.status === 402 || res.status === 429 || /quota|credit|limit/i.test(errBody);
     return {
       sent: false,
       reason: quotaExceeded ? "brevo_quota_exceeded" : `brevo_${res.status}`,

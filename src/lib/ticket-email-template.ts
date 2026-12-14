@@ -1,3 +1,4 @@
+import { CANNES_TZ, cannesDay } from "./cannes";
 import { afterclassEndsAt } from "./afterclass";
 
 export type TicketEmailKind = "confirmation" | "reminder";
@@ -38,19 +39,18 @@ export function escapeHtml(s: string): string {
     .replace(/'/g, "&#39;");
 }
 
-export function formatParisDayKey(iso: string | Date): string {
-  const d = typeof iso === "string" ? new Date(iso) : iso;
-  if (Number.isNaN(d.getTime())) return "";
-  return d.toLocaleDateString("fr-CA", { timeZone: "Europe/Paris" }); // YYYY-MM-DD
-}
+export { isSameCannesDay as isSameParisDay };
 
-export function isSameParisDay(isoA: string | null | undefined, refDate: Date = new Date()): boolean {
+export function isSameCannesDay(
+  isoA: string | null | undefined,
+  refDate: Date = new Date(),
+): boolean {
   if (!isoA) return false;
-  const keyA = formatParisDayKey(isoA);
-  return Boolean(keyA) && keyA === formatParisDayKey(refDate);
+  const keyA = cannesDay(isoA);
+  return Boolean(keyA) && keyA === cannesDay(refDate);
 }
 
-export function formatParisEventDate(iso: string, endsAt?: string | null): string {
+export function formatCannesEventDate(iso: string, endsAt?: string | null): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
   const raw = d.toLocaleString("fr-FR", {
@@ -60,7 +60,7 @@ export function formatParisEventDate(iso: string, endsAt?: string | null): strin
     year: "numeric",
     hour: "2-digit",
     minute: "2-digit",
-    timeZone: "Europe/Paris",
+    timeZone: CANNES_TZ,
   });
   const base = raw.charAt(0).toUpperCase() + raw.slice(1);
   if (!endsAt) return base;
@@ -69,7 +69,7 @@ export function formatParisEventDate(iso: string, endsAt?: string | null): strin
   const endTime = endDate.toLocaleTimeString("fr-FR", {
     hour: "2-digit",
     minute: "2-digit",
-    timeZone: "Europe/Paris",
+    timeZone: CANNES_TZ,
   });
   return `${base} – ${endTime}`;
 }
@@ -105,9 +105,10 @@ export function buildTicketEmailText(
   const publicOrigin = resolvePublicOrigin(origin);
   const ticketUrl = `${publicOrigin}/billet/${encodeURIComponent(p.qr_token)}`;
   const firstName = p.first_name?.trim() || "";
-  const fullName = [p.first_name, p.last_name].filter(Boolean).join(" ").trim() || "Élève Stanislas";
+  const fullName =
+    [p.first_name, p.last_name].filter(Boolean).join(" ").trim() || "Élève Stanislas";
   const holderLine = [fullName, p.class_track].filter(Boolean).join(" · ");
-  const dateStr = formatParisEventDate(
+  const dateStr = formatCannesEventDate(
     p.event_starts_at,
     afterclassEndsAt({ id: p.event_id, title: p.event_title, starts_at: p.event_starts_at }),
   );
@@ -157,15 +158,19 @@ export function buildTicketEmailHtml(
   const walletBtn = (href: string, label: string) =>
     `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:10px auto 0;"><tr><td align="center" bgcolor="#000000" style="border-radius:12px;background-color:#000000;"><a href="${href}" target="_blank" style="display:inline-block;padding:11px 22px;font-size:13px;font-weight:700;color:#ffffff;text-decoration:none;border-radius:12px;">${label}</a></td></tr></table>`;
   const walletHtml = wallet.google
-    ? walletBtn(`${publicOrigin}/api/wallet/google/${encodeURIComponent(p.qr_token)}`, "Ajouter à Google Wallet")
+    ? walletBtn(
+        `${publicOrigin}/api/wallet/google/${encodeURIComponent(p.qr_token)}`,
+        "Ajouter à Google Wallet",
+      )
     : "";
   // v=2 busts any pre-deploy image proxy cache in Brevo / mail clients
   const qrImgUrl = `${publicOrigin}/api/qr?t=${encodeURIComponent(p.qr_token)}&v=2`;
   const logoUrl = `${publicOrigin}/bde-stan-logo-inverse.png`;
 
   const firstName = p.first_name?.trim() || "";
-  const fullName = [p.first_name, p.last_name].filter(Boolean).join(" ").trim() || "Élève Stanislas";
-  const dateStr = formatParisEventDate(
+  const fullName =
+    [p.first_name, p.last_name].filter(Boolean).join(" ").trim() || "Élève Stanislas";
+  const dateStr = formatCannesEventDate(
     p.event_starts_at,
     afterclassEndsAt({ id: p.event_id, title: p.event_title, starts_at: p.event_starts_at }),
   );

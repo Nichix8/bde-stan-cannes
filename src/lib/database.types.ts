@@ -1,8 +1,47 @@
+import type { CheckinRow, ScanResult } from "./door";
+import type { EventRow, TierRow, TicketRow, HoodieOrderRow, HoodieProduct } from "./ticketing";
+
 export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
 
-export type Database = {
+type Platform = {
   public: {
     Tables: {
+      ticket_tiers: { Row: TierRow };
+      events: { Row: EventRow };
+      tickets: { Row: TicketRow };
+      hoodie_orders: { Row: HoodieOrderRow };
+      hoodie_products: { Row: HoodieProduct };
+      forum_posts: {
+        Row: {
+          id: string;
+          author: string | null;
+          track: string | null;
+          anonymous: boolean;
+          content: string;
+          comments: number;
+          created_at: string;
+        };
+        Insert: {
+          author: string;
+          track: string;
+          anonymous: boolean;
+          content: string;
+          comments: number;
+        };
+      };
+      resources: {
+        Row: {
+          id: string;
+          name: string;
+          track: string;
+          subject: string;
+          uploaded_by: string;
+          url: string;
+          created_at: string;
+        };
+        Insert: { name: string; track: string; subject: string; uploaded_by: string; url: string };
+      };
+      polls: { Row: { id: string; title: string; is_closed: boolean } };
       form_submissions: {
         Row: { id: string; form_id: string; user_id: string; answers: Json; created_at: string };
         Insert: { form_id: string; user_id: string; answers?: Json };
@@ -25,7 +64,13 @@ export type Database = {
           user_id: string;
           created_at: string;
         };
-        Insert: { id?: string; poll_id: string; option_id: string; user_id: string; created_at?: string };
+        Insert: {
+          id?: string;
+          poll_id: string;
+          option_id: string;
+          user_id: string;
+          created_at?: string;
+        };
         Update: { option_id?: string };
       };
       poll_options: {
@@ -69,14 +114,48 @@ export type Database = {
         };
       };
       wellbeing_entries: {
+        Insert: { user_id: string; week_start: string; score: number };
         Row: { id: string; user_id: string; week_start: string; score: number; created_at: string };
       };
       poll_results: {
         Row: { poll_id: string; option_id: string; label: string; response_count: number };
       };
     };
-    Views: {
-      poll_results: { Row: Database["public"]["Tables"]["poll_results"]["Row"] };
+  };
+};
+
+// Keep the partial schema compatible with Supabase's GenericTable shape.
+// Unmodelled write operations stay unavailable to typed callers.
+type Tables = Platform["public"]["Tables"];
+export type Database = {
+  public: {
+    Tables: {
+      [K in keyof Tables]: {
+        Row: Tables[K]["Row"];
+        Insert: Tables[K] extends { Insert: infer I } ? I : never;
+        Update: Tables[K] extends { Update: infer U } ? U : never;
+        Relationships: K extends "hoodie_orders"
+          ? [
+              {
+                foreignKeyName: "hoodie_orders_product_id_fkey";
+                columns: ["product_id"];
+                referencedRelation: "hoodie_products";
+                referencedColumns: ["id"];
+              },
+            ]
+          : [];
+      };
+    };
+    Views: { poll_results: { Row: Tables["poll_results"]["Row"]; Relationships: [] } };
+    Functions: {
+      scan_ticket: { Args: { _token: string }; Returns: ScanResult };
+      manual_check_in_ticket: { Args: { _ticket: string }; Returns: ScanResult };
+      admin_event_checkins: { Args: { _event: string }; Returns: CheckinRow[] };
+      has_role: { Args: { _user_id: string; _role: string }; Returns: boolean };
+      claim_student_roster_status: {
+        Args: { _first_name: string; _last_name: string; _class_track: string | null };
+        Returns: { matched: boolean };
+      };
     };
   };
 };

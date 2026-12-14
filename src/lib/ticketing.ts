@@ -1,3 +1,4 @@
+import { CANNES_TZ } from "./cannes";
 import * as XLSX from "xlsx";
 
 export type EventRow = {
@@ -181,7 +182,7 @@ export function formatEventDate(iso: string, endsAt?: string | null) {
     month: "long",
     hour: "2-digit",
     minute: "2-digit",
-    timeZone: "Europe/Paris",
+    timeZone: CANNES_TZ,
   });
   if (!endsAt) return base;
   const endDate = new Date(endsAt);
@@ -189,7 +190,7 @@ export function formatEventDate(iso: string, endsAt?: string | null) {
   const endTime = endDate.toLocaleTimeString("fr-FR", {
     hour: "2-digit",
     minute: "2-digit",
-    timeZone: "Europe/Paris",
+    timeZone: CANNES_TZ,
   });
   return `${base} – ${endTime}`;
 }

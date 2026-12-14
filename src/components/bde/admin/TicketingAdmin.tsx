@@ -13,7 +13,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { afterclassEndsAt } from "@/lib/afterclass";
 import { syncRosterFromSheet } from "@/lib/roster-sheet.functions";
 import { supabase } from "@/lib/supabase";
-import { isSameParisDay } from "@/lib/ticket-email-template";
+import { isSameCannesDay } from "@/lib/ticket-email-template";
 import {
   adminGetEmailStatus,
   adminSendTicketBatch,
@@ -879,7 +879,7 @@ function EventBlock({
           (t) =>
             t.status === "paid" &&
             !t.reminder_sent_at &&
-            !isSameParisDay(t.confirmation_sent_at),
+            !isSameCannesDay(t.confirmation_sent_at),
         )
         .map((t) => t.id),
     [active],
