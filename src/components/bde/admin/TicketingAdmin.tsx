@@ -1,7 +1,7 @@
 import { EventPoster } from "./EventPoster";
 import type { RosterEntry } from "@/lib/database.types";
 import { isMinor } from "@/lib/minor";
-import { classLabel } from "@/lib/afterclass-flow";
+import { CLASS_OPTIONS, classLabel, toClassOption } from "@/lib/afterclass-flow";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -83,7 +83,7 @@ function ticketHolder(t: TicketRow, profiles: Map<string, P> | undefined) {
       name: fullName(p),
       email: p.email ?? "",
       classTrack: p.class_track ?? null,
-      adherent: Boolean(p.adhesion_status),
+      adherent: toClassOption(p.class_track) !== "EXT" && Boolean(p.adhesion_status),
       age: p.age ?? null,
       isGuest: false,
     };
@@ -93,7 +93,7 @@ function ticketHolder(t: TicketRow, profiles: Map<string, P> | undefined) {
     name: guestName || t.guest_email || "—",
     email: t.guest_email ?? "",
     classTrack: t.guest_class_track ?? null,
-    adherent: Boolean(t.guest_adherent),
+    adherent: toClassOption(t.guest_class_track) !== "EXT" && Boolean(t.guest_adherent),
     age: t.guest_age ?? null,
     isGuest: true,
   };
@@ -363,25 +363,27 @@ function AdherentsCsvImporter({
   const [busy, setBusy] = useState(false);
 
   const candidates = useMemo<MatchCandidate[]>(() => {
-    const out: MatchCandidate[] = roster.map((r) => ({
-      id: `roster:${r.id}`,
-      label: `${r.first_name} ${r.last_name} · ${classLabel(r.class_track)}`,
-      firstName: r.first_name,
-      lastName: r.last_name,
-      classTrack: r.class_track,
-      meta: r.adhesion_status ? "Déjà adhérent" : "Non-adhérent",
-    }));
+    const out: MatchCandidate[] = roster
+      .filter((r) => toClassOption(r.class_track) !== "EXT")
+      .map((r) => ({
+        id: `roster:${r.id}`,
+        label: `${r.first_name} ${r.last_name} · ${classLabel(r.class_track)}`,
+        firstName: r.first_name,
+        lastName: r.last_name,
+        classTrack: r.class_track,
+        meta: r.adhesion_status ? "Déjà adhérent" : "Non-adhérent",
+      }));
 
     // Include any registered profile not already in the roster list
     if (profiles) {
       const rosterKeys = new Set(roster.map((r) => `${r.norm_first_name}|${r.norm_last_name}`));
       for (const p of profiles.values()) {
-        if (!p.first_name || !p.last_name) continue;
+        if (!p.first_name || !p.last_name || toClassOption(p.class_track) === "EXT") continue;
         const k = `${p.first_name.toLowerCase().replace(/[^a-z]/g, "")}|${p.last_name.toLowerCase().replace(/[^a-z]/g, "")}`;
         if (!rosterKeys.has(k)) {
           out.push({
             id: `profile:${p.id}`,
-            label: `${p.first_name} ${p.last_name} · ${p.class_track ?? "Compte inscrit"}`,
+            label: `${p.first_name} ${p.last_name} · ${classLabel(p.class_track) || "Compte inscrit"}`,
             firstName: p.first_name,
             lastName: p.last_name,
             email: p.email,
@@ -394,7 +396,10 @@ function AdherentsCsvImporter({
     return out;
   }, [roster, profiles]);
 
-  const adherentCount = useMemo(() => roster.filter((r) => r.adhesion_status).length, [roster]);
+  const adherentCount = useMemo(
+    () => roster.filter((r) => toClassOption(r.class_track) !== "EXT" && r.adhesion_status).length,
+    [roster],
+  );
 
   async function handleFile(file: File) {
     try {
@@ -458,6 +463,8 @@ function AdherentsCsvImporter({
       toast.error("Prénom et nom requis pour ajouter un nouvel élève au roster.");
       return;
     }
+    if (toClassOption(m.row.classTrack) === "EXT")
+      return void toast.error("Les invités Non-Stan ne sont pas adhérents.");
     const { data: rid, error } = await db.rpc("admin_upsert_roster_adherent", {
       _first_name: fn,
       _last_name: ln,
@@ -625,7 +632,7 @@ function EventBlock({
       const tr = tierById.get(t.tier_id);
       return {
         id: t.id,
-        label: `${h.name}${h.classTrack ? ` · ${h.classTrack}` : ""}${tr ? ` · ${tr.name} (${formatPrice(tr.price_cents)})` : ""} · ${TICKET_STATUS_LABEL[t.status]}`,
+        label: `${h.name}${h.classTrack ? ` · ${classLabel(h.classTrack)}` : ""}${tr ? ` · ${tr.name} (${formatPrice(tr.price_cents)})` : ""} · ${TICKET_STATUS_LABEL[t.status]}`,
         firstName: p?.first_name ?? t.guest_first_name ?? "",
         lastName: p?.last_name ?? t.guest_last_name ?? "",
         email: h.email || null,
@@ -862,7 +869,7 @@ function EventBlock({
       return {
         Nom: h.name,
         Email: h.email,
-        Classe: h.classTrack ?? "",
+        Classe: classLabel(h.classTrack),
         Adhérent: h.adherent ? "Oui" : "Non",
         Tarif: tr?.name ?? "",
         "Prix (€)": tr ? tr.price_cents / 100 : 0,
@@ -1197,7 +1204,9 @@ function EventBlock({
                       {age ?? "—"}
                       {minor ? " · mineur" : ""}
                     </TableCell>
-                    <TableCell className="hidden sm:table-cell">{h.classTrack ?? "—"}</TableCell>
+                    <TableCell className="hidden sm:table-cell">
+                      {classLabel(h.classTrack) || "—"}
+                    </TableCell>
                     <TableCell className="hidden sm:table-cell">
                       {tierById.get(t.tier_id)?.name}
                     </TableCell>
@@ -1935,6 +1944,7 @@ function CashSalePanel({
   const [classTrack, setClassTrack] = useState("");
   const [age, setAge] = useState("");
   const [adherent, setAdherent] = useState(false);
+  const external = toClassOption(classTrack) === "EXT";
   const [tierId, setTierId] = useState(defaultTierId);
   const [busy, setBusy] = useState(false);
 
@@ -1983,7 +1993,7 @@ function CashSalePanel({
           email: p.email ?? "",
           classTrack: p.class_track ?? "",
           age: p.age ?? null,
-          adherent: Boolean(p.adhesion_status),
+          adherent: toClassOption(p.class_track) !== "EXT" && Boolean(p.adhesion_status),
           source: "compte",
         });
         if (out.length >= 10) break;
@@ -2006,7 +2016,7 @@ function CashSalePanel({
           email: "",
           classTrack: r.class_track,
           age: null,
-          adherent: Boolean(r.adhesion_status),
+          adherent: toClassOption(r.class_track) !== "EXT" && Boolean(r.adhesion_status),
           source: "liste",
         });
         if (out.length >= 10) break;
@@ -2017,6 +2027,12 @@ function CashSalePanel({
 
   async function submit() {
     if (!tierId) return void toast.error("Ajoute d'abord au moins un tarif sur l'événement.");
+    if (
+      mode === "cash" &&
+      external &&
+      tiers.some((t) => t.id === tierId && t.eligibility === "adherent")
+    )
+      return void toast.error("Choisis un tarif ouvert aux invités Non-Stan.");
     if (!selectedUserId && (!firstName.trim() || !lastName.trim())) {
       return void toast.error("Prénom et nom requis.");
     }
@@ -2032,7 +2048,7 @@ function CashSalePanel({
         _email: selectedUserId ? null : email.trim() || null,
         _class_track: selectedUserId ? null : classTrack.trim() || null,
         _age: selectedUserId ? null : age ? Number(age) : null,
-        _adherent: selectedUserId ? null : adherent,
+        _adherent: selectedUserId ? null : !external && adherent,
         _free: isInvite,
         _message: invitationMessage.trim() || null,
       });
@@ -2117,7 +2133,7 @@ function CashSalePanel({
                   setFirstName(s.firstName);
                   setLastName(s.lastName);
                   setEmail(s.email);
-                  setClassTrack(s.classTrack);
+                  setClassTrack(toClassOption(s.classTrack) || s.classTrack);
                   setAge(s.age ? String(s.age) : "");
                   setAdherent(s.adherent);
                   pickTierForAdhesion(s.adherent);
@@ -2126,7 +2142,7 @@ function CashSalePanel({
               >
                 <span className="font-medium text-foreground">
                   {s.firstName} {s.lastName}
-                  {s.classTrack ? ` · ${s.classTrack}` : ""}
+                  {s.classTrack ? ` · ${classLabel(s.classTrack)}` : ""}
                   {s.email ? ` · ${s.email}` : ""}
                 </span>
                 <span className="shrink-0 text-[10px] text-muted-foreground">
@@ -2176,11 +2192,28 @@ function CashSalePanel({
             value={lastName}
             onChange={(e) => setLastName(e.target.value)}
           />
-          <Input
-            placeholder="Classe (ex. MPSI)"
+          <select
+            aria-label="Classe"
+            className="h-9 rounded-md border border-input bg-background px-3 text-sm"
             value={classTrack}
-            onChange={(e) => setClassTrack(e.target.value)}
-          />
+            onChange={(e) => {
+              setClassTrack(e.target.value);
+              if (e.target.value === "EXT") {
+                setAdherent(false);
+                pickTierForAdhesion(false);
+              }
+            }}
+          >
+            <option value="">Classe (optionnel)</option>
+            {classTrack && !toClassOption(classTrack) && (
+              <option value={classTrack}>{classTrack}</option>
+            )}
+            {CLASS_OPTIONS.map((o) => (
+              <option key={o.value} value={o.value}>
+                {o.label}
+              </option>
+            ))}
+          </select>
           <Input
             type="email"
             placeholder="Email (pour envoyer le QR)"
@@ -2222,7 +2255,7 @@ function CashSalePanel({
             className="h-9 rounded-md border border-input bg-background px-3 text-sm"
           >
             {tiers.map((t) => (
-              <option key={t.id} value={t.id}>
+              <option key={t.id} value={t.id} disabled={external && t.eligibility === "adherent"}>
                 {t.name} ({formatPrice(t.price_cents)})
               </option>
             ))}
@@ -2236,7 +2269,8 @@ function CashSalePanel({
           <label className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
             <input
               type="checkbox"
-              checked={adherent}
+              checked={!external && adherent}
+              disabled={external}
               onChange={(e) => {
                 setAdherent(e.target.checked);
                 pickTierForAdhesion(e.target.checked);

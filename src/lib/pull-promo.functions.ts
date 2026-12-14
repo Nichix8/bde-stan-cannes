@@ -10,7 +10,7 @@ const clip = (s: unknown, n: number) =>
 
 /** Appends one pull order to the Google Sheet. The DB row is the source of truth; this is a mirror. */
 export const appendPullToSheet = createServerFn({ method: "POST" })
-  .inputValidator((d: PullPromoOrder) => {
+  .validator((d: PullPromoOrder) => {
     const o: PullPromoOrder = {
       classTrack: clip(d?.classTrack, 20),
       lastName: clip(d?.lastName, 80),

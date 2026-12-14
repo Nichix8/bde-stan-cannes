@@ -287,7 +287,7 @@ function PublicTicketPage() {
       )}
 
       <Dialog open={fullscreen} onOpenChange={setFullscreen}>
-        <DialogContent className="max-w-sm bg-white text-slate-950">
+        <DialogContent aria-describedby={undefined} className="max-w-sm bg-white text-slate-950">
           <DialogHeader>
             <DialogTitle className="text-center text-base font-semibold text-slate-950">
               {ticket?.event_title ?? "Mon billet BDE"}

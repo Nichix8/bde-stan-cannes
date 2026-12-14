@@ -18,6 +18,9 @@ describe("after-class quick purchase", () => {
   it("maps stored class spellings to the roster codes", () => {
     expect(toClassOption("ECG 1")).toBe("ECG1");
     expect(toClassOption("BTS 2")).toBe("STS2");
+    expect(toClassOption("STS-1-MCO")).toBe("STS1");
+    expect(toClassOption("Non-Stan")).toBe("EXT");
+    expect(toClassOption("Pas à Stanislas")).toBe("EXT");
     expect(toClassOption("L3")).toBe("");
   });
   it("splits a Google full name when given/family names are missing", () => {

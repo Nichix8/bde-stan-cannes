@@ -48,7 +48,16 @@ function download(data: BlobPart, type: string, filename: string) {
 }
 
 export function AdminDashboard() {
-  const { data } = useAdminMetrics();
+  const { data, isError, refetch } = useAdminMetrics();
+  if (isError)
+    return (
+      <div role="alert" className="flex flex-wrap items-center gap-3 py-4">
+        Chiffres indisponibles. Vérifie la connexion.
+        <Button variant="outline" onClick={() => void refetch()}>
+          Réessayer
+        </Button>
+      </div>
+    );
   const rev = data?.revenue;
   const byEvent = rev?.by_event ?? [];
   const chronological = [...byEvent].sort(
@@ -300,7 +309,7 @@ export function ExportManager() {
             {
               name: [p?.first_name, p?.last_name].filter(Boolean).join(" ") || "—",
               track: p?.class_track ?? "",
-              member: p?.adhesion_status === true,
+              member: p?.class_track !== "EXT" && p?.adhesion_status === true,
               size: o.size,
               price: o.hoodie_products ? o.hoodie_products.price_cents / 100 : null,
             },
@@ -323,7 +332,7 @@ export function ExportManager() {
           Âge: p.age,
           Statut:
             p.status === "approved" ? "Validé" : p.status === "pending" ? "En attente" : "Refusé",
-          "Adhérent BDE": p.adhesion_status ? "Oui" : "Non",
+          "Adhérent BDE": p.class_track !== "EXT" && p.adhesion_status ? "Oui" : "Non",
           "Date inscription": new Date(p.created_at).toLocaleDateString("fr-FR"),
         }));
       default:

@@ -1,3 +1,4 @@
+import { classLabel } from "./afterclass-flow";
 export type ScanResult = {
   result: "valid" | "used" | "unpaid" | "invalid" | "expired" | "error";
   ticket_id?: string;
@@ -54,9 +55,7 @@ export function filterEntries<T extends Entry>(entries: T[], filter: DoorFilter,
   return entries.filter((entry) => {
     if (filter !== "all" && entry.status !== filter) return false;
     const haystack = normalize(
-      (entry.name ?? "") +
-        " " +
-        (entry.class_track === "EXT" ? "Non-Stan EXT" : (entry.class_track ?? "")),
+      (entry.name ?? "") + " " + classLabel(entry.class_track) + " " + (entry.class_track ?? ""),
     );
     return terms.every((t) => haystack.includes(t));
   });

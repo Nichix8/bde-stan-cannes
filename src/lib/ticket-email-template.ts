@@ -1,3 +1,4 @@
+import { classLabel } from "./afterclass-flow";
 import { CANNES_TZ, cannesDay } from "./cannes";
 import { afterclassEndsAt } from "./afterclass";
 
@@ -107,7 +108,7 @@ export function buildTicketEmailText(
   const firstName = p.first_name?.trim() || "";
   const fullName =
     [p.first_name, p.last_name].filter(Boolean).join(" ").trim() || "Élève Stanislas";
-  const holderLine = [fullName, p.class_track].filter(Boolean).join(" · ");
+  const holderLine = [fullName, classLabel(p.class_track)].filter(Boolean).join(" · ");
   const dateStr = formatCannesEventDate(
     p.event_starts_at,
     afterclassEndsAt({ id: p.event_id, title: p.event_title, starts_at: p.event_starts_at }),
@@ -200,7 +201,7 @@ export function buildTicketEmailHtml(
 
   const preheader = isReminder
     ? `Ce soir : ton QR code d'entrée pour ${p.event_title} (${dateStr}${p.event_location ? ` · ${p.event_location}` : ""}).`
-    : `Billet confirmé pour ${p.event_title} — ${fullName}${p.class_track ? ` (${p.class_track})` : ""} · QR code inclus.`;
+    : `Billet confirmé pour ${p.event_title} — ${fullName}${p.class_track ? ` (${classLabel(p.class_track)})` : ""} · QR code inclus.`;
 
   return `<!DOCTYPE html>
 <html lang="fr" xmlns="http://www.w3.org/1999/xhtml">
@@ -317,7 +318,7 @@ export function buildTicketEmailHtml(
                             Participant
                           </p>
                           <p style="margin:3px 0 0;font-size:13px;font-weight:700;line-height:1.4;color:#0f172a;">
-                            ${escapeHtml(fullName)}${p.class_track ? ` <span style="font-weight:600;color:#475569;">· ${escapeHtml(p.class_track)}</span>` : ""}
+                            ${escapeHtml(fullName)}${p.class_track ? ` <span style="font-weight:600;color:#475569;">· ${escapeHtml(classLabel(p.class_track))}</span>` : ""}
                           </p>
                         </td>
                         <td valign="top" width="45%">

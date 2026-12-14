@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
-import { canChangeVote, PollCard } from "@/components/bde/polls/PollCard";
+import { canChangeVote } from "@/lib/votes";
+import { PollCard } from "@/components/bde/polls/PollCard";
 import { hoodieOrdersToRows } from "@/lib/admin-exports";
 import { rowsToCsv } from "@/lib/admin-exports";
 import { mockPolls, type HoodieOrder } from "@/lib/bde-modules-mock";

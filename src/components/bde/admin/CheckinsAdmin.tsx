@@ -108,9 +108,9 @@ export function CheckinsAdmin() {
         Nom: r.name ?? "",
         Classe: classLabel(r.class_track),
         Âge: r.age ?? "",
-        Mineur: isMinor(r.age) ? "Oui" : "Non",
+        Mineur: r.age == null ? "À vérifier" : isMinor(r.age) ? "Oui" : "Non",
         Genre: r.gender ?? "",
-        Adhérent: r.adherent ? "Oui" : "Non",
+        Adhérent: r.class_track !== "EXT" && r.adherent ? "Oui" : "Non",
         Tarif: r.tier ?? "",
         Prix: r.price_cents != null ? r.price_cents / 100 : "",
         Statut: r.status === "used" ? "entré" : r.status === "paid" ? "payé" : "réservé",
@@ -277,7 +277,9 @@ export function CheckinsAdmin() {
                   <td className="border-b border-border px-2 py-2">{classLabel(r.class_track)}</td>
                   <td className="border-b border-border px-2 py-2 tabular-nums">{r.age ?? "?"}</td>
                   <td className="border-b border-border px-2 py-2">{r.gender ?? ""}</td>
-                  <td className="border-b border-border px-2 py-2">{r.adherent ? "Oui" : "Non"}</td>
+                  <td className="border-b border-border px-2 py-2">
+                    {r.class_track !== "EXT" && r.adherent ? "Oui" : "Non"}
+                  </td>
                   <td className="border-b border-border px-2 py-2">
                     {r.tier ?? ""}
                     {r.price_cents != null ? ` · ${r.price_cents / 100} €` : ""}

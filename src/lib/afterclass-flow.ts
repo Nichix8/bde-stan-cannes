@@ -25,7 +25,9 @@ export function classLabel(raw: string | null | undefined): string {
 /** Maps any stored class spelling ("ECG 1", "BTS 2"…) to a dropdown value, or "". */
 export function toClassOption(raw: string | null | undefined): string {
   const v = (raw ?? "").toUpperCase().replace(/\s+/g, "").replace(/^BTS/, "STS");
-  return CLASS_OPTIONS.some((o) => o.value === v) ? v : "";
+  if (["NON-STAN", "NONSTAN", "PASÀSTANISLAS"].includes(v)) return "EXT";
+  const code = v.replace(/^STS-?([12])-?MCO$/, "STS$1");
+  return CLASS_OPTIONS.some((o) => o.value === code) ? code : "";
 }
 
 /** The tier a student pays: adherent price for adherents, otherwise the non-adherent one. */

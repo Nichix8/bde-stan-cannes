@@ -16,10 +16,7 @@ export type WalletTicket = {
 
 const env = (k: string) => process.env[k]?.trim() || "";
 
-/** Google Wallet needs its issuer id plus the service account that signs the save link. */
-export function walletAvailability() {
-  return { google: !!(env("GOOGLE_WALLET_SERVICE_ACCOUNT") && env("GOOGLE_WALLET_ISSUER_ID")) };
-}
+export { walletAvailability } from "./wallet-config.server";
 
 export async function loadWalletTicket(token: string): Promise<WalletTicket | null> {
   const { data, error } = await supabase.rpc("public_ticket_by_token", { _token: token });

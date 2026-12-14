@@ -10,10 +10,16 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { AFTERCLASS_BAL_MASQUE_EVENT_ID, AFTERCLASS_BAL_MASQUE_META } from "@/lib/afterclass";
-import { CLASS_OPTIONS, pickTier, splitGoogleName, toClassOption } from "@/lib/afterclass-flow";
+import {
+  classLabel,
+  CLASS_OPTIONS,
+  pickTier,
+  splitGoogleName,
+  toClassOption,
+} from "@/lib/afterclass-flow";
 import { useAuth } from "@/lib/auth";
 import { confirmTicketPayment } from "@/lib/helloasso.functions";
-import { payForTicket } from "@/lib/pay-ticket";
+import { PreCheckoutDialog, type PreCheckoutTarget } from "./PreCheckoutDialog";
 import { refreshRosterIfStale, reverifyStudentWithSheet } from "@/lib/roster-sheet.functions";
 import { ensureMyTicketConfirmationEmail, resendMyTicketEmail } from "@/lib/ticket-email.functions";
 import { verifyStudentInRoster } from "@/lib/student-roster";
@@ -157,6 +163,7 @@ export function AfterclassDirectPurchase({
         .from("events")
         .select("*")
         .eq("id", AFTERCLASS_BAL_MASQUE_EVENT_ID)
+        .eq("test_only", false)
         .eq("published", true)
         .maybeSingle();
       if (pinnedError) throw pinnedError;
@@ -317,12 +324,14 @@ function AuthStep({ routePath }: { routePath: string }) {
     const m = verifyStudentInRoster(nextFirst, nextLast);
     if (m.matched && m.classTrack) {
       const mapped = toClassOption(m.classTrack);
-      if (mapped) setCls(mapped);
+      if (mapped && cls !== "EXT") setCls(mapped);
     }
   }
 
   const rosterPreview =
-    mode === "up" && first.trim() && last.trim() ? verifyStudentInRoster(first, last) : null;
+    mode === "up" && cls !== "EXT" && first.trim() && last.trim()
+      ? verifyStudentInRoster(first, last)
+      : null;
 
   async function google() {
     if (mode === "up" && first.trim() && last.trim() && cls) {
@@ -545,7 +554,7 @@ function AuthStep({ routePath }: { routePath: string }) {
             </div>
             {rosterPreview?.matched ? (
               <p className="rounded-xl border border-primary/25 bg-primary/[0.05] px-3 py-2 text-xs text-foreground">
-                Élève reconnu ({rosterPreview.classTrack}
+                Élève reconnu ({classLabel(rosterPreview.classTrack)}
                 {rosterPreview.adhesionStatus ? " · Tarif Adhérent BDE" : " · Tarif Non-adhérent"})
               </p>
             ) : null}
@@ -644,7 +653,7 @@ function DetailsStep({ onDone }: { onDone: () => void }) {
     setF((prev) => ({
       first: nextFirst,
       last: nextLast,
-      cls: autoCls || prev.cls,
+      cls: prev.cls === "EXT" ? "EXT" : autoCls || prev.cls,
     }));
   }
 
@@ -809,13 +818,18 @@ function BuyStep({
   const [busy, setBusy] = useState(false);
   const [sendingMail, setSendingMail] = useState(false);
   const autoSyncedRef = useRef<Set<string>>(new Set());
-  const tier = pickTier(tiers, isAdherent);
+  const [preCheckout, setPreCheckout] = useState<PreCheckoutTarget | null>(null);
 
-  const { data: ticket, isLoading } = useQuery({
+  const {
+    data: ticket,
+    isLoading,
+    isError,
+    refetch,
+  } = useQuery({
     queryKey: ["afterclass_ticket", event.id, session?.user.id],
     enabled: !!session,
     queryFn: async () => {
-      const { data } = await db
+      const { data, error } = await db
         .from("tickets")
         .select("*")
         .eq("user_id", session!.user.id)
@@ -823,10 +837,15 @@ function BuyStep({
         .in("status", ["reserved", "paid", "used"])
         .order("created_at", { ascending: false })
         .limit(1);
+      if (error) throw error;
       return (data?.[0] ?? null) as TicketRow | null;
     },
   });
 
+  const tier =
+    ticket?.status === "reserved"
+      ? tiers.find((t) => t.id === ticket.tier_id)
+      : pickTier(tiers, isAdherent);
   // Reconcile HelloAsso payment if the student returned directly to /bal-masque or /afterclass,
   // and ensure paid tickets receive their confirmation email.
   useEffect(() => {
@@ -883,13 +902,21 @@ function BuyStep({
       }
       id = data as string;
     }
-    const started = await payForTicket(session.access_token, id, routePath);
-    if (!started) setBusy(false);
+    setBusy(false);
+    if (!id) return void toast.error("Réservation indisponible. Réessaie.");
+    if (tier.price_cents === 0) return;
+    setPreCheckout({
+      ticketId: id,
+      eventTitle: event.title,
+      tierName: tier.name,
+      priceCents: tier.price_cents,
+      backPath: routePath,
+    });
   }
 
   const studentLabel = [
     [profile?.first_name, profile?.last_name].filter(Boolean).join(" "),
-    profile?.class_track,
+    classLabel(profile?.class_track),
   ]
     .filter(Boolean)
     .join(" · ");
@@ -915,12 +942,23 @@ function BuyStep({
 
   if (isLoading) return <div className="h-48 animate-pulse rounded-2xl bg-muted" />;
 
+  if (isError && !ticket)
+    return (
+      <p role="alert">
+        Vérification du billet indisponible.{" "}
+        <button className="underline" onClick={() => void refetch()}>
+          Réessayer
+        </button>
+      </p>
+    );
   if (ticket && ticket.status !== "reserved") {
     return (
       <div className="space-y-4 rounded-2xl border border-emerald-500/30 bg-emerald-500/[0.04] p-6 shadow-2xs">
         <div className="flex items-center gap-2 text-emerald-700 dark:text-emerald-300">
           <CheckCircle2 className="size-5 shrink-0" />
-          <h2 className="font-heading text-xl font-semibold">Ton billet est payé !</h2>
+          <h2 className="font-heading text-xl font-semibold">
+            {ticket.status === "used" ? "Billet déjà scanné" : "Ton billet est payé !"}
+          </h2>
         </div>
         {studentLabel ? (
           <p className="text-sm text-muted-foreground">Billet nominatif · {studentLabel}</p>
@@ -987,14 +1025,19 @@ function BuyStep({
       >
         <Lock className="mr-2 size-4" />
         {busy
-          ? "Redirection vers HelloAsso…"
-          : `Payer mon billet · ${formatPrice(tier.price_cents)}`}
+          ? "Réservation…"
+          : tier.price_cents === 0
+            ? "Réserver ma place"
+            : `Payer mon billet · ${formatPrice(tier.price_cents)}`}
       </Button>
 
+      <PreCheckoutDialog
+        target={preCheckout}
+        accessToken={session?.access_token}
+        onClose={() => setPreCheckout(null)}
+      />
       <p className="text-center text-xs leading-relaxed text-muted-foreground">
-        Paiement sécurisé HelloAsso · Ton QR code arrive immédiatement à l'écran et par e-mail.
-        <br />
-        <span>Astuce : la contribution HelloAsso est facultative (« Modifier » → 0 €).</span>
+        Ton QR code sera disponible dans « Mes billets » et par e-mail.
       </p>
     </div>
   );

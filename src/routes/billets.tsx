@@ -1,3 +1,4 @@
+import { classLabel } from "@/lib/afterclass-flow";
 import { WalletButtons } from "@/components/bde/WalletButtons";
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -234,7 +235,7 @@ function TicketsPage() {
 
   const holderLabel = [
     [profile?.first_name, profile?.last_name].filter(Boolean).join(" "),
-    profile?.class_track,
+    classLabel(profile?.class_track),
   ]
     .filter(Boolean)
     .join(" · ");
@@ -574,7 +575,7 @@ function StaticQr({
       </div>
 
       <Dialog open={fullscreen} onOpenChange={setFullscreen}>
-        <DialogContent className="max-w-sm bg-white text-slate-950">
+        <DialogContent aria-describedby={undefined} className="max-w-sm bg-white text-slate-950">
           <DialogHeader>
             <DialogTitle className="text-center text-base font-semibold text-slate-950">
               {eventTitle}

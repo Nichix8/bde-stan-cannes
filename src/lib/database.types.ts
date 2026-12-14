@@ -32,7 +32,11 @@ type Platform = {
         Update: Partial<EventRow>;
       };
       tickets: { Row: TicketRow; Update: Partial<TicketRow> };
-      hoodie_orders: { Row: HoodieOrderRow; Update: Partial<HoodieOrderRow> };
+      hoodie_orders: {
+        Row: HoodieOrderRow;
+        Insert: Omit<HoodieOrderRow, "id" | "created_at" | "status">;
+        Update: Partial<HoodieOrderRow>;
+      };
       hoodie_products: {
         Row: HoodieProduct;
         Insert: Pick<HoodieProduct, "name" | "price_cents" | "colors" | "nickname_max">;
@@ -68,10 +72,28 @@ type Platform = {
         };
         Insert: { name: string; track: string; subject: string; uploaded_by: string; url: string };
       };
-      polls: { Row: { id: string; title: string; is_closed: boolean } };
+      polls: {
+        Row: {
+          id: string;
+          title: string;
+          description: string | null;
+          public_results: boolean;
+          is_closed: boolean;
+          closed_at: string | null;
+          created_at: string;
+        };
+        Insert: { title: string; description: string; public_results: boolean };
+      };
+      wellbeing_stats: { Row: { week_start: string; avg_score: number } };
       form_submissions: {
-        Row: { id: string; form_id: string; user_id: string; answers: Json; created_at: string };
-        Insert: { form_id: string; user_id: string; answers?: Json };
+        Row: {
+          id: string;
+          form_id: string;
+          user_id: string | null;
+          answers: Json;
+          created_at: string;
+        };
+        Insert: { form_id: string; user_id: string | null; answers?: Json };
       };
       forms: {
         Row: {
@@ -161,31 +183,49 @@ export type Database = {
         Row: Tables[K]["Row"];
         Insert: Tables[K] extends { Insert: infer I } ? I : never;
         Update: Tables[K] extends { Update: infer U } ? U : never;
-        Relationships: K extends "tickets"
+        Relationships: K extends "poll_options"
           ? [
               {
-                foreignKeyName: "tickets_event_id_fkey";
-                columns: ["event_id"];
-                referencedRelation: "events";
-                referencedColumns: ["id"];
-              },
-              {
-                foreignKeyName: "tickets_tier_id_fkey";
-                columns: ["tier_id"];
-                referencedRelation: "ticket_tiers";
+                foreignKeyName: "poll_options_poll_id_fkey";
+                columns: ["poll_id"];
+                referencedRelation: "polls";
                 referencedColumns: ["id"];
               },
             ]
-          : K extends "hoodie_orders"
+          : K extends "wellbeing_entries"
             ? [
                 {
-                  foreignKeyName: "hoodie_orders_product_id_fkey";
-                  columns: ["product_id"];
-                  referencedRelation: "hoodie_products";
+                  foreignKeyName: "wellbeing_entries_user_id_fkey";
+                  columns: ["user_id"];
+                  referencedRelation: "profiles";
                   referencedColumns: ["id"];
                 },
               ]
-            : [];
+            : K extends "tickets"
+              ? [
+                  {
+                    foreignKeyName: "tickets_event_id_fkey";
+                    columns: ["event_id"];
+                    referencedRelation: "events";
+                    referencedColumns: ["id"];
+                  },
+                  {
+                    foreignKeyName: "tickets_tier_id_fkey";
+                    columns: ["tier_id"];
+                    referencedRelation: "ticket_tiers";
+                    referencedColumns: ["id"];
+                  },
+                ]
+              : K extends "hoodie_orders"
+                ? [
+                    {
+                      foreignKeyName: "hoodie_orders_product_id_fkey";
+                      columns: ["product_id"];
+                      referencedRelation: "hoodie_products";
+                      referencedColumns: ["id"];
+                    },
+                  ]
+                : [];
       };
     };
     Views: { poll_results: { Row: Tables["poll_results"]["Row"]; Relationships: [] } };
@@ -236,13 +276,18 @@ export type Database = {
         };
         Returns: string;
       };
+      public_stats: { Args: Record<never, never>; Returns: import("./stats").PublicStats };
+      admin_revenue_summary: {
+        Args: Record<never, never>;
+        Returns: import("../hooks/use-bde-data").AdminRevenueSummary;
+      };
       scan_ticket: { Args: { _token: string }; Returns: ScanResult };
       manual_check_in_ticket: { Args: { _ticket: string }; Returns: ScanResult };
       admin_event_checkins: { Args: { _event: string }; Returns: CheckinRow[] };
       has_role: { Args: { _user_id: string; _role: string }; Returns: boolean };
       claim_student_roster_status: {
         Args: { _first_name: string; _last_name: string; _class_track: string | null };
-        Returns: { matched: boolean };
+        Returns: { matched: boolean; class_track?: string; adhesion_status?: boolean };
       };
     };
   };
