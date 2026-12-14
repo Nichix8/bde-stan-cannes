@@ -178,8 +178,8 @@ export function AdminPollManager() {
                 size="sm"
                 variant="outline"
                 disabled={!votes.length}
-                onClick={() => {
-                  const xlsx = rowsToXlsx(
+                onClick={async () => {
+                  const xlsx = await rowsToXlsx(
                     votes.map((v) => ({
                       Nom: v.name,
                       Classe: v.track,

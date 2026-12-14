@@ -89,7 +89,7 @@ export function FormsAdmin() {
           <Button variant="outline" size="sm" onClick={() => download(`${slug}.csv`, rowsToCsv(exportRows()), "text/csv;charset=utf-8")}>
             <Download className="mr-1.5 size-4" /> CSV
           </Button>
-          <Button variant="outline" size="sm" onClick={() => download(`${slug}.xlsx`, rowsToXlsx(exportRows()) as BlobPart, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")}>
+          <Button variant="outline" size="sm" onClick={async () => download(`${slug}.xlsx`, await rowsToXlsx(exportRows()) as BlobPart, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")}>
             <FileSpreadsheet className="mr-1.5 size-4" /> Excel
           </Button>
         </div>

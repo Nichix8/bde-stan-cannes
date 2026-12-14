@@ -189,7 +189,7 @@ export function ExportManager({ orders = mockHoodieOrders }: { orders?: HoodieOr
     },
   });
 
-  const handleExportProfiles = (format: "csv" | "xlsx") => {
+  const handleExportProfiles = async (format: "csv" | "xlsx") => {
     const rows = profiles.map((p: any) => ({
       Prénom: p.first_name || "",
       Nom: p.last_name || "",
@@ -204,14 +204,14 @@ export function ExportManager({ orders = mockHoodieOrders }: { orders?: HoodieOr
       download(rowsToCsv(rows), "text/csv;charset=utf-8", "adherents-bde-stan.csv");
     } else {
       download(
-        rowsToXlsx(rows) as BlobPart,
+        await rowsToXlsx(rows) as BlobPart,
         "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         "adherents-bde-stan.xlsx",
       );
     }
   };
 
-  const handleExportSubmissions = (format: "csv" | "xlsx") => {
+  const handleExportSubmissions = async (format: "csv" | "xlsx") => {
     const rows: ExportRow[] = formSubs.map((s: any) => {
       const ans = s.answers && typeof s.answers === "object" ? s.answers : {};
       return {
@@ -235,20 +235,20 @@ export function ExportManager({ orders = mockHoodieOrders }: { orders?: HoodieOr
       download(rowsToCsv(rows), "text/csv;charset=utf-8", "reponses-formulaires.csv");
     } else {
       download(
-        rowsToXlsx(rows) as BlobPart,
+        await rowsToXlsx(rows) as BlobPart,
         "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         "reponses-formulaires.xlsx",
       );
     }
   };
 
-  const handleExportOrders = (format: "csv" | "xlsx") => {
+  const handleExportOrders = async (format: "csv" | "xlsx") => {
     const rows = hoodieOrdersToRows(orders);
     if (format === "csv") {
       download(rowsToCsv(rows), "text/csv;charset=utf-8", "commande-pulls.csv");
     } else {
       download(
-        rowsToXlsx(rows) as BlobPart,
+        await rowsToXlsx(rows) as BlobPart,
         "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         "commande-pulls.xlsx",
       );

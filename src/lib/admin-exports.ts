@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import * as XLSX from "xlsx";
+
 import type { Database, Json } from "./database.types";
 
 type Client = SupabaseClient<Database>;
@@ -88,23 +88,29 @@ export function downloadCsv(filename: string, rows: ExportRow[]): void {
   }
 }
 
-export function rowsToXlsx(rows: ExportRow[]): Uint8Array {
+export async function rowsToXlsx(rows: ExportRow[]): Promise<Uint8Array> {
+  const XLSX = await import("xlsx");
   const sheet = XLSX.utils.json_to_sheet(rows);
   const workbook = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(workbook, sheet, "Export BDE");
-  return XLSX.write(workbook, { bookType: "xlsx", type: "array" }) as Uint8Array;
+  sheet["!cols"] = Object.keys(rows[0] ?? {}).map((key) => ({
+    wch: Math.min(
+      48,
+      Math.max(key.length, ...rows.map((row) => String(row[key] ?? "").length)) + 3,
+    ),
+  }));
+  return new Uint8Array(XLSX.write(workbook, { bookType: "xlsx", type: "array" }) as ArrayBuffer);
 }
 
-export function downloadWorkbook(
+export async function downloadWorkbook(
   filename: string,
   sheets: { name: string; rows: ExportRow[] }[],
-): void {
+): Promise<void> {
+  const XLSX = await import("xlsx");
   const workbook = XLSX.utils.book_new();
   for (const s of sheets) {
     const safeName = s.name.slice(0, 31) || "Feuille";
-    const ws = XLSX.utils.json_to_sheet(
-      s.rows.length > 0 ? s.rows : [{ Info: "Aucune donnee" }],
-    );
+    const ws = XLSX.utils.json_to_sheet(s.rows.length > 0 ? s.rows : [{ Info: "Aucune donnee" }]);
     XLSX.utils.book_append_sheet(workbook, ws, safeName);
   }
   const bytes = XLSX.write(workbook, {

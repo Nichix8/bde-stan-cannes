@@ -837,7 +837,7 @@ function EventBlock({
     setSelectedTicketsByRow({});
   }
 
-  function exportRows(kind: "csv" | "xlsx") {
+  async function exportRows(kind: "csv" | "xlsx") {
     const rows = active.map((t) => {
       const h = ticketHolder(t, profiles);
       const tr = tierById.get(t.tier_id);
@@ -855,7 +855,7 @@ function EventBlock({
     if (kind === "csv") download(rowsToCsv(rows), "text/csv", `billets-${event.title}.csv`);
     else
       download(
-        rowsToXlsx(rows) as BlobPart,
+        await rowsToXlsx(rows) as BlobPart,
         "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         `billets-${event.title}.xlsx`,
       );
@@ -1689,7 +1689,7 @@ export function ShopAdmin() {
     toast.success(`${ids.length} commande(s) marquée(s) payée(s).`);
     refresh();
   }
-  function exportOrders(kind: "csv" | "xlsx") {
+  async function exportOrders(kind: "csv" | "xlsx") {
     const rows = (data?.orders ?? [])
       .filter((o) => o.status !== "cancelled")
       .map((o) => {
@@ -1707,7 +1707,7 @@ export function ShopAdmin() {
     if (kind === "csv") download(rowsToCsv(rows), "text/csv", "commandes-sweats.csv");
     else
       download(
-        rowsToXlsx(rows) as BlobPart,
+        await rowsToXlsx(rows) as BlobPart,
         "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         "commandes-sweats.xlsx",
       );

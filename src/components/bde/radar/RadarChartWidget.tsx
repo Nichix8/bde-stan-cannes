@@ -35,7 +35,7 @@ export function RadarChartWidget() {
         a.download = "radar-bien-etre.csv";
         a.click();
       } else {
-        const xlsx = rowsToXlsx(formatted);
+        const xlsx = await rowsToXlsx(formatted);
         const a = document.createElement("a");
         a.href = URL.createObjectURL(new Blob([xlsx as BlobPart], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
         a.download = "radar-bien-etre.xlsx";

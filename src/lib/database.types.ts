@@ -1,5 +1,12 @@
 import type { CheckinRow, ScanResult } from "./door";
-import type { EventRow, TierRow, TicketRow, HoodieOrderRow, HoodieProduct } from "./ticketing";
+import type {
+  EventRow,
+  TierRow,
+  PublicTicket,
+  TicketRow,
+  HoodieOrderRow,
+  HoodieProduct,
+} from "./ticketing";
 
 export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
 
@@ -8,7 +15,7 @@ type Platform = {
     Tables: {
       ticket_tiers: { Row: TierRow };
       events: { Row: EventRow };
-      tickets: { Row: TicketRow };
+      tickets: { Row: TicketRow; Update: Partial<TicketRow> };
       hoodie_orders: { Row: HoodieOrderRow };
       hoodie_products: { Row: HoodieProduct };
       forum_posts: {
@@ -134,20 +141,42 @@ export type Database = {
         Row: Tables[K]["Row"];
         Insert: Tables[K] extends { Insert: infer I } ? I : never;
         Update: Tables[K] extends { Update: infer U } ? U : never;
-        Relationships: K extends "hoodie_orders"
+        Relationships: K extends "tickets"
           ? [
               {
-                foreignKeyName: "hoodie_orders_product_id_fkey";
-                columns: ["product_id"];
-                referencedRelation: "hoodie_products";
+                foreignKeyName: "tickets_event_id_fkey";
+                columns: ["event_id"];
+                referencedRelation: "events";
+                referencedColumns: ["id"];
+              },
+              {
+                foreignKeyName: "tickets_tier_id_fkey";
+                columns: ["tier_id"];
+                referencedRelation: "ticket_tiers";
                 referencedColumns: ["id"];
               },
             ]
-          : [];
+          : K extends "hoodie_orders"
+            ? [
+                {
+                  foreignKeyName: "hoodie_orders_product_id_fkey";
+                  columns: ["product_id"];
+                  referencedRelation: "hoodie_products";
+                  referencedColumns: ["id"];
+                },
+              ]
+            : [];
       };
     };
     Views: { poll_results: { Row: Tables["poll_results"]["Row"]; Relationships: [] } };
     Functions: {
+      ticket_static_qr: { Args: { _ticket: string }; Returns: string };
+      public_ticket_by_token: { Args: { _token: string }; Returns: PublicTicket | null };
+      reserve_ticket: { Args: { _tier: string; _payment_method?: "online" }; Returns: string };
+      tier_counts: {
+        Args: Record<never, never>;
+        Returns: { tier_id: string; event_id: string; taken: number }[];
+      };
       scan_ticket: { Args: { _token: string }; Returns: ScanResult };
       manual_check_in_ticket: { Args: { _ticket: string }; Returns: ScanResult };
       admin_event_checkins: { Args: { _event: string }; Returns: CheckinRow[] };
